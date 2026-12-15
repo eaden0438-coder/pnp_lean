@@ -1,0 +1,31 @@
+/-! ### review 2.4(e) (4cab4c6): the data of the target-negating ∃x step — a probe, NOT part of the chain.
+  In `ClayStepsRuleM` that step is paired with `targetData (w 0)`, whose datum is `f 0`, every natural number; the
+  witness term x of the step does not occur. The variant below pairs the step with the witness's value instead
+  (as `exsData` does with τ). It is not used by any rule; it records what that variant would give. -/
+
+/-- the target-negating step's data with the datum evaluated from the witness term x (k from k0 as in
+  `targetData`). -/
+def targetDataW (k0 x : SyntacticTerm ℒₒᵣ) : ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) :=
+  let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] (fun i => f (i + 1)) k0
+  let xa := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] (fun i => f (i + 1)) x
+  (xa, kb, fun f => polyBound (xa f) (kb f))
+
+/-- under the witness variant, a step whose witness has input length ≤ 1 at every assignment meets the rules in
+  every environment (k = 0 included): the clause would then depend on the proof's witness, and the blocking of the
+  ≠ end could no longer be read off the target alone. -/
+theorem witness_small_fits (Γ : LangS) (k0 x : SyntacticTerm ℒₒᵣ)
+    (hx : ∀ f, inputLen ((targetDataW k0 x).1 f) ≤ 1) :
+    FitRuleM Γ (targetDataW k0 x).1 (targetDataW k0 x).2.1 (targetDataW k0 x).2.2 :=
+  fitRuleM_small_input Γ _ _ _ hx (fun _ => le_refl _)
+
+/-- under the witness variant, a witness whose datum is past n^k+k at some assignment is still blocked in 3-SAT's
+  environment ((m+1)·2^m cells of the first step). -/
+theorem witness_past_blocked (k0 x : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ)
+    (h : ∃ f, stepU (targetDataW k0 x).1 (targetDataW k0 x).2.1 f < (varCount ((targetDataW k0 x).1 f) + 1) * 2 ^ varCount ((targetDataW k0 x).1 f)) :
+    ¬ FitRuleM envOfSat (targetDataW k0 x).1 (targetDataW k0 x).2.1 c :=
+  fun hR => by
+    obtain ⟨f, hf⟩ := h
+    have := ((fitRuleM_iff _ _ _ _).1 hR f).2
+    rw [lossD_eq_zero_iff, firstSteps_envOfSat] at this
+    omega
+

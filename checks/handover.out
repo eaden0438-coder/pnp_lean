@@ -1,0 +1,10 @@
+hCon : Entailment.Consistent 𝗣𝗔
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+⊢ ∃ k x j, polyBound x k ≤ j ∧ 0 < polyBound x k - j ∧ j ≤ polyBound x k
+checks/handover.lean:21:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+hEq : 𝗣𝗔 ⊢ σ_SAT
+⊢ ∃ k e, 1 ≤ k ∧ ∃ T, ∀ (x : ℕ), polyBound x k ≤ T
+checks/handover.lean:30:8: warning: declaration uses `sorry`
+'PCNPStep2.handover_ne_refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.handover_eq_refuted' depends on axioms: [propext, Classical.choice, Quot.sound]

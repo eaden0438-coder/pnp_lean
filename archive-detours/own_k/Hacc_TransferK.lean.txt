@@ -1,0 +1,12 @@
+/-- the target-negating steps of a proof have k ≥ 6 at every assignment (: the condition under which the
+  transfer still goes through with the real remaining counts). -/
+def TargetKLarge (ρ : ArithmeticSemisentence 1) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+  ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+    (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄),
+    StepOf (LK.Derivation.exs d) p.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f
+
+/-- the transfer as it stands since: a PA proof with a cut-free form that meets the rules as soon as its
+  target-negating steps have k ≥ 6. -/
+def TransferK (ρ : ArithmeticSemisentence 1) : Prop :=
+  ∃ (p : 𝗣𝗔.Proof (∼σOf ρ)) (q : CutFreeForm p), TargetKLarge ρ q.val → ClayStepsOf (envOfFormulaP ρ) ρ q.val
+

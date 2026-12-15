@@ -1,0 +1,8 @@
+Audit/Challenge.lean: OLD theorem pa_firstSteps_def : ∀ (Γ : LangS) (x : ℕ), firstSteps Γ x = roundCells Γ x 0
+   NEW theorem pa_firstSteps_def : ∀ (Γ : LangS) (x : ℕ), firstSteps Γ x = taskCells Γ x
+Audit/Challenge.lean: OLD theorem pa_ExpKept_def : ∀ Γ : LangS, ExpKept Γ = ∀ m : ℕ, 2 ^ m ≤ 2 * (keptCands Γ m).card + 2
+   NEW theorem pa_ExpKept_def : ∀ Γ : LangS, ExpKept Γ = ∀ m : ℕ, 2 ^ m ≤ 2 * settleCard Γ m + 2
+Audit/Solution.lean: OLD theorem pa_firstSteps_def : ∀ (Γ : LangS) (x : ℕ), firstSteps Γ x = roundCells Γ x 0
+   NEW theorem pa_firstSteps_def : ∀ (Γ : LangS) (x : ℕ), firstSteps Γ x = taskCells Γ x
+Audit/Solution.lean: OLD theorem pa_ExpKept_def : ∀ Γ : LangS, ExpKept Γ = ∀ m : ℕ, 2 ^ m ≤ 2 * (keptCands Γ m).card + 2
+   NEW theorem pa_ExpKept_def : ∀ Γ : LangS, ExpKept Γ = ∀ m : ℕ, 2 ^ m ≤ 2 * settleCard Γ m + 2

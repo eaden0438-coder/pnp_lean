@@ -1,0 +1,31 @@
+/- draft (not in build): Bounce_8_2_Con / Bounce_8_3_Con via the mutual lock (PCNPStep2.MutualLock) + the two branches. -/
+import PCNPStep2.MutualLock
+import PCNPStep2.TaskFact
+import PCNPStep2.PropA
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+
+theorem Bounce_8_2_Con (hCon : Entailment.Consistent 𝗭𝗙𝗖) : Bounce_8_2 := by
+  by_cases hne : 𝗭𝗙𝗖 ⊢ ∼φ_Clay
+  · -- ≠ 端已推出：互锁直接撞回 = 端
+    exact bounce_8_2_of_ne_end_Con hCon hne
+  · -- 剩下的情形：≠ 端没被推出。= 分支要由“这一步 t 写不完”排除 𝗭𝗙𝗖 ⊢ φ_Clay
+    rw [bounce_8_2_iff_bridge]
+    intro hHere
+    have hT := σ_SAT_matrix_spec
+    have hA := propA_compression
+    have hF := stmtF_task_holds
+    trace_state
+    sorry
+
+theorem Bounce_8_3_Con (hCon : Entailment.Consistent 𝗭𝗙𝗖) : Bounce_8_3 := by
+  by_cases heq : 𝗭𝗙𝗖 ⊢ φ_Clay
+  · exact bounce_8_3_of_eq_end_Con hCon heq
+  · -- 剩下的情形：= 端没被推出。≠ 分支要由“这一步 t 的内容不违反规则”排除 𝗭𝗙𝗖 ⊢ ∼φ_Clay
+    rw [bounce_8_3_iff_bridge]
+    intro hRef
+    have hT := σ_SAT_matrix_spec
+    trace_state
+    sorry
+
+end PCNPStep2

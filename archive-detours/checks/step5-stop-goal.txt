@@ -1,0 +1,26 @@
+# 2.3.2 step-five statement (approved): Lean stop goal. 2026-12-02 ~13:4x Asia/Shanghai.
+# Script before the stop:
+#   intro p hp Γ ψ t d hψ hs
+#   obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)   -- 8.2 L821–823
+#   refine ⟨M, k, hdec, hk, ?_⟩
+#   have h_first  (2.2.1 第一 L192, 1.3)   : ∀ w, tM M w ≤ U k w.length
+#   have h_third_halt (2.2.1 第三 L196, 1.2): ∀ w m j, halting at m → halting at m+j
+# Stop = 2.3.2 第五步 / 命题 F (L329, L590–611) / 第五环 (L687):
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+t : SyntacticTerm ℒₛₑₜ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf d.exs p.derivation
+M : TuringMachine Bool
+k : ℕ
+hdec : ∀ (φ : Cslib.Logic.PL.CNF ℕ), Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT
+hk : Delivered M k
+h_first : ∀ (w : List Bool), tM M w ≤ U k w.length
+h_third_halt : ∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting → (run M w (m + j)).IsHalting
+⊢ ∃ φ,
+    ¬(run M (Cslib.Complexity.encCNF φ) 0).IsHalting ∧
+      ∀ (m : ℕ),
+        ¬(run M (Cslib.Complexity.encCNF φ) m).IsHalting → ¬(run M (Cslib.Complexity.encCNF φ) (m + 1)).IsHalting

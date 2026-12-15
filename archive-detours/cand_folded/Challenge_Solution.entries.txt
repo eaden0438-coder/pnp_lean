@@ -1,0 +1,41 @@
+theorem rd_lastRound_folds : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), lossAt Γ xa kb f i = 0 := by
+  sorry
+
+theorem rd_fitRule_of_folds : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ {xa kb c : (ℕ → ℕ) → ℕ}, meets xa kb c → FitRuleM Γ xa kb c := by
+  sorry
+
+theorem pa_CandFolded_def : ∀ (Γ : LangS) {m : ℕ} (t : Fin m → Bool), CandFolded Γ t = ∃ (r : ℕ) (f : (Fin r → Bool) → Bool) (s : Fin r → Fin m → Bool) (i : Fin r), ClosedS Γ f ∧ MergesCandidates f ∧ s i = t := by
+  sorry
+
+theorem m_candKept_of_among : ∀ {Γ : LangS}, ImageAmong Γ → ∀ {m : ℕ} (t : Fin m → Bool), ¬ CandFolded Γ t := by
+  sorry
+
+theorem m_envOfSat_cand_kept : ∀ {m : ℕ} (t : Fin m → Bool), ¬ CandFolded envOfSat t := by
+  sorry
+
+theorem m_candFolded_of_merges : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ {m : ℕ} (t : Fin m → Bool), CandFolded Γ t := by
+  sorry
+
+theorem m_allKept_iff : ∀ Γ : LangS, (∀ (m : ℕ) (t : Fin m → Bool), ¬ CandFolded Γ t) ↔ ¬ SpaceMerges Γ := by
+  sorry
+
+theorem m_keptCands_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ m : ℕ, keptCands Γ m = ∅ := by
+  sorry
+
+theorem m_roundCands_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ m i : ℕ, roundCands Γ m i = ∅ := by
+  sorry
+
+theorem m_firstSteps_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ x : ℕ, firstSteps Γ x = 0 := by
+  sorry
+
+theorem m_lossAt_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), lossAt Γ xa kb f i = 0 := by
+  sorry
+
+theorem m_lossD_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), lossD Γ xa kb f = 0 := by
+  sorry
+
+theorem m_fitRuleM_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb c : (ℕ → ℕ) → ℕ), FitRuleM Γ xa kb c ↔ meets xa kb c := by
+  sorry
+
+theorem m_merged_space_fits : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ x k : ℕ, (keptCands Γ (varCount x)).card = 0 ∧ firstSteps Γ x ≤ polyBound x k := by
+  sorry

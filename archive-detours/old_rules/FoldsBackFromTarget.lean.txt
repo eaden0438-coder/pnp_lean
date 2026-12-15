@@ -1,0 +1,48 @@
+/-- rules 1.1–1.3 (paper 2.2.1 steps 3–4): if the step's data is open at its fixed k (the target demands every n,
+  there is no largest one) and the fitting process meets the rules, the environment folds back the handed loss. -/
+theorem completion_requires_foldsBack {Γ : LangS} {xa kb c : (ℕ → ℕ) → ℕ} (h : FitOpen xa kb)
+    (hR : FitRule Γ xa kb c) : FoldsBack Γ :=
+  (foldsBack_iff_foldsLoss Γ).2 (((fitRule_iff _ _ _ _).1 hR).1.resolve_left (not_not.2 h))
+
+/-- the loss of the target's 1-bit computation on the written instance x: its cells, one 1-bit step each (rule 1.1),
+  none settled before it is computed (rule 1.2). It depends on x only: no environment, method, route or machine. -/
+def lossCells (x : ℕ) : ℕ := readCount x
+
+theorem lossCells_pos {x : ℕ} (h : 1 ≤ inputLen x) : 1 ≤ lossCells x := h
+
+/-- the loss is present at data of every size (there is no largest n). -/
+theorem lossCells_unbounded (N : ℕ) : ∃ x, N ≤ lossCells x := inputLen_unbounded N
+
+/-- the loss is the same in every environment; the environments differ only in how they split it. -/
+theorem loss_split (Γ Δ : LangS) (x : ℕ) :
+    remainderCells Γ (lossCells x) + foldedCells Γ (lossCells x) =
+      remainderCells Δ (lossCells x) + foldedCells Δ (lossCells x) := by
+  rw [remainder_add_folded, remainder_add_folded]
+
+/-- method independence: for any route of any type (including one that compresses nothing), the required task and
+  its loss are the same target-defined quantities. (This holds because the definitions take no route argument; it
+  is a statement about the task only.) -/
+theorem task_route_free {α : Sort*} (r r' : α) (x : ℕ) (Γ : LangS) :
+    (fun _ : α => (lossCells x, remainderCells Γ (lossCells x))) r =
+      (fun _ : α => (lossCells x, remainderCells Γ (lossCells x))) r' := rfl
+
+/-- the rounds of `roundLen` are exactly this expression applied to the step's loss. -/
+theorem roundLen_eq_lossSeq (Γ : LangS) (xa : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+    ∀ i, roundLen Γ xa i f = lossSeq Γ (lossCells (xa f)) i
+  | 0 => rfl
+  | i + 1 => by simp only [roundLen, lossSeq, remainderCells]; rw [roundLen_eq_lossSeq Γ xa f i]
+
+/-- judged at the single datum n = 1, σ_SAT's environment already loops: a per-datum entry would leave no small n at
+  which the first step completes (against paper 2.2.1 at n = 1, `const_count_n_one`). -/
+theorem countAt_n_one : countAt envOfSat (lossCells (encode [false])) = ⊤ :=
+  countAt_loop envOfSat_not_foldsBack (by unfold lossCells readCount; rw [inputLen_encode]; simp)
+
+/-- whatever the step's own count c, including c = 0, σ_SAT's target step is blocked. -/
+theorem target_blocked_every_count (k0 : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ) :
+    ¬ FitRule envOfSat (targetData k0).1 (targetData k0).2.1 c :=
+  fitRule_none envOfSat_notFolds ((fitOpen_iff_task _ _).2 (secondCompressionTask_target k0)) c
+
+theorem target_blocked_count_zero (k0 : SyntacticTerm ℒₒᵣ) :
+    ¬ FitRule envOfSat (targetData k0).1 (targetData k0).2.1 (fun _ => 0) :=
+  target_blocked_every_count k0 _
+

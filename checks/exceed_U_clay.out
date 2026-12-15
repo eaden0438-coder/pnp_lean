@@ -1,0 +1,36 @@
+h13 : ∀ (t x k : ℕ), (Semiformula.Evalb ![t, x, k]) polyBoundGraph ↔ t = polyBoundChar (List.Vector.ofFn ![x, k])
+h12 :
+  ∀ (d : Turing.MultiTapeTM.Universal.Desc) (w : List Bool) (t : ℕ),
+    acceptsWithin (Encodable.encode d) (Encodable.encode w) t ↔
+      Turing.MultiTapeTM.Universal.universal (d, List.map (⇑Turing.MultiTapeTM.Universal.eBit) w, t) =
+        ([Turing.MultiTapeTM.Universal.eBit true], true)
+h11 :
+  ∀ (M : Env.TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬(Env.run M w m).IsHalting),
+    Env.run M w (m + 1) = Env.step M (Env.run M w m) h
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))))⦄
+hs : StepOf s.all p.derivation
+hJ :
+  Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))) =
+    Rewriting.free (Rewriting.emb (∼isNatOp.operator ![#0])) ⋎
+      Rewriting.free
+        (Rewriting.emb
+          (∼(∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix)))
+hMat : σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1])
+hTgt :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hH :
+  ∀ (k e : ℕ),
+    (∀ (x t : ℕ), (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix → t = polyBound x k) ∧
+      (∀ (x j : ℕ),
+          j < polyBound x k →
+            0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k ∧ j + (polyBound x k - j) = polyBound x k) ∧
+        (1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k)
+hsub : s.all.IsCutFree
+⊢ False
+checks/exceed_U_clay.lean:13:8: warning: declaration uses `sorry`

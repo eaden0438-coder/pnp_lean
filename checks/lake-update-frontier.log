@@ -1,0 +1,12 @@
+info: cslib-frontier: materializing new dependency
+info: cslib-frontier: fetching revision '5744108d66f0e4b96c887599da2a5f6dfe430f2e' from https://github.com/cslib-community/cslib-frontier
+info: cslib-frontier: checking out revision '5744108d66f0e4b96c887599da2a5f6dfe430f2e'
+info: toolchain not updated; already up-to-date
+info: cslib: materializing new dependency
+info: cslib: fetching revision '5d861be63267a0680e6123f6a0e90a56b4c9fc22' from https://github.com/leanprover/cslib
+info: cslib: checking out revision '5d861be63267a0680e6123f6a0e90a56b4c9fc22'
+info: mathlib: running post-update hooks
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+No files to download
+Already decompressed 9133 file(s)

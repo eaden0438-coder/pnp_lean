@@ -1,0 +1,59 @@
+/- Bounce_8_2 proof attempt, (2026-12-02, Asia/Shanghai). NOT built, NOT a theorem.
+   Script up to the point where Lean stops; checked with 'lake env lean' plus a trailing trace_state.
+   Header used for the check: import PCNPStep2.ClayBound / open PCNPStep2 Env FFL FFL.FirstOrder FFL.FirstOrder.SetTheory -/
+example : Bounce_8_2 := by
+  intro p hp Γ ψ t d hψ hs
+  -- 8.2（L821–823）：交出 = 就是交出神奇捷径；交出那一步给出 Clay 陈述成立，取出交出的 M 与 k
+  obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)
+  -- 2.2.1 第一（L192，Cook 1.3）：真正去做那件事的计算的运行时间不超过 U：t_M(w) ≤ |w|^k + k
+  have h_first : ∀ w : List Bool, tM M w ≤ U k w.length := fun w ↦
+    (le_sSup ⟨w, rfl, rfl⟩ : tM M w ≤ TM M w.length).trans (hk w.length)
+  -- 2.2.1 第三（L196，Cook 1.2，过程不省去）/ 第二环（L673）：没停机时，下一格局就是一步 step
+  have h_third_step : ∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+      run M w (m + 1) = step M (run M w m) h := by
+    intro w m h
+    show (if h' : (run M w m).IsHalting then run M w m else step M (run M w m) h') = _
+    rw [dif_neg h]
+  -- 2.2.1 第三（L196，Cook 1.2）：停机格局之后格局序列不再动（计算是格局序列本身）
+  have h_third_halt : ∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
+      (run M w (m + j)).IsHalting := by
+    intro w m j hm
+    induction j with
+    | zero => simpa using hm
+    | succ j ih =>
+      have e : run M w (m + (j + 1)) = run M w (m + j) := by
+        change run M w ((m + j) + 1) = _
+        simp only [run, ih, dite_true]
+      rw [e]; exact ih
+  -- 第三环（L675，Cook 1.3）：交出的 M 在每个输入上的这一次计算落在 U 之内，所以在某一步停机
+  have h_halts : ∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting := by
+    intro w
+    by_contra hno
+    push Not at hno
+    have htop : tM M w = ⊤ := by
+      unfold tM
+      have : {n : ℕ | (run M w n).IsHalting} = ∅ := by ext n; simp [hno n]
+      rw [this, Set.image_empty, sInf_empty]
+    have := h_first w
+    rw [htop] at this
+    exact absurd (lt_of_le_of_lt this (ENat.natCast_lt_top _)) (lt_irrefl _)
+
+/- Goal at the stop (verbatim):
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+t : SyntacticTerm ℒₛₑₜ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf d.exs p.derivation
+M : TuringMachine Bool
+k : ℕ
+hdec : ∀ (φ : Cslib.Logic.PL.CNF ℕ), Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT
+hk : Delivered M k
+h_first : ∀ (w : List Bool), tM M w ≤ U k w.length
+h_third_step : ∀ (w : List Bool) (m : ℕ) (h : ¬(run M w m).IsHalting), run M w (m + 1) = step M (run M w m) h
+h_third_halt : ∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting → (run M w (m + j)).IsHalting
+h_halts : ∀ (w : List Bool), ∃ m, (run M w m).IsHalting
+⊢ False
+-/

@@ -1,0 +1,7 @@
+warning: mathlib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/mathlib
+warning: cslib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/cslib
+'Env.MultiToSingle.polynomiallyBounded_simTime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Env.isVerifier_cookCert_of_padding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Env.PeqNP_encWord_of_cslibPeqNP' depends on axioms: [propext, Classical.choice, Quot.sound]

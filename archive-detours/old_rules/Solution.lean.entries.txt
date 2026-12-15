@@ -1,0 +1,212 @@
+theorem t_reading_within_every_datum : ∀ (x k : ℕ), 1 ≤ k → readCount x ≤ polyBound x k :=
+  reading_within_every_datum
+
+theorem t_family_count_n_one : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), fitCount envOfSat (fun f => f 0) (fun _ => k) c (fun _ => encode [false]) = ⊤ :=
+  family_count_n_one
+
+theorem t_lossCells_pos : ∀ {x : ℕ}, 1 ≤ inputLen x → 1 ≤ lossCells x :=
+  fun h => lossCells_pos h
+
+theorem handed_every_machine : ∀ e k : ℕ, (∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) → SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) :=
+  PCNPStep2.handed_every_machine
+
+theorem sc_within : ∀ x k : ℕ, 1 ≤ k → readCount x ≤ polyBound x k :=
+  readCount_within
+
+theorem t_perDatum_round_within : ∀ {xa kb : (ℕ → ℕ) → ℕ} (f : ℕ → ℕ), 1 ≤ kb f → ∀ i : ℕ, roundLen envOfSat xa i f ≤ stepU xa kb f :=
+  fun f hk i => perDatum_round_within f hk i
+
+theorem rd_roundSteps_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), roundSteps Γ xa kb f i = (open Classical in if (∀ j ≤ i, RoundOpen Γ xa kb j) then roundLen Γ xa (i + 1) f else 0) :=
+  fun _ _ _ _ _ => rfl
+
+theorem rd_clayDerivesRule_iff : ∀ φ : Sentence ℒₒᵣ, ClayDerivesRule φ ↔ ClayDerivesS φ :=
+  clayDerivesRule_iff
+
+theorem sc_chain : ∀ (hCon : Entailment.Consistent 𝗣𝗔), ¬ ClayDerivesRule σ_SAT ∧ ¬ ClayDerivesRule (∼σ_SAT) :=
+  sat_side_chain_R
+
+theorem rd_roundLen_zero : ∀ (Γ : LangS) (xa : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), roundLen Γ xa 0 f = readCount (xa f) :=
+  fun _ _ _ => rfl
+
+theorem t_chain_datum_task : ∀ (k0 : SyntacticTerm ℒₒᵣ) (g : ℕ → ℕ), ¬ FoldsLoss envOfSat ∧ (∀ n, (retainedCells envOfSat n).card = n) ∧ (∀ N, ∃ x, N ≤ inputLen x) ∧ (∃ f, ¬ FitAt envOfSat (targetData k0).1 (targetData k0).2.1 (fun h => 2 ^ inputLen ((targetData k0).1 h)) (targetData k0).2.2 f) ∧ (∀ x k, 1 ≤ k → readCount x ≤ polyBound x k) :=
+  chain_datum_task
+
+theorem nae_chain_output_op : ∀ (hCon : Entailment.Consistent 𝗣𝗔), ¬ ClayDerivesOutput naeLangS σ_SAT ∧ ¬ ClayDerivesOutput naeLangS (∼σ_SAT) :=
+  nae_chain_op_output
+
+theorem t_countAt_n_one : countAt envOfSat (lossCells (encode [false])) = ⊤ :=
+  countAt_n_one
+
+theorem t_lossCells_unbounded : ∀ N : ℕ, ∃ x, N ≤ lossCells x :=
+  lossCells_unbounded
+
+theorem sc_taskHanded_iff : ∀ {Γ : LangS}, OnlyProjectionsS Γ → ∀ xa kb : (ℕ → ℕ) → ℕ, TaskHanded Γ xa kb ↔ SecondCompressionTaskR Γ xa kb :=
+  fun hΓ xa kb => taskHanded_iff_R hΓ xa kb
+
+theorem tight_residualR_iff_fitOpen : ∀ {ρ : ℚ}, 0 < ρ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), ResidualOpenR ρ xa kb i ↔ FitOpen xa kb :=
+  fun hρ xa kb i => residualOpenR_iff_fitOpen hρ xa kb i
+
+theorem rd_k_follows_x : ∀ c : (ℕ → ℕ) → ℕ, meets (fun f => f 0) (fun f => f 0) c → FitRule envOfSat (fun f => f 0) (fun f => f 0) c :=
+  fun c hc => fitRule_k_follows_x c hc
+
+theorem t_roundLen_eq_lossSeq : ∀ (Γ : LangS) (xa : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), roundLen Γ xa i f = lossSeq Γ (lossCells (xa f)) i :=
+  fun Γ xa f i => roundLen_eq_lossSeq Γ xa f i
+
+theorem rd_fitCount_def : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), fitCount Γ xa kb c f = (c f : ℕ∞) + ⨆ m : ℕ, ((∑ i ∈ Finset.range m, roundSteps Γ xa kb f i : ℕ) : ℕ∞) :=
+  fun _ _ _ _ _ => rfl
+
+theorem sc_chain_fixed : ∀ (hCon : Entailment.Consistent 𝗣𝗔), ¬ ClayDerivesOf envOfFormulaP satFormula σ_SAT ∧ ¬ ClayDerivesOf envOfFormulaP satFormula (∼σ_SAT) :=
+  chain_fixed_R
+
+theorem t_fitRule_nae_free_direct : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), ¬ FitRule naeLangS (fun f => f 0) (fun _ => k) c :=
+  fitRule_nae_free_direct
+
+theorem handed_if_not_clay : ¬ Millennium.ClayPVersusNP → ∀ k : ℕ, SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) :=
+  PCNPStep2.handed_if_not_clay
+
+theorem op_any_shortcut : ∀ e k : ℕ, (∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) → (∀ (m : ℕ) (f : (Fin m → Bool) → Bool), ClosedS envOfSat f → ∃ i : Fin m, f = fun t => t i) ∧ TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  any_shortcut_remaining_task
+
+theorem t_reading_amount_fits : ∀ {xa kb c : (ℕ → ℕ) → ℕ} (f : ℕ → ℕ), c f = 0 → 1 ≤ kb f → FitAt envOfSat xa kb (fun g => readCount (xa g)) c f :=
+  fun f hc hk => reading_amount_fits f hc hk
+
+theorem rd_rounds_entered_folds : ∀ {Γ : LangS}, FoldsLoss Γ → ∀ {xa kb : (ℕ → ℕ) → ℕ}, FitOpen xa kb → ∀ f : ℕ → ℕ, RoundOpen Γ xa kb 0 ∧ roundSteps Γ xa kb f 0 = 0 ∧ ¬ RoundOpen Γ xa kb 1 :=
+  fun hΓ _ _ h f => rounds_entered_folds hΓ h f
+
+theorem sc_readCount_encCNF : ∀ φ : CNF ℕ, readCount (encode (encCNF φ)) = (encCNF φ).length :=
+  readCount_encCNF
+
+theorem sc_target : ∀ k0 : SyntacticTerm ℒₒᵣ, SecondCompressionTaskR envOfSat (targetData k0).1 (targetData k0).2.1 :=
+  secondCompressionR_target
+
+theorem handed_onlyProj : ∀ {Γ : LangS}, OnlyProjectionsS Γ → ∀ k : ℕ, SecondCompressionTaskR Γ (fun f => f 0) (fun _ => k) :=
+  fun hΓ k => PCNPStep2.handed_onlyProj hΓ k
+
+theorem sc_absorbs : ∀ {Γ : LangS}, AbsorbsLoss Γ → ∀ xa kb : (ℕ → ℕ) → ℕ, ¬ SecondCompressionTaskR Γ xa kb :=
+  fun hΓ xa kb => secondCompressionR_absorbs hΓ xa kb
+
+theorem sc_old_form_not_reading : ∀ (x k : ℕ), 1 ≤ k → ∀ {r : ℚ}, r ≤ 1 → ¬ ((polyBound x k : ℚ) < r * (readCount x : ℚ)) :=
+  fun x k hk _ hr => old_form_not_reading x k hk hr
+
+theorem sc_n_one : ∀ (Γ : LangS) (k : ℕ), ¬ SecondCompressionTaskR Γ (fun _ => encode [false]) (fun _ => k) :=
+  secondCompressionR_n_one
+
+theorem rd_readCount_def : ∀ x : ℕ, readCount x = inputLen x :=
+  fun _ => rfl
+
+theorem rd_roundLen_succ_folds : ∀ {Γ : LangS}, FoldsLoss Γ → ∀ (xa : (ℕ → ℕ) → ℕ) (i : ℕ) (f : ℕ → ℕ), roundLen Γ xa (i + 1) f = 0 :=
+  fun h xa i f => roundLen_succ_folds h xa i f
+
+theorem rd_roundOpen_zero : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ), RoundOpen Γ xa kb 0 ↔ FitOpen xa kb :=
+  roundOpen_zero
+
+theorem sc_free : ∀ k : ℕ, SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) :=
+  secondCompressionR_free
+
+theorem sc_iff_fitOpen : ∀ {Γ : LangS}, OnlyProjectionsS Γ → ∀ xa kb : (ℕ → ℕ) → ℕ, SecondCompressionTaskR Γ xa kb ↔ FitOpen xa kb :=
+  fun hΓ xa kb => secondCompressionR_iff_fitOpen hΓ xa kb
+
+theorem rd_roundLen_succ : ∀ (Γ : LangS) (xa : (ℕ → ℕ) → ℕ) (i : ℕ) (f : ℕ → ℕ), roundLen Γ xa (i + 1) f = (retainedCells Γ (roundLen Γ xa i f)).card :=
+  fun _ _ _ _ => rfl
+
+theorem t_target_datum_past : ∀ (k0 : SyntacticTerm ℒₒᵣ) (g : ℕ → ℕ), ∃ f, ¬ FitAt envOfSat (targetData k0).1 (targetData k0).2.1 (fun h => 2 ^ inputLen ((targetData k0).1 h)) (targetData k0).2.2 f :=
+  target_datum_past
+
+theorem sc_readCount_all : ∀ x : ℕ, bitsOf (List.replicate (readCount x) 1) = readCount x ∧ ∀ P : Finset (Fin (readCount x)), P.card < readCount x → ∃ c c' : Fin (readCount x) → Bool, c ≠ c' ∧ ∀ i ∈ P, c i = c' i :=
+  readCount_all
+
+theorem rd_FitOpen_def : ∀ (xa kb : (ℕ → ℕ) → ℕ), FitOpen xa kb = ∀ (g : ℕ → ℕ) (N : ℕ), ∃ f, kb f = kb g ∧ N ≤ inputLen (xa f) :=
+  fun _ _ => rfl
+
+theorem rd_RoundOpen_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), RoundOpen Γ xa kb i = ∀ (g : ℕ → ℕ) (N : ℕ), ∃ f, kb f = kb g ∧ N ≤ roundLen Γ xa i f :=
+  fun _ _ _ _ => rfl
+
+theorem pa_secondCompressionR_iff_fitOpen : ∀ {Γ : LangS}, OnlyProjectionsS Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ), SecondCompressionTaskR Γ xa kb ↔ FitOpen xa kb :=
+  fun h xa kb => secondCompressionR_iff_fitOpen h xa kb
+
+theorem t_const_count_n_one : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), fitCount envOfSat (fun _ => encode [false]) (fun _ => k) c f = c f :=
+  const_count_n_one
+
+theorem pa_lossCells_def : ∀ x : ℕ, lossCells x = readCount x :=
+  fun _ => rfl
+
+theorem t_roundLen_content_free : ∀ (Γ : LangS) (xa xa' : (ℕ → ℕ) → ℕ) (f f' : ℕ → ℕ) (i : ℕ), roundLen Γ xa i f = roundLen Γ xa' i f' → roundLen Γ xa (i + 1) f = roundLen Γ xa' (i + 1) f' :=
+  roundLen_content_free
+
+theorem tight_residual_iff_R : ∀ {ρ : ℚ}, 0 ≤ ρ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), ResidualOpen ρ xa kb i ↔ ResidualOpenR ρ xa kb i :=
+  fun hρ xa kb i => residualOpen_iff_R hρ xa kb i
+
+theorem op_chain : ∀ (hCon : Entailment.Consistent 𝗣𝗔), ¬ ClayDerivesRule σ_SAT ∧ ¬ ClayDerivesRule (∼σ_SAT) :=
+  sat_side_chain_op
+
+theorem rd_roundSteps_open : ∀ {Γ : LangS}, ¬ FoldsLoss Γ → ∀ {xa kb : (ℕ → ℕ) → ℕ}, FitOpen xa kb → ∀ (f : ℕ → ℕ) (i : ℕ), roundSteps Γ xa kb f i = readCount (xa f) :=
+  fun hΓ _ _ h f i => roundSteps_open hΓ h f i
+
+theorem rd_HasLastRound_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ), HasLastRound Γ xa kb = ∃ i, ¬ RoundOpen Γ xa kb i :=
+  fun _ _ _ => rfl
+
+theorem rd_TaskHanded_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ), TaskHanded Γ xa kb = RoundOpen Γ xa kb 1 :=
+  fun _ _ _ => rfl
+
+theorem sc_whitebox : ∀ (Γ : LangS) (x k : ℕ), ¬ SecondCompressionTaskR Γ (fun _ => x) (fun _ => k) :=
+  secondCompressionR_whitebox
+
+theorem handed_every_machine_term : ∀ w : Fin 2 → SyntacticTerm ℒₒᵣ, SecondCompressionTaskR envOfSat (targetData (w 0)).1 (targetData (w 0)).2.1 :=
+  PCNPStep2.handed_every_machine_term
+
+theorem rd_fitRule_iff_lastRound : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRule Γ xa kb c ↔ HasLastRound Γ xa kb ∧ meets xa kb c :=
+  fitRule_iff_lastRound
+
+theorem rd_fitCount_of_lastRound : ∀ {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ}, (¬ FitOpen xa kb ∨ FoldsLoss Γ) → ∀ (c : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), fitCount Γ xa kb c f = c f :=
+  fun h c f => fitCount_of_lastRound h c f
+
+theorem rd_taskHanded_iff : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ), TaskHanded Γ xa kb ↔ FitOpen xa kb ∧ ¬ FoldsLoss Γ :=
+  taskHanded_iff
+
+theorem rd_FitRule_def : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRule Γ xa kb c = ∀ f, fitCount Γ xa kb c f ≤ (stepU xa kb f : ℕ∞) :=
+  fun _ _ _ _ => rfl
+
+theorem sc_iff_old : ∀ {Γ : LangS}, OnlyProjectionsS Γ → ∀ xa kb : (ℕ → ℕ) → ℕ, SecondCompressionTaskR Γ xa kb ↔ SecondCompressionTask xa kb :=
+  fun hΓ xa kb => secondCompressionR_iff_old hΓ xa kb
+
+theorem t_task_route_free : ∀ {α : Type} (r r' : α) (x : ℕ) (Γ : LangS), (fun _ : α => (lossCells x, remainderCells Γ (lossCells x))) r = (fun _ : α => (lossCells x, remainderCells Γ (lossCells x))) r' :=
+  fun r r' x Γ => task_route_free r r' x Γ
+
+theorem rd_fitRule_iff_deliveredOut : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRule Γ xa kb c ↔ DeliveredOut Γ xa kb c :=
+  fitRule_iff_deliveredOut
+
+theorem t_loss_split : ∀ (Γ Δ : LangS) (x : ℕ), remainderCells Γ (lossCells x) + foldedCells Γ (lossCells x) = remainderCells Δ (lossCells x) + foldedCells Δ (lossCells x) :=
+  loss_split
+
+theorem t_no_reading_threshold : ∀ k : ℕ, 1 ≤ k → ¬ ∃ N, ∀ x, N ≤ inputLen x → polyBound x k < readCount x :=
+  no_reading_threshold
+
+theorem pa_handed_every_machine_unconditional : ∀ (e k : ℕ), SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) ∧ TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  handed_every_machine_unconditional
+
+theorem rd_fitCount_top : ∀ {Γ : LangS} {xa kb c : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ}, 1 ≤ readCount (xa f) → ¬ FoldsLoss Γ → FitOpen xa kb → fitCount Γ xa kb c f = ⊤ :=
+  fun hp hΓ h => fitCount_top hp hΓ h
+
+theorem handed_if_clay : Millennium.ClayPVersusNP → ∀ k : ℕ, SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) :=
+  PCNPStep2.handed_if_clay
+
+theorem rd_handed_machine_free : ∀ k : ℕ, SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) ∧ TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  handed_machine_free
+
+theorem rd_hasLastRound_iff : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ), HasLastRound Γ xa kb ↔ ¬ FitOpen xa kb ∨ FoldsLoss Γ :=
+  hasLastRound_iff
+
+theorem rd_roundLen_succ_notFolds : ∀ {Γ : LangS}, ¬ FoldsLoss Γ → ∀ (xa : (ℕ → ℕ) → ℕ) (i : ℕ) (f : ℕ → ℕ), roundLen Γ xa (i + 1) f = roundLen Γ xa i f :=
+  fun h xa i f => roundLen_succ_notFolds h xa i f
+
+theorem rd_roundOpen_same : ∀ {Γ : LangS}, ¬ FoldsLoss Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), RoundOpen Γ xa kb (i + 1) ↔ RoundOpen Γ xa kb i :=
+  fun h xa kb i => roundOpen_same h xa kb i
+
+theorem tight_fitRule : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRule Γ xa kb c ↔ (¬ FitOpen xa kb ∨ FoldsLoss Γ) ∧ meets xa kb c :=
+  fitRule_iff
+
+theorem nae_fitRule_free_op : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), ¬ FitRule naeLangS (fun f => f 0) (fun _ => k) c :=
+  fitRule_nae_free_op
+
+theorem tight_loop_condition : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), ResidualOpen (retention97 Γ) xa kb i ↔ ResidualOpenR (retention97 Γ) xa kb i :=
+  loop_condition_rule_fixed

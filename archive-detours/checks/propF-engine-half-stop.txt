@@ -1,0 +1,21 @@
+# 段形式命题 F，只用引擎一半（1.1/1.2 的 step/run/Config/IsHalting + hdec），不用 tM ≤ U / Delivered / propA_run
+# 2026-12-02 13:58 Asia/Shanghai，
+# 需证的一项：∃ w s, StrictMono s ∧ ∀ i, ¬(run M w (s (i+1))).IsHalting
+# 试过的形式：
+#  (1) w = encCNF φ，φ 可满足：只用 hdec + Accepts 定义（∃ n, state = qaccept）+ IsHalting 定义，
+#      Lean 证出 ∃ n, (run M (encCNF φ) n).IsHalting —— 该项在可满足实例上被引擎一半本身否定（已编译）。
+#  (2) w = encCNF φ，φ 不可满足：hdec 给出 ∀ n, state ≠ qaccept；拒绝停机（state = qreject）未被排除。停点：
+case inr
+M : TuringMachine Bool
+hdec : ∀ (φ : Cslib.Logic.PL.CNF ℕ), Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT
+φ : Cslib.Logic.PL.CNF ℕ
+hφ : φ ∉ Cslib.Complexity.SAT
+m : ℕ
+h : ∀ (n : ℕ), (run M (Cslib.Complexity.encCNF φ) n).state ≠ M.qaccept
+hr : (run M (Cslib.Complexity.encCNF φ) m).state = M.qreject
+⊢ False
+#  (3) w 不是任何 encCNF φ：hdec 对它不说任何话，目标 ¬(run M w m).IsHalting 上下文里没有关于这条 run 的任何前提。
+#  (4) 用 step 的定义逐步推：step 之后是否停机由 M.δ 决定，交出只给出 hdec、hk，没有关于 δ 的前提。
+#  (5) 用推导 p / exs 那一步：只经 delivery_is_shortcut 给出 ClayPVersusNP，再给出 hdec、hk，没有关于 run 的另外信息。
+# 原稿：2.3.2 第五步 L329、命题 F L590–611；记录。
+# 剩下的目标需要的是：在不可满足实例上，排除 M 以 qreject 停机——这既不在 1.1/1.2 的定义里，也不在 hdec 里。

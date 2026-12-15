@@ -1,0 +1,32 @@
+/-- TRANSFER (conditional since): off a presented CSP window, a PA proof whose cut-free form writes its window
+  witnesses within n^k+k with k ≥ 6, and whose target-negating steps have k ≥ 6 at every assignment, is
+  rule-derivable. -/
+theorem transfer_unpresented {ρ : ArithmeticSemisentence 1} (h : ∀ Γ : LangS, ¬ ∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x)
+    {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (q : CutFreeForm p)
+    (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+        ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρ w τ⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation →
+          meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f)
+    (htk : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) :
+    ClayDerivesOf envOfFormulaP ρ φ := by
+  have hΓ : ∀ m, (keptCands (envOfFormulaP ρ) m).card ≤ m + 2 := by
+    rw [envOfFormulaP_unpresented h]; exact empty_kept
+  exact ⟨p, q, fun Δ w m τ h0 d hd => (fitRuleM_of_bound hΓ (hacc Δ w m τ h0 d hd).2).2 (hacc Δ w m τ h0 d hd).1,
+    fun Δ w x d hd => target_fitRule hΓ (w 0) (htk Δ w x d hd)⟩
+
+/-- the time-hierarchy sentence for D, conditional since (window and target-negating steps at k ≥ 6). -/
+theorem diag_transfer (p : 𝗣𝗔.Proof (∼σOf ρDiag)) (q : CutFreeForm p)
+    (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+        ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρDiag w τ⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation →
+          meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f)
+    (htk : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρDiag w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) :
+    ClayDerivesOf envOfFormulaP ρDiag (∼σOf ρDiag) :=
+  transfer_unpresented ρDiag_unpresented p q hacc htk
+

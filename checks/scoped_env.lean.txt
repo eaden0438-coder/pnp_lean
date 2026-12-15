@@ -1,0 +1,45 @@
+/- combined-environment target Target_ClayEnv — draft, NOT in the build. target_clayEnv_iff_core proved (3 axioms); simplified_to_eq_end_attempt has sorry = verbatim stop. -/
+import PCNPStep2.Simplified
+import PCNPStep2.Complete
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+/-- 的组合环境：数学底层规则（𝗭𝗙𝗖）加上克莱规则 1.1–1.3 的句子 R。
+推理 1（L375–377）：克莱规则在数学底层规则之内，所以 R 里每一句在 𝗭𝗙𝗖 里成立。
+在本构建里 1.1–1.3 已经写在 φ_Clay 自己的子句里（acceptsWithinFormula = Cook 一步一格的 run，
+polyBoundGraph = n^k+k），所以 R = ∅ 就是 φ_Clay 本身携带的那一份。 -/
+def Target_ClayEnv (R : Set (Sentence ℒₛₑₜ)) : Prop :=
+  (∀ ρ ∈ R, 𝗭𝗙𝗖 ⊢ ρ) →
+    ¬ ((𝗭𝗙𝗖 ∪ R : Theory ℒₛₑₜ) ⊢ φ_Clay) ∧ ¬ ((𝗭𝗙𝗖 ∪ R : Theory ℒₛₑₜ) ⊢ ∼φ_Clay)
+
+/-- 关系（不是目标本身）：组合环境的目标对任意 R ⊆ ZFC 定理都与 P_C_NP_Core 同强度。 -/
+theorem target_clayEnv_iff_core (R : Set (Sentence ℒₛₑₜ)) (hR : ∀ ρ ∈ R, 𝗭𝗙𝗖 ⊢ ρ) :
+    Target_ClayEnv R ↔ P_C_NP_Core := by
+  have hle : (𝗭𝗙𝗖 ∪ R : Theory ℒₛₑₜ) ⪯ 𝗭𝗙𝗖 :=
+    Entailment.WeakerThan.ofAxm! <| by
+      rintro φ (hφ | hφ)
+      · exact Entailment.by_axm hφ
+      · exact hR φ hφ
+  have hge : 𝗭𝗙𝗖 ⪯ (𝗭𝗙𝗖 ∪ R : Theory ℒₛₑₜ) := inferInstance
+  constructor
+  · intro h
+    obtain ⟨h1, h2⟩ := h hR
+    exact ⟨fun hp ↦ h1 (hge.pbl hp), fun hp ↦ h2 (hge.pbl hp)⟩
+  · intro hC _
+    exact ⟨fun hp ↦ hC.1 (hle.pbl hp), fun hp ↦ hC.2 (hle.pbl hp)⟩
+
+/-- 检查：已闭合版本 pcnp_lean_simplified 能否推出 = 端（R = ∅）。 -/
+theorem simplified_to_eq_end_attempt : ¬ ((𝗭𝗙𝗖 ∪ ∅ : Theory ℒₛₑₜ) ⊢ φ_Clay) := by
+  intro hp
+  have hp' : 𝗭𝗙𝗖 ⊢ φ_Clay := by simpa using hp
+  obtain ⟨p⟩ := hp'
+  have hS := pcnp_lean_simplified
+  obtain ⟨q, hq⟩ := exists_cutFree_proof (⟨p⟩ : 𝗭𝗙𝗖 ⊢ φ_Clay)
+  obtain ⟨Γ, ψ, t, d, hψ, hs⟩ := delivery_8_2 q hq
+  obtain ⟨M, k, hdec, hk, h3, h3', h4, h6, h8a, h8b, h231, h5⟩ := hS.1 q hq Γ ψ t d hψ hs
+  trace_state
+  sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.target_clayEnv_iff_core

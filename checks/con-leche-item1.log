@@ -1,0 +1,15 @@
+warning: mathlib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/mathlib
+warning: cslib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/cslib
+con-leche: reading checks/pcnp.ndjson
+con-leche: parse done: 249889 fold records — the file's 249889, 0 built-in prelude records synthesised t=2.4s (parse 2.4s)
+con-leche: checking: 249889 declarations on 8 workers t=2.4s
+con-leche: check 218852 (87%) t=12.4s busy=7/8
+con-leche: check done: 249889 declarations t=14.5s (check 12.1s)
+con-leche: done: parse 2.4s, check 12.1s, 8 workers t=14.5s
+con-leche: stats: phases: parse 2.4s (index 0.1s), check 12.1s
+con-leche: stats: check pool: 12.160s wall, 8 workers, 249889 records, busy 96.688s (99.3%); tail 0.024s after the last start, 8 busy then, 0.000s worker-time in it (0.3%)
+con-leche: stats: slowest checks: 0.613s theorem _private.Init.Data.String.Lemmas.Lossy.0.String.fromUTF8Lossy_surrogate_append._proof_1_10 (#228166); 0.209s theorem _private.Init.Data.Array.Extract.0.Array.extract_append._proof_1_1 (#22827); 0.206s theorem _private.Init.Data.Vector.Extract.0.Vector.extract_append._proof_1 (#238659); 0.155s theorem _private.Init.Data.Vector.Extract.0.Vector.extract_extract._proof_1 (#240173); 0.127s theorem _private.Init.Data.Array.Extract.0.Array.extract_append_extract._proof_1_1 (#22439)
+con-leche: stats: peak RSS 1.21 GiB
+con-leche: accepted 249889 declarations (--verified)

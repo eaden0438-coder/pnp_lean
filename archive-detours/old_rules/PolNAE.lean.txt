@@ -1,0 +1,53 @@
+theorem fitRule_nae_free_direct (k : ℕ) (c : (ℕ → ℕ) → ℕ) :
+    ¬ FitRule naeLangS (fun f => f 0) (fun _ => k) c :=
+  fitRule_none nae_notFolds_direct ((fitOpen_iff_task _ _).2 (secondCompressionTask_of_propA k)) c
+
+/-- the round map reads only the previous round's length, not the written instance. -/
+theorem roundLen_content_free (Γ : LangS) (xa xa' : (ℕ → ℕ) → ℕ) (f f' : ℕ → ℕ) (i : ℕ)
+    (h : roundLen Γ xa i f = roundLen Γ xa' i f') : roundLen Γ xa (i + 1) f = roundLen Γ xa' (i + 1) f' := by
+  simp only [roundLen]; rw [h]
+
+/-- the entry test is taken over the step's whole data family: inside the fixed-k unbounded family the concrete
+  datum n = 1 is counted ⊤ ... -/
+theorem family_count_n_one (k : ℕ) (c : (ℕ → ℕ) → ℕ) :
+    fitCount envOfSat (fun f => f 0) (fun _ => k) c (fun _ => encode [false]) = ⊤ := by
+  apply fitCount_top _ envOfSat_notFolds ((fitOpen_iff_task _ _).2 (secondCompressionTask_of_propA k))
+  show 1 ≤ readCount (encode [false])
+  unfold readCount; rw [inputLen_encode]; simp
+
+/-- ... while the same concrete datum as a constant family adds no round. -/
+theorem const_count_n_one (k : ℕ) (c : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+    fitCount envOfSat (fun _ => encode [false]) (fun _ => k) c f = c f := by
+  apply fitCount_of_lastRound (Or.inl _)
+  intro h
+  obtain ⟨g, -, hN⟩ := h (fun _ => 0) (inputLen (encode [false]) + 1)
+  simp only at hN; omega
+
+/-- (obstruction to a per-datum count from the rule-1.1 reading) at every concrete datum with k ≥ 1 the reading
+  of the written instance is within its own n^k+k ... -/
+theorem reading_within_every_datum (x k : ℕ) (hk : 1 ≤ k) : readCount x ≤ polyBound x k := readCount_within x k hk
+
+/-- ... so no concrete threshold N exists past which that reading is not within n^k+k ... -/
+theorem no_reading_threshold (k : ℕ) (hk : 1 ≤ k) :
+    ¬ ∃ N, ∀ x, N ≤ inputLen x → polyBound x k < readCount x := by
+  rintro ⟨N, hN⟩
+  obtain ⟨x, hx⟩ := inputLen_unbounded N
+  exact absurd (hN x hx) (not_lt.2 (readCount_within x k hk))
+
+/-- ... and every round's reading of σ_SAT's environment at every datum with k ≥ 1 is within that datum's n^k+k. -/
+theorem perDatum_round_within {xa kb : (ℕ → ℕ) → ℕ} (f : ℕ → ℕ) (hk : 1 ≤ kb f) (i : ℕ) :
+    roundLen envOfSat xa i f ≤ stepU xa kb f := by
+  rw [roundLen_notFolds envOfSat_notFolds xa f i]; exact readCount_within _ _ hk
+
+/-- (obstruction to a non-vacuous ⊤ example) every target-negating step of σ_SAT's shape is blocked in envOfSat
+  (its k term reads no x) ... -/
+theorem target_step_blocked (k0 : SyntacticTerm ℒₒᵣ) :
+    ¬ FitRule envOfSat (targetData k0).1 (targetData k0).2.1 (targetData k0).2.2 :=
+  fitRule_none envOfSat_notFolds ((fitOpen_iff_task _ _).2 (secondCompressionTask_target k0)) _
+
+/-- ... and so is every reading step whose k term does not contain the step's x. -/
+theorem fixedK_access_blocked (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ) (hk : m ∉ k0.freeVariables) :
+    ¬ FitRule envOfSat (exsData &m (Rew.bShift k0) τ).1 (exsData &m (Rew.bShift k0) τ).2.1
+      (exsData &m (Rew.bShift k0) τ).2.2 :=
+  fitRule_none envOfSat_notFolds ((fitOpen_iff_task _ _).2 (secondCompressionTask_exs m k0 τ hk)) _
+

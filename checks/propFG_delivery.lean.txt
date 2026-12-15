@@ -1,0 +1,52 @@
+/- 命题 F / 命题 G 在交出那一步上的联结尝试，（2026-12-02 Asia/Shanghai）。NOT built, NOT a theorem.
+   依据：原稿命题 F L590–611、命题 G L617–623（L623“第二层不是计算永不终止，也不是付某步数以后停机”）、
+   8.2 L823、8.3 后 L829。
+   两次尝试都用 lake env lean 加 trace_state 检查，停点目标逐字记在文件末。 -/
+import PCNPStep2.Steps222
+open PCNPStep2 Env FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+
+-- Attempt 1 (proof side, step 4–5): on the delivery step, Delivered (= 8.2 L823
+-- "hand over the final T_M") together with Prop G ("no counted amount is the final T_M") cannot hold,
+-- so the step is bounced. Only objects: the delivery step, M, k, Delivered, run, tM, U.
+example :
+    ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
+      ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄), ∃¹ ψ = Rewriting.emb φ_Clay →
+        ¬ StepOf (LK.Derivation.exs d) p.derivation := by
+  intro p hp Γ ψ t d hψ hs
+  obtain ⟨M, k, hdec, hk, h1, hP, h3a, h3b, h4, h5, h6a, h6b, h7a, h7b, h8, hcol⟩ :=
+    steps221_one_M p hp Γ ψ t d hψ hs
+  trace_state
+  sorry
+
+-- Attempt 2 (Prop G second layer written with existing objects, as in 12-02 14:07):
+-- "no already-counted amount t_i = tM M w is treated as final within U".
+example :
+    ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
+      ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄), ∃¹ ψ = Rewriting.emb φ_Clay →
+        StepOf (LK.Derivation.exs d) p.derivation →
+        ∃ (M : TuringMachine Bool) (k : ℕ),
+          (∀ φ : Cslib.Logic.PL.CNF ℕ,
+            Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
+          Delivered M k ∧
+          ∀ w : List Bool, ¬ (tM M w ≤ U k w.length) := by
+  intro p hp Γ ψ t d hψ hs
+  obtain ⟨M, k, hdec, hk, h1, hP, h3a, h3b, h4, h5, h6a, h6b, h7a, h7b, h8, hcol⟩ :=
+    steps221_one_M p hp Γ ψ t d hψ hs
+  refine ⟨M, k, hdec, hk, ?_⟩
+  trace_state
+  sorry
+
+/- 停点（逐字）
+尝试 1（证明那一侧， 第 4–5 步）：intro 并由 steps221_one_M 取出 M k hdec hk h1 … hcol 之后
+⊢ False
+  ——这条陈述就是 Bounce_8_2 的一个实例（不含切的 p、exs 一步 ⇒ ¬StepOf）；上下文里没有命题 F/G 的对象可用来
+  得到矛盾（：命题 F/G 讲压缩轮次，现有对象里碰不到 d 或 ψ[t]）。
+尝试 2（命题 G 第二层写在已有对象 tM、U 上，同）：refine ⟨M, k, hdec, hk, ?_⟩ 之后
+⊢ ∀ (w : List Bool), ¬tM M w ≤ U k w.length
+  ——上下文 h1 : ∀ (w : List Bool), tM M w ≤ U k w.length 正是它的反面；这一写法就是“不在 U 内停机”，
+  被 L623、L829 排除。
+命题 F 本身（任务 W_{i+1}=|C(W_i)|，C(W_i) ≤ U，没有最后一次）：库里没有 C、|C(·)| 的对象；
+  用 M 的运行段代替被（checks/propF_segments.lean.txt）否证，用 M 在别的输入上再跑一遍代替被 排除
+  （层合并），另立 C 违反“不加新对象”。故命题 F 没有写成 Lean 陈述。 -/

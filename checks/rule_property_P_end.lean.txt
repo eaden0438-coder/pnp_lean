@@ -1,0 +1,52 @@
+/- P_end draft — NOT in the build (obligation2_exs_goal has sorry; it records the verbatim stop). Other theorems elaborate with the three axioms only. -/
+import PCNPStep2.BounceSymbols
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+
+/-- 的唯一属性：Δ 既不把任务写成已有最后完成（φ_Clay），也不给最终判决（∼φ_Clay）。
+单边 LK：相继式是多重集，Theory.Proof 的终相继式是 `⦃φ⦄ + ∼embed axioms`。 -/
+def P_end (Δ : LK.Sequent ℒₛₑₜ) : Prop :=
+  (Rewriting.emb φ_Clay : Proposition ℒₛₑₜ) ∉ Δ ∧ (Rewriting.emb (∼φ_Clay) : Proposition ℒₛₑₜ) ∉ Δ
+
+/-- 义务 (3)：= 端终相继式不满足 P_end。 -/
+theorem obligation3_8_2 (p : 𝗭𝗙𝗖.Proof φ_Clay) :
+    ¬ P_end (⦃(Rewriting.emb φ_Clay : Proposition ℒₛₑₜ)⦄ + ∼LK.Sequent.embed p.axioms) :=
+  fun h ↦ h.1 (by simp)
+
+/-- 义务 (3)：≠ 端终相继式不满足 P_end。 -/
+theorem obligation3_8_3 (p : 𝗭𝗙𝗖.Proof (∼φ_Clay)) :
+    ¬ P_end (⦃(Rewriting.emb (∼φ_Clay) : Proposition ℒₛₑₜ)⦄ + ∼LK.Sequent.embed p.axioms) :=
+  fun h ↦ h.2 (by simp)
+
+/-- 义务 (1)，verum 初始相继式。 -/
+theorem obligation1_verum : P_end ⦃(⊤ : Proposition ℒₛₑₜ)⦄ := by
+  constructor <;> simp [φ_Clay, toSet, σ_SAT] <;> intro h <;> cases h
+
+/-- 义务 (2)，weakening 一例：前提满足 P_end，结论不满足。 -/
+theorem obligation2_weakening_case :
+    ¬ ∀ (Γ : LK.Sequent ℒₛₑₜ) (φ : Proposition ℒₛₑₜ), P_end Γ → P_end (Γ + ⦃φ⦄) := by
+  intro h
+  have := (h 0 (Rewriting.emb φ_Clay) ⟨by simp, by simp⟩).1
+  exact this (by simp)
+
+
+/-- 义务 (1)，原子 identity 初始相继式。 -/
+theorem obligation1_identity {k} (r : Language.Rel ℒₛₑₜ k) (v) :
+    P_end ⦃(Semiformula.rel r v : Proposition ℒₛₑₜ), Semiformula.nrel r v⦄ := by
+  constructor <;> simp [φ_Clay, toSet, σ_SAT] <;> constructor <;> intro h <;> cases h
+
+theorem obligation2_exs_goal (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+    (hP : P_end (Γ + ⦃ψ/[t]⦄)) : P_end (Γ + ⦃∃¹ ψ⦄) := by
+  refine ⟨?_, ?_⟩
+  · intro hmem
+    simp at hmem
+    trace_state
+    sorry
+  · sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.obligation3_8_2
+#print axioms PCNPStep2.obligation3_8_3
+#print axioms PCNPStep2.obligation1_verum
+#print axioms PCNPStep2.obligation2_weakening_case
+#print axioms PCNPStep2.obligation1_identity

@@ -1,0 +1,173 @@
+import PCNPStep2.BounceAttempt
+import PCNPStep2.Steps24R
+
+/-! 草稿：只写陈述，不证明。不进编译。
+  链接放在交出那一步（∃k 那一步 exs 定下 t′，即一个 k、一个 U = polyBound x k 对一切 n；
+  其下 ∃t 那一步交出 t₃，and 那一步的子推导 u ⊢ PolyBound(x,t′,t₃)、v ⊢ AcceptsWithin ↔ Sat）。
+  每一步都直接是 q.derivation 的 StepOf，子公式关系只用公式等式写出 —— 不嵌套
+  （没有任何 StepOf … d₄ 这种步中之步）。
+  Bounce_8_2 / Bounce_8_3 无条件：任何陈述都不带 ClayPVersusNP 或其否定。
+  轮次↔交出步的对应关系：写不出来（见文件末尾 STOP 和报告）。 -/
+
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+
+namespace PCNPStep2
+open Env
+
+/-- (F) 任务（层 (2)），保留 版不改。 -/
+def stmtF_task : Prop :=
+  ∀ k : ℕ,
+    (∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
+    (∀ r : ℚ, 0 < r → ∃ r' : ℚ, 0 < r' ∧ r' < r) ∧
+    (∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+      run M w (m + 1) = step M (run M w m) h)
+
+/-- 8.2 交出那一步，所有分量都直接在 q 里（L823； 第 1–2 点；）：
+  ∃e 交出 t；∃k 交出 t′（一个 k，一个 U，对一切 n）；∀x；∃t 交出 t₃；
+  and 那一步：u ⊢ Δ + πB（PolyBound(x,t′,t₃)，时钟），v ⊢ Δ + πA（AcceptsWithin ↔ Sat，在 t₃ 处读结果）。 -/
+def DeliveryStep_8_2 (q : 𝗭𝗙𝗖.Proof φ_Clay)
+    (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+    (dE : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄)
+    (Γk : LK.Sequent ℒₛₑₜ) (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+    (t' : SyntacticTerm ℒₛₑₜ) (dK : ⊢ᴸᴷ¹ Γk + ⦃χ/[t']⦄)
+    (Γx : LK.Sequent ℒₛₑₜ) (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+    (dX : ⊢ᴸᴷ¹ Γx⁺ + ⦃Rewriting.free ρ⦄)
+    (Γt : LK.Sequent ℒₛₑₜ) (α₃ : Proposition ℒₛₑₜ) (θ : Semiproposition ℒₛₑₜ 1)
+    (t₃ : SyntacticTerm ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt + ⦃θ/[t₃]⦄)
+    (Δ : LK.Sequent ℒₛₑₜ) (πB πA : Proposition ℒₛₑₜ)
+    (u : ⊢ᴸᴷ¹ Δ + ⦃πB⦄) (v : ⊢ᴸᴷ¹ Δ + ⦃πA⦄) : Prop :=
+  (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs dE) q.derivation ∧
+  ψ/[t] = α₁ ⋏ (∃¹ χ) ∧ StepOf (LK.Derivation.exs dK) q.derivation ∧
+  χ/[t'] = α₂ ⋏ (∀¹ ρ) ∧ StepOf (LK.Derivation.all dX) q.derivation ∧
+  Rewriting.free ρ = α₃ ⋎ (∃¹ θ) ∧ StepOf (LK.Derivation.exs dT) q.derivation ∧
+  θ/[t₃] = πB ⋏ πA ∧ StepOf (LK.Derivation.and u v) q.derivation
+
+/-- (bridge_8_2) 有限的一边：𝗭𝗙𝗖 ⊢ φ_Clay，则有不含切的 q，其中有这样一个交出步：
+  ∃k 定下一个 t′，∃t 交出一个 t₃，即取某个 t_i 当最后的 T_M（命题 G 第二层 L621–623；）。 -/
+def stmt_bridge_8_2 : Prop :=
+  (𝗭𝗙𝗖 ⊢ φ_Clay) →
+    ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
+    ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+      (dE : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄)
+      (Γk : LK.Sequent ℒₛₑₜ) (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+      (t' : SyntacticTerm ℒₛₑₜ) (dK : ⊢ᴸᴷ¹ Γk + ⦃χ/[t']⦄)
+      (Γx : LK.Sequent ℒₛₑₜ) (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+      (dX : ⊢ᴸᴷ¹ Γx⁺ + ⦃Rewriting.free ρ⦄)
+      (Γt : LK.Sequent ℒₛₑₜ) (α₃ : Proposition ℒₛₑₜ) (θ : Semiproposition ℒₛₑₜ 1)
+      (t₃ : SyntacticTerm ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt + ⦃θ/[t₃]⦄)
+      (Δ : LK.Sequent ℒₛₑₜ) (πB πA : Proposition ℒₛₑₜ)
+      (u : ⊢ᴸᴷ¹ Δ + ⦃πB⦄) (v : ⊢ᴸᴷ¹ Δ + ⦃πA⦄),
+      DeliveryStep_8_2 q Γ ψ t dE Γk α₁ χ t' dK Γx α₂ ρ dX Γt α₃ θ t₃ dT Δ πB πA u v
+
+/-- (link_8_2，只到能写出的部分) 交出步那一面：在同一个 E 里，任务（stmtF_task，无论 n 多大都压得进，
+  一步一格地读，没有最后一轮）对上交出步（一个 t′、一个 t₃ 当最后的 T_M），交出步被撞回。
+  ⚠ 这里没有轮次↔交出步的对应：结论直接是 False，和 Bounce_8_2 同强(候选 1）。
+  对应关系那一项写不出，见文件末尾 STOP。 -/
+def stmtA_link_8_2_frame : Prop :=
+  stmtF_task →
+  ∀ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation →
+  ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+    (dE : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄)
+    (Γk : LK.Sequent ℒₛₑₜ) (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+    (t' : SyntacticTerm ℒₛₑₜ) (dK : ⊢ᴸᴷ¹ Γk + ⦃χ/[t']⦄)
+    (Γx : LK.Sequent ℒₛₑₜ) (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+    (dX : ⊢ᴸᴷ¹ Γx⁺ + ⦃Rewriting.free ρ⦄)
+    (Γt : LK.Sequent ℒₛₑₜ) (α₃ : Proposition ℒₛₑₜ) (θ : Semiproposition ℒₛₑₜ 1)
+    (t₃ : SyntacticTerm ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt + ⦃θ/[t₃]⦄)
+    (Δ : LK.Sequent ℒₛₑₜ) (πB πA : Proposition ℒₛₑₜ)
+    (u : ⊢ᴸᴷ¹ Δ + ⦃πB⦄) (v : ⊢ᴸᴷ¹ Δ + ⦃πA⦄),
+    DeliveryStep_8_2 q Γ ψ t dE Γk α₁ χ t' dK Γx α₂ ρ dX Γt α₃ θ t₃ dT Δ πB πA u v → False
+
+/-- (clash 8.2) 无条件：不带任何关于 Clay P=NP 的前提。 -/
+def stmt_bounce_8_2_clash : Prop :=
+  stmtF_task → stmtA_link_8_2_frame → stmt_bridge_8_2 → Bounce_8_2
+
+/-- 8.3 判定那一步，所有分量都直接在 q 里（L827； 第 3 点）：
+  ∀e（任意对照机器，命题 A）；∀k（任意一个 U）；∃x 交出反例输入 tx；∀t；
+  or 那一步 o ⊢ Δ + {πB', πA'}（¬PolyBound(tx,k,t)、¬(AcceptsWithin ↔ Sat)，“在这个 n 上已经超出”）。 -/
+def JudgementStep_8_3 (q : 𝗭𝗙𝗖.Proof (∼φ_Clay))
+    (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (s₀ : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄)
+    (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+    (Γk : LK.Sequent ℒₛₑₜ) (s₁ : ⊢ᴸᴷ¹ Γk⁺ + ⦃Rewriting.free χ⦄)
+    (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+    (Γx : LK.Sequent ℒₛₑₜ) (tx : SyntacticTerm ℒₛₑₜ) (dX : ⊢ᴸᴷ¹ Γx + ⦃ρ/[tx]⦄)
+    (α₃ : Proposition ℒₛₑₜ) (τ : Semiproposition ℒₛₑₜ 1)
+    (Γt : LK.Sequent ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt⁺ + ⦃Rewriting.free τ⦄)
+    (α₄ : Proposition ℒₛₑₜ) (Δ : LK.Sequent ℒₛₑₜ) (πB' πA' : Proposition ℒₛₑₜ)
+    (o : ⊢ᴸᴷ¹ Δ + ⦃πB', πA'⦄) : Prop :=
+  (∀¹ ψ = Rewriting.emb (∼φ_Clay)) ∧ StepOf (LK.Derivation.all s₀) q.derivation ∧
+  Rewriting.free ψ = α₁ ⋎ (∀¹ χ) ∧ StepOf (LK.Derivation.all s₁) q.derivation ∧
+  Rewriting.free χ = α₂ ⋎ (∃¹ ρ) ∧ StepOf (LK.Derivation.exs dX) q.derivation ∧
+  ρ/[tx] = α₃ ⋏ (∀¹ τ) ∧ StepOf (LK.Derivation.all dT) q.derivation ∧
+  Rewriting.free τ = α₄ ⋎ (πB' ⋎ πA') ∧ StepOf (LK.Derivation.or o) q.derivation
+
+/-- (bridge_8_3) 有限的一边：𝗭𝗙𝗖 ⊢ ∼φ_Clay，则有不含切的 q，其中有这样一个判定步：
+  交出一个反例输入 tx，即把“在这个 n 上已经超出”当成最后判定。 -/
+def stmt_bridge_8_3 : Prop :=
+  (𝗭𝗙𝗖 ⊢ ∼φ_Clay) →
+    ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
+    ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (s₀ : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄)
+      (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+      (Γk : LK.Sequent ℒₛₑₜ) (s₁ : ⊢ᴸᴷ¹ Γk⁺ + ⦃Rewriting.free χ⦄)
+      (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+      (Γx : LK.Sequent ℒₛₑₜ) (tx : SyntacticTerm ℒₛₑₜ) (dX : ⊢ᴸᴷ¹ Γx + ⦃ρ/[tx]⦄)
+      (α₃ : Proposition ℒₛₑₜ) (τ : Semiproposition ℒₛₑₜ 1)
+      (Γt : LK.Sequent ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt⁺ + ⦃Rewriting.free τ⦄)
+      (α₄ : Proposition ℒₛₑₜ) (Δ : LK.Sequent ℒₛₑₜ) (πB' πA' : Proposition ℒₛₑₜ)
+      (o : ⊢ᴸᴷ¹ Δ + ⦃πB', πA'⦄),
+      JudgementStep_8_3 q Γ ψ s₀ α₁ χ Γk s₁ α₂ ρ Γx tx dX α₃ τ Γt dT α₄ Δ πB' πA' o
+
+/-- (link_8_3，只到能写出的部分) 与 8.2 对称：任务对上判定步（tx 当最后判定），判定步被撞回。
+  ⚠ 同样没有轮次↔判定步的对应，结论直接是 False，和 Bounce_8_3 同强。见 STOP。 -/
+def stmtH_link_8_3_frame : Prop :=
+  stmtF_task →
+  ∀ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation →
+  ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (s₀ : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄)
+    (α₁ : Proposition ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+    (Γk : LK.Sequent ℒₛₑₜ) (s₁ : ⊢ᴸᴷ¹ Γk⁺ + ⦃Rewriting.free χ⦄)
+    (α₂ : Proposition ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+    (Γx : LK.Sequent ℒₛₑₜ) (tx : SyntacticTerm ℒₛₑₜ) (dX : ⊢ᴸᴷ¹ Γx + ⦃ρ/[tx]⦄)
+    (α₃ : Proposition ℒₛₑₜ) (τ : Semiproposition ℒₛₑₜ 1)
+    (Γt : LK.Sequent ℒₛₑₜ) (dT : ⊢ᴸᴷ¹ Γt⁺ + ⦃Rewriting.free τ⦄)
+    (α₄ : Proposition ℒₛₑₜ) (Δ : LK.Sequent ℒₛₑₜ) (πB' πA' : Proposition ℒₛₑₜ)
+    (o : ⊢ᴸᴷ¹ Δ + ⦃πB', πA'⦄),
+    JudgementStep_8_3 q Γ ψ s₀ α₁ χ Γk s₁ α₂ ρ Γx tx dX α₃ τ Γt dT α₄ Δ πB' πA' o → False
+
+/-- (clash 8.3) 无条件，与 8.2 对称。 -/
+def stmt_bounce_8_3_clash : Prop :=
+  stmtF_task → stmtH_link_8_3_frame → stmt_bridge_8_3 → Bounce_8_3
+
+/-- 最强结论（经 core_iff_bounces），两半都无条件。 -/
+def stmt_core : Prop :=
+  stmtF_task → stmtA_link_8_2_frame → stmt_bridge_8_2 →
+    stmtH_link_8_3_frame → stmt_bridge_8_3 → P_C_NP_Core
+
+/-! STOP（按简报的停止条款）。缺的那一项，原样：
+  在 DeliveryStep_8_2 q … t′ … t₃ … u v 的前提下，要一个只由 t′、u、v 写出的 Lean 命题，说
+    “t₃ 就是任务的某一轮 W_i 被当成最后的 T_M，并且读 t₃ 处的结果（1 bit 一步）是第 i+1 轮 W_{i+1} = |C(W_i)|，
+      仍要求 ≤ polyBound x t′”。
+  写不出的原因：
+   (1) ℒₛₑₜ 没有函数符号，t′、t₃ 只是变元；u、v 只是语法推导。
+       要从 u 读出“t₃ 是一个 ≤ U 的步数”，就要在 Universe 里给 u 的结论取值，也就是 LK.sound + Universe.models_zfc，
+       这是可靠性那一路（delivery_is_shortcut，第 1 层）—— 规则禁止。
+   (2) 不走可靠性的话，t₃ 和“下一轮”只能是推导里的另一个项 t₄，再加上一个把 t₃、t₄ 连起来的关系
+       （或者 t₄ 那一步嵌在 dT 里面）。记录里没有这样的关系（Rounds/encNat 已撤回，嵌套形式已弃用），
+       所以这会是自造的构造或嵌套。
+  它该依照的记录行：（W_0 = 交出的 t 的步数；exs 那一步 = 取某个 t_i 当最后的 T_M，G L623）；
+ （没有最后一次落在任务上；交出 Delivered 就是把这个 T_M 当成最后的，和 F/G 撞在交出那一步；
+  L623“不是计算永不终止”、L829“不是改写成已经证明不存在这样的机器”）；（读压缩计算时间又是计算；
+  “只能写到这个数在带子上”就是导向结论的原因）；（数学一半要终点，引擎一半没有终点，两头都必定到不了）；
+ （第 4 步只能写在证明那一侧；三个候选分别塌成 Bounce 本身或 ≠）。 -/
+
+end PCNPStep2
+
+#check @PCNPStep2.stmtF_task
+#check @PCNPStep2.DeliveryStep_8_2
+#check @PCNPStep2.stmt_bridge_8_2
+#check @PCNPStep2.stmtA_link_8_2_frame
+#check @PCNPStep2.stmt_bounce_8_2_clash
+#check @PCNPStep2.JudgementStep_8_3
+#check @PCNPStep2.stmt_bridge_8_3
+#check @PCNPStep2.stmtH_link_8_3_frame
+#check @PCNPStep2.stmt_bounce_8_3_clash
+#check @PCNPStep2.stmt_core

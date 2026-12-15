@@ -1,0 +1,58 @@
+/- Bounce_8_2 attempt (2026-12-02 ~13:4x Asia/Shanghai). NOT built, NOT a theorem.
+   Checked with: import PCNPStep2.ClayBound / open PCNPStep2 Env FFL FFL.FirstOrder FFL.FirstOrder.SetTheory -/
+example : Bounce_8_2 := by
+  intro p hp Γ ψ t d hψ hs
+  -- 8.2（L821–823）：交出 = 就是交出神奇捷径；取出交出的 M（判定 SAT）与 k（T_M ≤ n^k+k）
+  obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)
+  -- 引理 1（L516，推理 1）：M 仍在 E 里：M 是 Cook 1.1 的机器，run 是 1.2 的格局序列（类型本身给出）
+  -- 2.2.1 第一（L192，Cook 1.3）：真正去做那件事的计算落在 U 之内
+  have h_first : ∀ w : List Bool, tM M w ≤ U k w.length := fun w ↦
+    (le_sSup ⟨w, rfl, rfl⟩ : tM M w ≤ TM M w.length).trans (hk w.length)
+  -- 2.2.1 第三（L196，Cook 1.2，过程不省去）：停机格局之后格局序列不再动
+  have h_third_halt : ∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
+      (run M w (m + j)).IsHalting := by
+    intro w m j hm
+    induction j with
+    | zero => simpa using hm
+    | succ j ih =>
+      have e : run M w (m + (j + 1)) = run M w (m + j) := by
+        change run M w ((m + j) + 1) = _
+        simp only [run, ih, dite_true]
+      rw [e]; exact ih
+  -- 2.2.4 第二（L272）/ 推理 3（L415–427）/ 引理 2–3（L520–526）：没有最大的自然数；
+  -- SAT 实例的长度 n 取不完（对任何已经写完的 N，还有更长的实例）
+  have h_no_max : ∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ,
+      N < (Cslib.Complexity.encCNF φ).length := by
+    intro N
+    by_contra h
+    push Not at h
+    have hfin : {x : List Bool | x.length ≤ N}.Finite := List.finite_length_le Bool N
+    have hinj : Set.InjOn (Cslib.Complexity.encCNF : Cslib.Logic.PL.CNF ℕ → List Bool) Set.univ :=
+      fun a _ b _ hab => Cslib.Complexity.encCNF.injective hab
+    have : (Set.univ : Set (Cslib.Logic.PL.CNF ℕ)).Finite :=
+      Set.Finite.of_finite_image (hfin.subset (by rintro _ ⟨φ, -, rfl⟩; exact h φ)) hinj
+    exact Set.infinite_univ (α := Cslib.Logic.PL.CNF ℕ) this
+  -- 引理 4（L528，推理 3）：对每一个白盒的 n，U = n^k+k 有限
+  have h_lemma4 : ∀ n : ℕ, U k n < ⊤ := fun n ↦ ENat.natCast_lt_top _
+  -- 停在这里：命题 A / 引理 5（L532–544）：M 必须含着“随 n 增大趋近于无限压缩”的那件事，
+  -- 再经 2.3.2 第五步（L329）/ 命题 F（L590–611）/ 第五环（L687）得到 M 在自己这一次计算上没有最后一轮。
+
+/- Goal at the stop (verbatim):
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+t : SyntacticTerm ℒₛₑₜ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf d.exs p.derivation
+M : TuringMachine Bool
+k : ℕ
+hdec : ∀ (φ : Cslib.Logic.PL.CNF ℕ), Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT
+hk : Delivered M k
+h_first : ∀ (w : List Bool), tM M w ≤ U k w.length
+h_third_halt : ∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting → (run M w (m + j)).IsHalting
+h_no_max : ∀ (N : ℕ), ∃ φ, N < (Cslib.Complexity.encCNF φ).length
+h_lemma4 : ∀ (n : ℕ), U k n < ⊤
+⊢ False
+-/

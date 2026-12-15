@@ -1,0 +1,790 @@
+diff --git a/Audit/Diag.lean b/Audit/Diag.lean
+index f9b952b..5e7ac55 100644
+--- a/Audit/Diag.lean
++++ b/Audit/Diag.lean
+@@ -239,37 +239,61 @@ theorem empty_not_only : ¬ OnlyProjectionsS (∅ : LangS) := by
+ theorem diag_env_not_only : ¬ OnlyProjectionsS (envOfFormulaP ρDiag) := by
+   rw [envOfFormulaP_unpresented ρDiag_unpresented]; exact empty_not_only
+ 
+-/-- the target-negating step meets the rules in any environment whose closed operations merge candidates
+-  (the written t is n^k+k itself). -/
+-theorem target_fitRule {Γ : LangS} (hF : SpaceMerges Γ) (k0 : SyntacticTerm ℒₒᵣ) :
++/-- ∅ imposes no relation, so majority is closed under it: at most m + 2 candidates remain (`kept_maj`). -/
++theorem empty_kept (m : ℕ) : (keptCands (∅ : LangS) m).card ≤ m + 2 :=
++  kept_maj (fun R (hR : R ∈ (∅ : LangS)) => absurd hR (Set.notMem_empty R)) m
++
++/-- the target-negating step meets the rules in an environment leaving at most m + 2 candidates, provided its k is
++  at least 6 at every assignment (the written t is n^k+k itself). -/
++theorem target_fitRule {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m + 2) (k0 : SyntacticTerm ℒₒᵣ)
++    (hk : ∀ f, 6 ≤ (targetData k0).2.1 f) :
+     FitRuleM Γ (targetData k0).1 (targetData k0).2.1 (targetData k0).2.2 :=
+-  (fitRuleM_merge hF _ _ _).2 (fun _ => le_refl _)
+-/-- TRANSFER: off a presented CSP window, the rule coincides with plain PA provability up to rule 1.3 on the
+-  written ∃t witnesses: every PA proof whose cut-free form writes its window witnesses within n^k+k is
+-  rule-derivable. No condition on the step negating the target. -/
++  (fitRuleM_of_bound hΓ hk).2 (fun _ => le_refl _)
++
++/-- (the obstruction): a target-negating step whose k takes the value 0 at some assignment is blocked in EVERY
++  environment (the target's data reach a datum with m ≥ 2 at that k; one remaining candidate is m + 1 > 1 cells). -/
++theorem target_k_zero_blocked (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ)
++    (h : ∃ g, (targetData k0).2.1 g = 0) : ¬ FitRuleM Γ (targetData k0).1 (targetData k0).2.1 c := by
++  obtain ⟨g, hg⟩ := h
++  obtain ⟨x, hx, -⟩ := exists_datum_past 0 2
++  obtain ⟨f, hk, hxf⟩ := fullRange_target k0 g x
++  exact fitRuleM_k_zero_blocked Γ ⟨f, hk.trans hg, hxf ▸ hx⟩
++
++/-- a k written as a free variable (as the eigenvariable of ∀k is) takes the value 0 at some assignment. -/
++theorem targetData_fvar_zero (a : ℕ) : ∃ g, (targetData (&a : SyntacticTerm ℒₒᵣ)).2.1 g = 0 :=
++  ⟨fun _ => 0, by simp [targetData]⟩
++
++/-- TRANSFER (conditional since): off a presented CSP window, a PA proof whose cut-free form writes its window
++  witnesses within n^k+k with k ≥ 6, and whose target-negating steps have k ≥ 6 at every assignment, is
++  rule-derivable. -/
+ theorem transfer_unpresented {ρ : ArithmeticSemisentence 1} (h : ∀ Γ : LangS, ¬ ∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x)
+     {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (q : CutFreeForm p)
+     (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+         ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρ w τ⦄),
+         StepOf (LK.Derivation.exs d) q.val.derivation →
+           meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+-            (exsData &m (Rew.bShift (w 1)) τ).2.2) :
++            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f)
++    (htk : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
++        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄),
++        StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) :
+     ClayDerivesOf envOfFormulaP ρ φ := by
+-  have hF : SpaceMerges (envOfFormulaP ρ) := by rw [envOfFormulaP_unpresented h]; exact empty_merges
+-  exact ⟨p, q, fun Δ w m τ h0 d hd => (fitRuleM_merge hF _ _ _).2 (hacc Δ w m τ h0 d hd),
+-    fun _ w _ _ _ => target_fitRule hF (w 0)⟩
++  have hΓ : ∀ m, (keptCands (envOfFormulaP ρ) m).card ≤ m + 2 := by
++    rw [envOfFormulaP_unpresented h]; exact empty_kept
++  exact ⟨p, q, fun Δ w m τ h0 d hd => (fitRuleM_of_bound hΓ (hacc Δ w m τ h0 d hd).2).2 (hacc Δ w m τ h0 d hd).1,
++    fun Δ w x d hd => target_fitRule hΓ (w 0) (htk Δ w x d hd)⟩
+ 
+-/-- the time-hierarchy sentence for D is NOT blocked by the fixed rule: any PA proof of it (window witnesses
+-  within n^k+k) is rule-derivable; in particular its target-negating steps impose nothing. -/
++/-- the time-hierarchy sentence for D, conditional since (window and target-negating steps at k ≥ 6). -/
+ theorem diag_transfer (p : 𝗣𝗔.Proof (∼σOf ρDiag)) (q : CutFreeForm p)
+     (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+         ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρDiag w τ⦄),
+         StepOf (LK.Derivation.exs d) q.val.derivation →
+           meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+-            (exsData &m (Rew.bShift (w 1)) τ).2.2) :
++            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f)
++    (htk : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
++        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρDiag w)/[x]⦄),
++        StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) :
+     ClayDerivesOf envOfFormulaP ρDiag (∼σOf ρDiag) :=
+-  transfer_unpresented ρDiag_unpresented p q hacc
++  transfer_unpresented ρDiag_unpresented p q hacc htk
+ 
+ /-- contrast, same fixed rule, same endpoint shape: the blocking is the environment's, not the shape's. -/
+ theorem shape_vs_env (hCon : Entailment.Consistent 𝗣𝗔) :
+diff --git a/Audit/Hacc.lean b/Audit/Hacc.lean
+index 1695eb6..f5b464e 100644
+--- a/Audit/Hacc.lean
++++ b/Audit/Hacc.lean
+@@ -484,18 +484,30 @@ theorem noBad_endSequent (ρ : ArithmeticSemisentence 1) (axs : Multiset (Senten
+     simpa using this
+ 
+ 
+-/-- HACC ELIMINATED. For any window predicate ρ off every CSP presentation: if PA proves ∼σOf ρ at all, then
+-  ∼σOf ρ is rule-derivable — no hypothesis on the steps. The PA proof is replaced by a proof from the marked
+-  axioms (same theorem, axioms still PA axioms), whose cut-free form never introduces ∃t over the access matrix
+-  (subformula property), so the window clause is met vacuously; the target-negating clause holds since the
+-  read-off environment merges candidates (`empty_merges`). -/
++/-- the target-negating steps of a proof have k ≥ 6 at every assignment (: the condition under which the
++  transfer still goes through with the real remaining counts). -/
++def TargetKLarge (ρ : ArithmeticSemisentence 1) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
++  ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
++    (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄),
++    StepOf (LK.Derivation.exs d) p.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f
++
++/-- the transfer as it stands since: a PA proof with a cut-free form that meets the rules as soon as its
++  target-negating steps have k ≥ 6. -/
++def TransferK (ρ : ArithmeticSemisentence 1) : Prop :=
++  ∃ (p : 𝗣𝗔.Proof (∼σOf ρ)) (q : CutFreeForm p), TargetKLarge ρ q.val → ClayStepsOf (envOfFormulaP ρ) ρ q.val
++
++/-- HACC ELIMINATED, CONDITIONAL since. For any window predicate ρ off every CSP presentation, if PA proves
++  ∼σOf ρ: a proof from the marked axioms whose cut-free form never introduces ∃t over the access matrix (subformula
++  property; window clause met vacuously), and whose target-negating steps meet the rules once their k is ≥ 6 (∅
++  leaves at most m + 2 candidates, `empty_kept`). At k = 0 they are blocked (`target_k_zero_blocked`). -/
+ theorem transfer_free {ρ : ArithmeticSemisentence 1} (h : ∀ Γ : LangS, ¬ ∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x)
+-    (hp : 𝗣𝗔 ⊢ ∼σOf ρ) : ClayDerivesOf envOfFormulaP ρ (∼σOf ρ) := by
+-  have hF : SpaceMerges (envOfFormulaP ρ) := by rw [envOfFormulaP_unpresented h]; exact empty_merges
++    (hp : 𝗣𝗔 ⊢ ∼σOf ρ) : TransferK ρ := by
++  have hΓ : ∀ m, (keptCands (envOfFormulaP ρ) m).card ≤ m + 2 := by
++    rw [envOfFormulaP_unpresented h]; exact empty_kept
+   obtain ⟨b⟩ := Tm_proves hp
+   let p : 𝗣𝗔.Proof (∼σOf ρ) := ⟨b.axioms, fun ψ hψ => Tm_sub (b.axioms_mem ψ hψ), b.derivation⟩
+   let q := hauptsatzForm p
+-  refine ⟨p, q, fun Δ w m τ _ d hd => ?_, fun _ w _ _ _ => target_fitRule hF (w 0)⟩
++  refine ⟨p, q, fun htk => ⟨fun Δ w m τ _ d hd => ?_, fun Δ w x d hd => target_fitRule hΓ (w 0) (htk Δ w x d hd)⟩⟩
+   exfalso
+   have hax : ∀ σ ∈ q.val.axioms, σ ∈ Tm := by
+     rw [q.property.2]; exact fun σ hσ => b.axioms_mem σ hσ
+@@ -505,8 +517,8 @@ theorem transfer_free {ρ : ArithmeticSemisentence 1} (h : ∀ Γ : LangS, ¬ 
+     (Multiset.mem_add.2 (Or.inr (Multiset.mem_singleton_self _)))
+   exact not_noBad_access polyBoundGraph acceptsWithinFormula ρ _ this
+ 
+-/-- the time-hierarchy sentence for D: no hacc. -/
+-theorem diag_transfer_free (hp : 𝗣𝗔 ⊢ ∼σOf ρDiag) : ClayDerivesOf envOfFormulaP ρDiag (∼σOf ρDiag) :=
++/-- the time-hierarchy sentence for D: no hacc; conditional on k ≥ 6 at the target-negating steps. -/
++theorem diag_transfer_free (hp : 𝗣𝗔 ⊢ ∼σOf ρDiag) : TransferK ρDiag :=
+   transfer_free ρDiag_unpresented hp
+ 
+ end Hacc
+diff --git a/Audit/PAOff.lean b/Audit/PAOff.lean
+index 4dbc3a4..2a4acf2 100644
+--- a/Audit/PAOff.lean
++++ b/Audit/PAOff.lean
+@@ -94,7 +94,7 @@ theorem PA_not_σOf_of_eq (hpb : 𝗣𝗔 ⊢ pbEqSent) (hac : 𝗣𝗔 ⊢ accE
+ 
+ /-- **conditional** transfer: the only premises are the two PA-internal graph equivalences (no hacc). -/
+ theorem diagTH_transfer_of_graphEq (hpb : 𝗣𝗔 ⊢ pbEqSent) (hac : 𝗣𝗔 ⊢ accEqSent) :
+-    ClayDerivesOf envOfFormulaP ρDiagTH (∼σOf ρDiagTH) :=
++    TransferK ρDiagTH :=
+   diagTH_transfer_of_diag (PA_diagSentOff_of_eq hpb hac)
+ 
+ /-! ###: the official components are the standard codes; the two PA sentences, and the unconditional transfer -/
+@@ -129,8 +129,8 @@ theorem PA_diagSentOff_TH : 𝗣𝗔 ⊢ diagSentOff ρDiagTH := PA_diagSentOff_
+ /-- **`𝗣𝗔 ⊢ ∼σOf ρDiagTH`** (official components). -/
+ theorem PA_not_σOf_TH : 𝗣𝗔 ⊢ (∼σOf ρDiagTH : ArithmeticSentence) := PA_not_σOf_of_eq PA_pbEqSent PA_accEqSent
+ 
+-/-- **Unconditional transfer**: no hacc, no "PA proves it" premise. -/
+-theorem diagTH_transfer_uncond : ClayDerivesOf envOfFormulaP ρDiagTH (∼σOf ρDiagTH) :=
++/-- **Transfer** (no hacc, no "PA proves it" premise); since conditional on k ≥ 6 at the target-negating steps (`TransferK`). -/
++theorem diagTH_transfer_uncond : TransferK ρDiagTH :=
+   diagTH_transfer_of_graphEq PA_pbEqSent PA_accEqSent
+ 
+ end PCNPStep2.CU
+diff --git a/Audit/PATH.lean b/Audit/PATH.lean
+index 3330fa2..ea6888d 100644
+--- a/Audit/PATH.lean
++++ b/Audit/PATH.lean
+@@ -249,12 +249,12 @@ end Unpresented
+ 
+ /-- `σOf ρDiagTH` (official components) is rule-derivable as soon as PA proves it. -/
+ theorem diagTH_transfer_free (hp : 𝗣𝗔 ⊢ ∼σOf ρDiagTH) :
+-    ClayDerivesOf envOfFormulaP ρDiagTH (∼σOf ρDiagTH) :=
++    TransferK ρDiagTH :=
+   transfer_free ρDiagTH_unpresented hp
+ 
+ /-- … and the PA premise reduces syntactically to the diagonal property. -/
+ theorem diagTH_transfer_of_diag (h : 𝗣𝗔 ⊢ diagSentOff ρDiagTH) :
+-    ClayDerivesOf envOfFormulaP ρDiagTH (∼σOf ρDiagTH) :=
++    TransferK ρDiagTH :=
+   diagTH_transfer_free (provable_not_σOf_of_diag ρDiagTH h)
+ 
+ theorem nat_models_not_σOf_ρDiagTH : ¬ ℕ↓[ℒₒᵣ] ⊧ σOf ρDiagTH := by
+diff --git a/Audit/RulesM.lean b/Audit/RulesM.lean
+index 2cee2f1..88fc10e 100644
+--- a/Audit/RulesM.lean
++++ b/Audit/RulesM.lean
+@@ -5,7 +5,9 @@ import Audit.Defs
+   of the formula's m distinct variables, {0,1}^m. Rule 1.1 (one 1-bit cell per step) counts, for each candidate, its own m
+   cells (the element of {0,1}^m written out) and its 1-bit verdict cell (the target's matrix there): m + 1 cells
+   (count chosen at by me from rule 1.1; clause checks are not counted). The window is n^k+k with n the input length
+-  (Clay 1.3, k fixed once per machine). Every judgement is made at each concrete datum. Not in the default build. -/
++  (Clay 1.3, k fixed once per machine). Every judgement is made at each concrete datum. Which candidates must be read
++ is what remains once the environment's own merging operations act (`Reach`, `minCover`, `keptCands`;, notion
++  chosen by me): a least read-set from which those operations give the rest. Not in the default build. -/
+ open FFL FFL.FirstOrder Encodable Cslib Cslib.Complexity Cslib.Logic.PL Filter
+ 
+ namespace PCNPStep2
+@@ -259,47 +261,201 @@ theorem roundTask_same_envOfSat {n : ℕ} (G S : Set (Fin n → Bool)) (xa kb :
+     RoundTaskOpen envOfSat G S xa kb (i + 1) ↔ RoundTaskOpen envOfSat G S xa kb i :=
+   roundTask_same_of_among envOfSat_imageAmong G S xa kb i
+ 
+-/-- candidate t is folded back by the environment: it is fed to an operation of the environment that merges
+-  candidates. -/
+-def CandFolded (Γ : LangS) {m : ℕ} (t : Fin m → Bool) : Prop :=
+-  ∃ (r : ℕ) (f : (Fin r → Bool) → Bool) (s : Fin r → Fin m → Bool) (i : Fin r),
+-    ClosedS Γ f ∧ MergesCandidates f ∧ s i = t
+-/-- candidate by candidate: where every operation returns one of its candidates, no candidate is folded back. -/
+-theorem candKept_of_among {Γ : LangS} (h : ImageAmong Γ) {m : ℕ} (t : Fin m → Bool) : ¬ CandFolded Γ t := by
+-  rintro ⟨r, f, s, i, hf, hm, -⟩
+-  obtain ⟨i', hi'⟩ := h r f hf
+-  exact hm ⟨i', id, by decide, fun M s => hi' M s⟩
+-/-- (b) in 3-SAT's environment every candidate is kept (from `envOfSat_image_among`, i.e. `pol_threeSAT_proj`). -/
+-theorem envOfSat_cand_kept {m : ℕ} (t : Fin m → Bool) : ¬ CandFolded envOfSat t :=
+-  candKept_of_among envOfSat_imageAmong t
+-/-- where the environment merges, every candidate is fed to a merging operation (a nullary constant is taken
+-  through its unary version). -/
+-theorem candFolded_of_merges {Γ : LangS} (h : SpaceMerges Γ) {m : ℕ} (t : Fin m → Bool) : CandFolded Γ t := by
+-  obtain ⟨r, f, hf, hm⟩ := h
+-  rcases Nat.eq_zero_or_pos r with rfl | hr
+-  · let f1 : (Fin 1 → Bool) → Bool := fun _ => f Fin.elim0
+-    have hf1 : ClosedS Γ f1 := by
+-      intro R hR ts _
+-      have h0 := hf R hR (Fin.elim0 : Fin 0 → Fin _ → Bool) (fun i => i.elim0)
+-      have e : (fun j => f1 (fun i => ts i j)) = (fun j => f (fun i => (Fin.elim0 : Fin 0 → Fin _ → Bool) i j)) := by
+-        funext j; simp only [f1]; congr 1; funext i; exact i.elim0
+-      rw [e]; exact h0
+-    refine ⟨1, f1, fun _ => t, 0, hf1, ?_, rfl⟩
+-    rintro ⟨i, g, hg, he⟩
+-    have e0 := congrFun (he 1 (fun _ _ => false)) 0
+-    have e1 := congrFun (he 1 (fun _ _ => true)) 0
+-    simp only [colApply, f1] at e0 e1
+-    exact hg (e0.symm.trans e1)
+-  · exact ⟨r, f, fun _ => t, ⟨0, hr⟩, hf, hm, rfl⟩
+-/-- every candidate kept ⇔ no operation merges. -/
+-theorem allKept_iff (Γ : LangS) : (∀ (m : ℕ) (t : Fin m → Bool), ¬ CandFolded Γ t) ↔ ¬ SpaceMerges Γ := by
+-  constructor
+-  · intro h hm; exact h 0 Fin.elim0 (candFolded_of_merges hm _)
+-  · rintro h m t ⟨r, f, s, i, hf, hmg, -⟩; exact h ⟨r, f, hf, hmg⟩
++/-! ### what the environment's own operations leave of a set of candidates (definition chosen by me)
++  A candidate is obtained from a set B of candidates when it is in B or is the coordinate-wise output of an operation
++  of the environment that merges candidates, applied to candidates already obtained. No class is named here. -/
++
++/-- t is obtained from B by the environment's merging operations (applied coordinate-wise, as a polymorphism acts
++  on solutions). -/
++inductive Reach (Γ : LangS) {m : ℕ} (B : Set (Fin m → Bool)) : (Fin m → Bool) → Prop
++  | base {t : Fin m → Bool} : t ∈ B → Reach Γ B t
++  | op {r : ℕ} (f : (Fin r → Bool) → Bool) (s : Fin r → Fin m → Bool) :
++      ClosedS Γ f → MergesCandidates f → (∀ i, Reach Γ B (s i)) → Reach Γ B (colApply f s)
++
++/-- B ⊆ S and every candidate of S is obtained from B: reading B, the environment's operations give the rest of S. -/
++def CoversSet (Γ : LangS) {m : ℕ} (B S : Finset (Fin m → Bool)) : Prop :=
++  B ⊆ S ∧ ∀ t ∈ S, Reach Γ (↑B : Set (Fin m → Bool)) t
++
++theorem coversSet_self (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : CoversSet Γ S S :=
++  ⟨subset_rfl, fun _ ht => Reach.base ht⟩
++
++theorem exists_cover (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
++    ∃ c, ∃ B : Finset (Fin m → Bool), CoversSet Γ B S ∧ B.card = c :=
++  ⟨S.card, S, coversSet_self Γ S, rfl⟩
++
++open Classical in
++/-- the least number of candidates of S that must be read so that the environment's operations give the rest. -/
++noncomputable def coverCard (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : ℕ := Nat.find (exists_cover Γ S)
++
++open Classical in
++/-- a least such set (the candidates of S that remain once the environment's operations act). -/
++noncomputable def minCover (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : Finset (Fin m → Bool) :=
++  Classical.choose (Nat.find_spec (exists_cover Γ S))
++
++theorem minCover_spec (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
++    CoversSet Γ (minCover Γ S) S ∧ (minCover Γ S).card = coverCard Γ S := by
++  classical
++  exact Classical.choose_spec (Nat.find_spec (exists_cover Γ S))
++
++theorem coverCard_le (Γ : LangS) {m : ℕ} {B S : Finset (Fin m → Bool)} (h : CoversSet Γ B S) :
++    (minCover Γ S).card ≤ B.card := by
++  classical
++  rw [(minCover_spec Γ S).2]
++  exact Nat.find_min' (exists_cover Γ S) ⟨B, h, rfl⟩
++
++/-- obtaining is transitive: what is obtained from B is obtained from anything B is obtained from. -/
++theorem reach_trans {Γ : LangS} {m : ℕ} {B B' : Set (Fin m → Bool)} (hB : ∀ t ∈ B, Reach Γ B' t)
++    {t : Fin m → Bool} (h : Reach Γ B t) : Reach Γ B' t := by
++  induction h with
++  | base ht => exact hB _ ht
++  | op f s hf hm _ ih => exact Reach.op f s hf hm ih
++
++/-- without a merging operation nothing new is obtained. -/
++theorem reach_noMerge {Γ : LangS} (hΓ : ¬ SpaceMerges Γ) {m : ℕ} {B : Set (Fin m → Bool)} {t : Fin m → Bool}
++    (h : Reach Γ B t) : t ∈ B := by
++  induction h with
++  | base ht => exact ht
++  | op f _ hf hm _ _ => exact absurd ⟨_, f, hf, hm⟩ hΓ
++
++/-- from nothing, only constant candidates are obtained (every coordinate sees the same inputs). -/
++theorem reach_empty_const {Γ : LangS} {m : ℕ} {t : Fin m → Bool} (h : Reach Γ (∅ : Set (Fin m → Bool)) t) :
++    ∀ j j', t j = t j' := by
++  induction h with
++  | base ht => exact absurd ht (Set.notMem_empty _)
++  | op f s _ _ _ ih => intro j j'; simp only [colApply]; congr 1; funext i; exact ih i j j'
++
++/-- the remaining set of a remaining set is itself: reading it again leaves the same candidates. -/
++theorem minCover_idem (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
++    minCover Γ (minCover Γ S) = minCover Γ S := by
++  classical
++  set B := minCover Γ S
++  have hB := minCover_spec Γ S
++  have hC := minCover_spec Γ B
++  have hcov : CoversSet Γ (minCover Γ B) S :=
++    ⟨hC.1.1.trans hB.1.1, fun t ht => reach_trans (fun u hu => hC.1.2 u hu) (hB.1.2 t ht)⟩
++  have h1 := coverCard_le Γ hcov
++  exact Finset.eq_of_subset_of_card_le hC.1.1 h1
++
++/-- an operation that is not a function of one coordinate merges candidates (checked on two inputs per
++  coordinate). -/
++theorem merges_of_points {r : ℕ} (f : (Fin r → Bool) → Bool)
++    (h : ∀ i : Fin r, ∃ t t' : Fin r → Bool, t i = t' i ∧ f t ≠ f t') : MergesCandidates f := by
++  intro hc
++  obtain ⟨i, g, -, hf⟩ := (carriesOne_iff f).1 hc
++  obtain ⟨t, t', he, hne⟩ := h i
++  exact hne (by rw [hf]; simp only [he])
++
++theorem opAnd_merges : MergesCandidates opAnd := merges_of_points _ (by unfold opAnd; decide)
++theorem opOr_merges : MergesCandidates opOr := merges_of_points _ (by unfold opOr; decide)
++theorem opMin_merges : MergesCandidates opMin := merges_of_points _ (by unfold opMin; decide)
++theorem opMaj_merges : MergesCandidates opMaj := merges_of_points _ (by unfold opMaj; decide)
++
++/-- every candidate is obtained once (i) the constant candidate !b is obtained and (ii) a candidate with value b at
++  i is obtained whenever the one with that bit turned to !b is (induction on the number of b-coordinates). -/
++theorem reach_all_of_step {Γ : LangS} {m : ℕ} (B : Set (Fin m → Bool)) (b : Bool)
++    (h0 : Reach Γ B (fun _ => !b))
++    (hstep : ∀ (t : Fin m → Bool) (i : Fin m), t i = b → Reach Γ B (Function.update t i (!b)) → Reach Γ B t) :
++    ∀ t, Reach Γ B t := by
++  classical
++  suffices H : ∀ N (t : Fin m → Bool), (Finset.univ.filter fun j => t j = b).card = N → Reach Γ B t from
++    fun t => H _ t rfl
++  intro N
++  induction N with
++  | zero =>
++    intro t ht
++    have : t = fun _ => !b := by
++      funext j
++      have hj : j ∉ Finset.univ.filter fun j => t j = b := by rw [Finset.card_eq_zero.1 ht]; simp
++      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
++      cases b <;> cases h : t j <;> simp_all
++    rw [this]; exact h0
++  | succ N ih =>
++    intro t ht
++    obtain ⟨i, hi⟩ := Finset.card_pos.1 (by omega : 0 < (Finset.univ.filter fun j => t j = b).card)
++    have hib : t i = b := (Finset.mem_filter.1 hi).2
++    refine hstep t i hib (ih _ ?_)
++    have : (Finset.univ.filter fun j => Function.update t i (!b) j = b) =
++        (Finset.univ.filter fun j => t j = b).erase i := by
++      ext j
++      by_cases hj : j = i
++      · subst hj; simp
++      · simp [Function.update_of_ne hj, hj]
++    rw [this, Finset.card_erase_of_mem hi, ht]; rfl
++
++/-- the unit candidate at i (true at i only) and its complement. -/
++def unitC {m : ℕ} (i : Fin m) : Fin m → Bool := fun j => decide (j = i)
++def coUnitC {m : ℕ} (i : Fin m) : Fin m → Bool := fun j => decide (j ≠ i)
++
++/-- read-sets used below: all-true with the m co-units; all-false with the m units; both constants with the units. -/
++def andBase (m : ℕ) : Finset (Fin m → Bool) := insert (fun _ => true) (Finset.univ.image coUnitC)
++def orBase (m : ℕ) : Finset (Fin m → Bool) := insert (fun _ => false) (Finset.univ.image unitC)
++def majBase (m : ℕ) : Finset (Fin m → Bool) := insert (fun _ => true) (orBase m)
++
++theorem card_andBase (m : ℕ) : (andBase m).card ≤ m + 1 :=
++  le_trans (Finset.card_insert_le _ _) (by have := Finset.card_image_le (s := Finset.univ) (f := @coUnitC m); simpa using this)
++theorem card_orBase (m : ℕ) : (orBase m).card ≤ m + 1 :=
++  le_trans (Finset.card_insert_le _ _) (by have := Finset.card_image_le (s := Finset.univ) (f := @unitC m); simpa using this)
++theorem card_majBase (m : ℕ) : (majBase m).card ≤ m + 2 :=
++  le_trans (Finset.card_insert_le _ _) (by have := card_orBase m; omega)
++
++/-- AND (closed in Γ): t with a 0 at i is the AND of t with that bit set to 1 and the co-unit at i; so all of
++  {0,1}^m is obtained from all-true and the m co-units. -/
++theorem reach_and {Γ : LangS} (h : ClosedS Γ opAnd) {m : ℕ} (t : Fin m → Bool) :
++    Reach Γ (↑(andBase m) : Set (Fin m → Bool)) t := by
++  refine reach_all_of_step _ false (Reach.base (by simp [andBase])) (fun t i hi ht' => ?_) t
++  have e : t = colApply opAnd ![Function.update t i true, coUnitC i] := by
++    funext j; by_cases hj : j = i
++    · subst hj; simp [colApply, opAnd, coUnitC, hi]
++    · simp [colApply, opAnd, coUnitC, hj, Function.update_of_ne hj]
++  rw [e]
++  refine Reach.op _ _ h opAnd_merges (fun k => ?_)
++  fin_cases k
++  · simpa using ht'
++  · exact Reach.base (by simp [andBase])
++
++/-- OR (closed in Γ): t with a 1 at i is the OR of t with that bit set to 0 and the unit at i. -/
++theorem reach_or {Γ : LangS} (h : ClosedS Γ opOr) {m : ℕ} (t : Fin m → Bool) :
++    Reach Γ (↑(orBase m) : Set (Fin m → Bool)) t := by
++  refine reach_all_of_step _ true (Reach.base (by simp [orBase])) (fun t i hi ht' => ?_) t
++  have e : t = colApply opOr ![Function.update t i false, unitC i] := by
++    funext j; by_cases hj : j = i
++    · subst hj; simp [colApply, opOr, unitC, hi]
++    · simp [colApply, opOr, unitC, hj, Function.update_of_ne hj]
++  rw [e]
++  refine Reach.op _ _ h opOr_merges (fun k => ?_)
++  fin_cases k
++  · simpa using ht'
++  · exact Reach.base (by simp [orBase])
++
++/-- x⊕y⊕z (closed in Γ): t with a 1 at i is (t with that bit 0) ⊕ (unit at i) ⊕ (all-false). -/
++theorem reach_min {Γ : LangS} (h : ClosedS Γ opMin) {m : ℕ} (t : Fin m → Bool) :
++    Reach Γ (↑(orBase m) : Set (Fin m → Bool)) t := by
++  refine reach_all_of_step _ true (Reach.base (by simp [orBase])) (fun t i hi ht' => ?_) t
++  have e : t = colApply opMin ![Function.update t i false, unitC i, fun _ => false] := by
++    funext j; by_cases hj : j = i
++    · subst hj; simp [colApply, opMin, unitC, hi]
++    · simp [colApply, opMin, unitC, hj, Function.update_of_ne hj]
++  rw [e]
++  refine Reach.op _ _ h opMin_merges (fun k => ?_)
++  fin_cases k
++  · simpa using ht'
++  · exact Reach.base (by simp [orBase])
++  · exact Reach.base (by simp [orBase])
++
++/-- majority (closed in Γ): t with a 1 at i is maj(t with that bit 0, unit at i, all-true). -/
++theorem reach_maj {Γ : LangS} (h : ClosedS Γ opMaj) {m : ℕ} (t : Fin m → Bool) :
++    Reach Γ (↑(majBase m) : Set (Fin m → Bool)) t := by
++  refine reach_all_of_step _ true (Reach.base (by simp [majBase, orBase])) (fun t i hi ht' => ?_) t
++  have e : t = colApply opMaj ![Function.update t i false, unitC i, fun _ => true] := by
++    funext j; by_cases hj : j = i
++    · subst hj; simp [colApply, opMaj, unitC, hi]
++    · simp [colApply, opMaj, unitC, hj, Function.update_of_ne hj]
++  rw [e]
++  refine Reach.op _ _ h opMaj_merges (fun k => ?_)
++  fin_cases k
++  · simpa using ht'
++  · exact Reach.base (by simp [majBase, orBase])
++  · exact Reach.base (by simp [majBase])
+ 
+ /-! ### the amount at a concrete datum: cells of a candidate (rule 1.1: m + 1), kept candidates, rounds -/
+ 
+@@ -352,16 +508,14 @@ noncomputable def candTotalCells (x : ℕ) (t : Fin (varCount x) → Bool) : ℕ
+ theorem candTotalCells_eq (x : ℕ) (t : Fin (varCount x) → Bool) : candTotalCells x t = varCount x + 1 := by
+   rw [candTotalCells, candCells_eq, verdictCells_eq_one]
+ 
+-open Classical in
+-/-- the candidates of {0,1}^m that the environment does not fold back, judged one by one. -/
+-noncomputable def keptCands (Γ : LangS) (m : ℕ) : Finset (Fin m → Bool) :=
+-  Finset.univ.filter fun t => ¬ CandFolded Γ t
++/-- the candidates of {0,1}^m that remain once the environment's operations act: a least set to read so that the
++  operations give the rest. -/
++noncomputable def keptCands (Γ : LangS) (m : ℕ) : Finset (Fin m → Bool) := minCover Γ Finset.univ
+ 
+-open Classical in
+-/-- round 0 reads the kept candidates; round i+1 reads the candidates of round i not folded back. -/
++/-- round 0 reads the remaining candidates; round i+1 reads what remains of round i's candidates. -/
+ noncomputable def roundCands (Γ : LangS) (m : ℕ) : ℕ → Finset (Fin m → Bool)
+   | 0 => keptCands Γ m
+-  | i + 1 => (roundCands Γ m i).filter fun t => ¬ CandFolded Γ t
++  | i + 1 => minCover Γ (roundCands Γ m i)
+ 
+ /-- rule 1.1 on round i: one step per cell of the candidates it reads (each candidate's own cells and its verdict
+   cell). -/
+@@ -370,29 +524,46 @@ noncomputable def roundCells (Γ : LangS) (x i : ℕ) : ℕ := ∑ t ∈ roundCa
+ /-- the first step: round 0's cells. -/
+ noncomputable def firstSteps (Γ : LangS) (x : ℕ) : ℕ := roundCells Γ x 0
+ 
+-theorem keptCands_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (m : ℕ) : keptCands Γ m = Finset.univ := by
+-  classical
+-  unfold keptCands
+-  exact Finset.filter_true_of_mem fun t _ => (allKept_iff Γ).2 h m t
++/-- (d) every round reads the same candidates as round 0 (from `minCover_idem`, in every environment). -/
++theorem roundCands_same (Γ : LangS) (m i : ℕ) : roundCands Γ m i = keptCands Γ m := by
++  induction i with
++  | zero => rfl
++  | succ i ih => simp only [roundCands, ih, keptCands, minCover_idem]
+ 
+-theorem keptCands_merge {Γ : LangS} (h : SpaceMerges Γ) (m : ℕ) : keptCands Γ m = ∅ := by
+-  classical
+-  unfold keptCands
+-  exact Finset.filter_false_of_mem fun t _ => not_not.2 (candFolded_of_merges h t)
++/-- (b)(c) without a merging operation nothing is removed: the whole {0,1}^m remains. -/
++theorem keptCands_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (m : ℕ) : keptCands Γ m = Finset.univ := by
++  have hs := (minCover_spec Γ (Finset.univ : Finset (Fin m → Bool))).1
++  refine Finset.eq_univ_of_forall fun t => ?_
++  exact reach_noMerge h (hs.2 t (Finset.mem_univ t))
+ 
+ theorem roundCands_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (m i : ℕ) : roundCands Γ m i = Finset.univ := by
+-  classical
+-  induction i with
+-  | zero => exact keptCands_of_allKept h m
+-  | succ i ih =>
+-    simp only [roundCands, ih]
+-    exact Finset.filter_true_of_mem fun t _ => (allKept_iff Γ).2 h m t
+-theorem roundCands_merge {Γ : LangS} (h : SpaceMerges Γ) (m i : ℕ) : roundCands Γ m i = ∅ := by
+-  classical
+-  induction i with
+-  | zero => exact keptCands_merge h m
+-  | succ i ih => simp [roundCands, ih]
++  rw [roundCands_same, keptCands_of_allKept h]
++
++/-- what remains is bounded by any read-set from which the operations give all of {0,1}^m. -/
++theorem keptCands_card_le {Γ : LangS} {m : ℕ} (B : Finset (Fin m → Bool))
++    (h : ∀ t, Reach Γ (↑B : Set (Fin m → Bool)) t) : (keptCands Γ m).card ≤ B.card :=
++  coverCard_le Γ ⟨Finset.subset_univ _, fun t _ => h t⟩
++
++/-- per operation, from what it does: AND or OR or x⊕y⊕z leaves at most m + 1 candidates, majority at most m + 2. -/
++theorem kept_and {Γ : LangS} (h : ClosedS Γ opAnd) (m : ℕ) : (keptCands Γ m).card ≤ m + 1 :=
++  le_trans (keptCands_card_le _ (reach_and h)) (card_andBase m)
++theorem kept_or {Γ : LangS} (h : ClosedS Γ opOr) (m : ℕ) : (keptCands Γ m).card ≤ m + 1 :=
++  le_trans (keptCands_card_le _ (reach_or h)) (card_orBase m)
++theorem kept_min {Γ : LangS} (h : ClosedS Γ opMin) (m : ℕ) : (keptCands Γ m).card ≤ m + 1 :=
++  le_trans (keptCands_card_le _ (reach_min h)) (card_orBase m)
++theorem kept_maj {Γ : LangS} (h : ClosedS Γ opMaj) (m : ℕ) : (keptCands Γ m).card ≤ m + 2 :=
++  le_trans (keptCands_card_le _ (reach_maj h)) (card_majBase m)
++
++/-- in every environment at m ≥ 2 at least one candidate remains (from nothing only constants are obtained). -/
++theorem kept_nonempty (Γ : LangS) {m : ℕ} (hm : 2 ≤ m) : (keptCands Γ m).Nonempty := by
++  rw [Finset.nonempty_iff_ne_empty]
++  intro he
++  have hs := (minCover_spec Γ (Finset.univ : Finset (Fin m → Bool))).1
++  have h1 := hs.2 (unitC ⟨0, by omega⟩) (Finset.mem_univ _)
++  change Reach Γ (↑(keptCands Γ m) : Set (Fin m → Bool)) _ at h1
++  rw [he, Finset.coe_empty] at h1
++  have := reach_empty_const h1 ⟨0, by omega⟩ ⟨1, by omega⟩
++  simp [unitC] at this
+ 
+ /-- m + 1 steps per candidate, derived from rule 1.1 (`candTotalCells_eq`). -/
+ theorem roundCells_eq_card (Γ : LangS) (x i : ℕ) :
+@@ -411,20 +582,36 @@ theorem firstSteps_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (x : ℕ) :
+ theorem firstSteps_envOfSat (x : ℕ) : firstSteps envOfSat x = (varCount x + 1) * 2 ^ varCount x :=
+   firstSteps_of_allKept envOfSat_no_merge x
+ 
+-/-- (e) where the environment merges, the kept space is empty (`keptCands_merge`): (m+1)·0 cells. -/
+-theorem firstSteps_merge {Γ : LangS} (h : SpaceMerges Γ) (x : ℕ) : firstSteps Γ x = 0 := by
+-  rw [firstSteps_eq_card, keptCands_merge h]; simp
+-/-- (e) the space a merging environment leaves, at every datum and every fixed k (k = 0 included): no candidate is
+-  kept (`keptCands_merge`, from `candFolded_of_merges`), so (m+1)·0 cells are within n^k+k. -/
+-theorem merged_space_fits {Γ : LangS} (h : SpaceMerges Γ) (x k : ℕ) :
+-    (keptCands Γ (varCount x)).card = 0 ∧ firstSteps Γ x ≤ polyBound x k := by
+-  rw [keptCands_merge h, firstSteps_merge h]; simp
+ theorem firstSteps_le (Γ : LangS) (x : ℕ) : firstSteps Γ x ≤ (varCount x + 1) * 2 ^ varCount x := by
+   rw [firstSteps_eq_card]
+   exact Nat.mul_le_mul_left _ (le_trans (Finset.card_le_univ _) (by simp))
+ 
++/-- (n+1)(n+2) ≤ n^k + k once k ≥ 6. -/
++theorem quad_le_poly (n k : ℕ) (hk : 6 ≤ k) : (n + 1) * (n + 2) ≤ n ^ k + k := by
++  rcases n with _ | _ | n
++  · rw [zero_pow (by omega)]; omega
++  · simp; omega
++  · have h1 : (n + 2) ^ 6 ≤ (n + 2) ^ k := Nat.pow_le_pow_right (by omega) hk
++    have h2 : 2 ^ 4 ≤ (n + 2) ^ 4 := Nat.pow_le_pow_left (by omega) 4
++    have h3 : (n + 2) ^ 6 = (n + 2) ^ 4 * (n + 2) ^ 2 := by ring
++    have h4 : 16 * (n + 2) ^ 2 ≤ (n + 2) ^ 6 := by rw [h3]; exact Nat.mul_le_mul_right _ (by simpa using h2)
++    have h5 : (n + 3) * (n + 4) ≤ 16 * (n + 2) ^ 2 := by nlinarith
++    show (n + 2 + 1) * (n + 2 + 2) ≤ (n + 2) ^ k + k
++    have : (n + 2 + 1) * (n + 2 + 2) = (n + 3) * (n + 4) := by ring
++    omega
++
++/-- (e) at most m + 2 remaining candidates: the first step's (m+1)·(m+2) cells are within n^k+k at every datum for
++  every k ≥ 6. -/
++theorem firstSteps_fit {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m + 2) (x k : ℕ) (hk : 6 ≤ k) :
++    firstSteps Γ x ≤ polyBound x k := by
++  rw [firstSteps_eq_card]
++  have hm := varCount_le_inputLen x
++  have := quad_le_poly (inputLen x) k hk
++  have h2 := hΓ (varCount x)
++  calc (varCount x + 1) * (keptCands Γ (varCount x)).card ≤ (inputLen x + 1) * (inputLen x + 2) :=
++        Nat.mul_le_mul (by omega) (by omega)
++    _ ≤ polyBound x k := by simpa [polyBound] using this
++
+ /-! ### the loss at a concrete datum, the second compression, the rounds -/
+ 
+ /-- the loss of round i at datum f: the part of round i's cells not put within n^k+k. -/
+@@ -459,19 +646,10 @@ theorem lossD_envOfSat (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+   have := firstSteps_envOfSat (xa f)
+   unfold lossD lossAt; unfold firstSteps at this; rw [this]
+ 
+-/-- (e) where the environment merges, every loss is empty. -/
+-theorem lossAt_merge {Γ : LangS} (h : SpaceMerges Γ) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ) :
+-    lossAt Γ xa kb f i = 0 := by
+-  unfold lossAt; rw [roundCells_eq_card, roundCands_merge h]; simp
+-theorem lossD_merge {Γ : LangS} (h : SpaceMerges Γ) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) : lossD Γ xa kb f = 0 :=
+-  lossAt_merge h xa kb f 0
+-/-- (d) with every candidate kept, round i reads the same loss as round 0 (from `roundCands_of_allKept`). -/
+-theorem lossAt_same {Γ : LangS} (h : ¬ SpaceMerges Γ) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ) :
++/-- (d) every round reads the same loss as round 0 (from `roundCands_same`, in every environment). -/
++theorem lossAt_same (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ) :
+     lossAt Γ xa kb f i = lossD Γ xa kb f := by
+-  unfold lossD lossAt; rw [roundCells_eq_card, roundCells_eq_card, roundCands_of_allKept h,
+-    roundCands_of_allKept h]
++  unfold lossD lossAt; rw [roundCells_eq_card, roundCells_eq_card, roundCands_same, roundCands_same]
+ 
+ /-- round 1 of the second compression is entered exactly when the loss is nonempty. -/
+ theorem round_entered_iff (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+@@ -492,13 +670,13 @@ theorem fitCountM_loss_zero {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : 
+     unfold roundStepsM
+     rw [if_neg (fun hall => hall 0 (Nat.zero_le _) h)]), h]; simp
+ 
+-/-- (d) no operation merges and the loss is nonempty: every round is entered and reads the same loss; the count is
+-  no natural number (no last round). -/
+-theorem fitCountM_top {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ} (hΓ : ¬ SpaceMerges Γ)
++/-- (d) the loss is nonempty: every round is entered and reads the same loss; the count is no natural number (no last
++  round). -/
++theorem fitCountM_top {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ}
+     (h : lossD Γ xa kb f ≠ 0) : fitCountM Γ xa kb f = ⊤ := by
+   have hs : ∀ i, roundStepsM Γ xa kb f i = lossD Γ xa kb f := fun i => by
+     unfold roundStepsM
+-    rw [if_pos (fun j _ => by rw [lossAt_same hΓ]; exact h), lossAt_same hΓ]
++    rw [if_pos (fun j _ => by rw [lossAt_same]; exact h), lossAt_same]
+   by_contra hne
+   obtain ⟨B, hB⟩ := WithTop.ne_top_iff_exists.1 hne
+   have h1 : ((∑ i ∈ Finset.range (B + 1), roundStepsM Γ xa kb f i : ℕ) : ℕ∞) ≤ fitCountM Γ xa kb f :=
+@@ -518,9 +696,7 @@ theorem fitRuleM_iff (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) :
+   · intro hR f
+     refine ⟨(hR f).1, ?_⟩
+     by_contra hne
+-    by_cases hΓ : SpaceMerges Γ
+-    · exact hne (lossD_merge hΓ xa kb f)
+-    · have := (hR f).2; rw [fitCountM_top hΓ hne] at this; exact absurd this (by simp)
++    have := (hR f).2; rw [fitCountM_top hne] at this; exact absurd this (by simp)
+   · intro h f
+     refine ⟨(h f).1, ?_⟩
+     rw [fitCountM_loss_zero (h f).2]
+@@ -561,7 +737,7 @@ theorem rounds_same_of_among {Γ : LangS} (h : ImageAmong Γ) :
+     (∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), lossAt Γ xa kb f i = lossD Γ xa kb f) ∧
+     (∀ (n : ℕ) (G S : Set (Fin n → Bool)) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ),
+       RoundTaskOpen Γ G S xa kb (i + 1) ↔ RoundTaskOpen Γ G S xa kb i) :=
+-  ⟨fun xa kb f i => lossAt_same ((allKept_iff Γ).1 fun _ t => candKept_of_among h t) xa kb f i,
++  ⟨fun xa kb f i => lossAt_same Γ xa kb f i,
+    fun _ G S xa kb i => roundTask_same_of_among h G S xa kb i⟩
+ 
+ /-! ### 5. the step's data reaches every datum at its fixed k; blocking; the two ends -/
+@@ -610,11 +786,24 @@ theorem fitRuleM_none {Γ : LangS} (hΓ : ¬ SpaceMerges Γ) {xa kb : (ℕ → 
+   obtain ⟨f, -, -, hf⟩ := loss_nonempty_at hΓ h (fun _ => 0) 0
+   exact hf (((fitRuleM_iff _ _ _ _).1 hR f).2)
+ 
+-/-- (e) where the environment merges, the rules reduce to the step's own count. -/
+-theorem fitRuleM_merge {Γ : LangS} (hΓ : SpaceMerges Γ) (xa kb c : (ℕ → ℕ) → ℕ) :
+-    FitRuleM Γ xa kb c ↔ meets xa kb c := by
++/-- (e) at most m + 2 remaining candidates and k ≥ 6 at every datum: the rules reduce to the step's own count. -/
++theorem fitRuleM_of_bound {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m + 2) {xa kb c : (ℕ → ℕ) → ℕ}
++    (hk : ∀ f, 6 ≤ kb f) : FitRuleM Γ xa kb c ↔ meets xa kb c := by
+   rw [fitRuleM_iff]
+-  exact ⟨fun h f => (h f).1, fun h f => ⟨h f, lossD_merge hΓ xa kb f⟩⟩
++  exact ⟨fun h f => (h f).1, fun h f => ⟨h f, (lossD_eq_zero_iff _ _ _ _).2 (firstSteps_fit hΓ _ _ (hk f))⟩⟩
++
++/-- at k = 0 (n^0+0 = 1): a datum with m ≥ 2 is blocked in EVERY environment, since at least one candidate remains
++  (`kept_nonempty`) and it alone is m + 1 ≥ 3 cells. -/
++theorem fitRuleM_k_zero_blocked (Γ : LangS) {xa kb c : (ℕ → ℕ) → ℕ}
++    (h : ∃ f, kb f = 0 ∧ 2 ≤ varCount (xa f)) : ¬ FitRuleM Γ xa kb c := by
++  intro hR
++  obtain ⟨f, hk, hm⟩ := h
++  have h0 := ((fitRuleM_iff _ _ _ _).1 hR f).2
++  rw [lossD_eq_zero_iff, firstSteps_eq_card] at h0
++  have hc := Finset.card_pos.2 (kept_nonempty Γ hm)
++  have : stepU xa kb f = 1 := by simp [stepU, polyBound, hk]
++  rw [this] at h0
++  nlinarith
+ 
+ /-- n^k+k ≥ 1 at every datum and every k (k = 0 included: n^0+0 = 1). -/
+ theorem one_le_stepU (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) : 1 ≤ stepU xa kb f := by
+diff --git a/Audit/CompositeChain.lean b/Audit/CompositeChain.lean
+index ef4f736..a7c0dae 100644
+--- a/Audit/CompositeChain.lean
++++ b/Audit/CompositeChain.lean
+@@ -1,6 +1,6 @@
+ import Audit.FoldsBackFromTarget
+ /-! / : the composite chain of on the ONE rule set of the main line (Audit/RulesM:
+-  per-candidate judgement `CandFolded`, rule-1.1 cells (m + 1 per candidate), per-datum `FitRuleM`). This file keeps NAE, the six
++  remaining candidates `keptCands` (what the environment's operations leave), rule-1.1 cells (m + 1 per candidate), per-datum `FitRuleM`). This file keeps NAE, the six
+   classes, 2-SAT, the ClayPVersusNP form, the chain, and (marked) one auxiliary inference about m against n.
+   Not in the default build. -/
+ open FFL FFL.FirstOrder Encodable Cslib Cslib.Complexity Cslib.Logic.PL
+@@ -131,16 +131,54 @@ theorem nae_blockedM (k : ℕ) (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM naeLang
+ theorem threeSAT_blockedM (k : ℕ) (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM envOfSat (fun f => f 0) (fun _ => k) c :=
+   fitRuleM_none envOfSat_no_merge (fun _ x => ⟨fun _ => x, rfl, rfl⟩) c
+ 
+-theorem six_freeM (k : ℕ) (c : (ℕ → ℕ) → ℕ) (hc : meets (fun f => f 0) (fun _ => k) c) :
++/-- the one-variable relations x = 1 and x = 0 are closed under AND as well (checked on the relation). -/
++theorem ones_and : ClosedS onesLangS opAnd := by
++  intro R hR; simp only [onesLangS, Set.mem_singleton_iff] at hR; subst hR
++  unfold Closed opAnd; decide
++theorem zeros_and : ClosedS zerosLangS opAnd := by
++  intro R hR; simp only [zerosLangS, Set.mem_singleton_iff] at hR; subst hR
++  unfold Closed opAnd; decide
++
++/-- (e) per class, from what its polymorphism does (`kept_and`/`kept_or`/`kept_min`/`kept_maj`): 2-SAT (majority)
++  ≤ m + 2; Horn (AND), dual-Horn (OR), affine (x⊕y⊕z) ≤ m + 1; x = 1 and x = 0 (AND) ≤ m + 1. -/
++theorem six_kept (m : ℕ) :
++    (keptCands twoLangS m).card ≤ m + 2 ∧ (keptCands hornLangS m).card ≤ m + 1 ∧
++      (keptCands dualHornLangS m).card ≤ m + 1 ∧ (keptCands xorLangS m).card ≤ m + 1 ∧
++      (keptCands onesLangS m).card ≤ m + 1 ∧ (keptCands zerosLangS m).card ≤ m + 1 :=
++  ⟨kept_maj twoLangS_maj m, kept_and horn_and m, kept_or dualHorn_or m, kept_min xorL_min m,
++   kept_and ones_and m, kept_and zeros_and m⟩
++
++theorem envOf2Sat_kept (m : ℕ) : (keptCands envOf2Sat m).card ≤ m + 2 :=
++  kept_maj (galois_carve envOf2Sat_sub_two opMaj twoLangS_maj) m
++
++/-- the six bounds in the uniform form m + 2. -/
++theorem six_kept2 :
++    (∀ m, (keptCands twoLangS m).card ≤ m + 2) ∧ (∀ m, (keptCands hornLangS m).card ≤ m + 2) ∧
++      (∀ m, (keptCands dualHornLangS m).card ≤ m + 2) ∧ (∀ m, (keptCands xorLangS m).card ≤ m + 2) ∧
++      (∀ m, (keptCands onesLangS m).card ≤ m + 2) ∧ (∀ m, (keptCands zerosLangS m).card ≤ m + 2) :=
++  ⟨fun m => (six_kept m).1, fun m => by have := (six_kept m).2.1; omega,
++   fun m => by have := (six_kept m).2.2.1; omega, fun m => by have := (six_kept m).2.2.2.1; omega,
++   fun m => by have := (six_kept m).2.2.2.2.1; omega, fun m => by have := (six_kept m).2.2.2.2.2; omega⟩
++
++/-- (e) the six classes are not blocked: at a fixed k ≥ 6 the rules reduce to the step's own count, at every datum
++  (the first step's (m+1)·(m+2) cells are within n^k+k, `firstSteps_fit`). -/
++theorem six_freeM (k : ℕ) (hk : 6 ≤ k) (c : (ℕ → ℕ) → ℕ) (hc : meets (fun f => f 0) (fun _ => k) c) :
+     FitRuleM twoLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM hornLangS (fun f => f 0) (fun _ => k) c ∧
+       FitRuleM dualHornLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM xorLangS (fun f => f 0) (fun _ => k) c ∧
+       FitRuleM onesLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM zerosLangS (fun f => f 0) (fun _ => k) c := by
+-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := six_merge
+-  exact ⟨(fitRuleM_merge h1 _ _ _).2 hc, (fitRuleM_merge h2 _ _ _).2 hc, (fitRuleM_merge h3 _ _ _).2 hc,
+-    (fitRuleM_merge h4 _ _ _).2 hc, (fitRuleM_merge h5 _ _ _).2 hc, (fitRuleM_merge h6 _ _ _).2 hc⟩
++  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := six_kept2
++  have K : ∀ _ : ℕ → ℕ, 6 ≤ k := fun _ => hk
++  exact ⟨(fitRuleM_of_bound h1 K).2 hc, (fitRuleM_of_bound h2 K).2 hc, (fitRuleM_of_bound h3 K).2 hc,
++    (fitRuleM_of_bound h4 K).2 hc, (fitRuleM_of_bound h5 K).2 hc, (fitRuleM_of_bound h6 K).2 hc⟩
++
++theorem twoSAT_freeM (k : ℕ) (hk : 6 ≤ k) (c : (ℕ → ℕ) → ℕ) (hc : meets (fun f => f 0) (fun _ => k) c) :
++    FitRuleM envOf2Sat (fun f => f 0) (fun _ => k) c := (fitRuleM_of_bound envOf2Sat_kept fun _ => hk).2 hc
+ 
+-theorem twoSAT_freeM (k : ℕ) (c : (ℕ → ℕ) → ℕ) (hc : meets (fun f => f 0) (fun _ => k) c) :
+-    FitRuleM envOf2Sat (fun f => f 0) (fun _ => k) c := (fitRuleM_merge envOf2Sat_merge _ _ _).2 hc
++/-- the honest other side: at k = 0 a datum with m ≥ 2 is blocked in 2-SAT's environment too (one remaining
++  candidate is already m + 1 > n^0 + 0 cells); the six classes are not blocked only from k = 6 on. -/
++theorem twoSAT_k_zero_blocked (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM envOf2Sat (fun f => f 0) (fun _ => 0) c := by
++  obtain ⟨x, hx, -⟩ := exists_datum_past 0 2
++  exact fitRuleM_k_zero_blocked _ ⟨fun _ => x, rfl, hx⟩
+ 
+ /-- (d) at the target's data and a fixed k: data with m as large as wished where every round is entered (no last
+   round). -/
+@@ -148,7 +186,7 @@ theorem no_last_round_target (k M : ℕ) :
+     ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ fitCountM envOfSat (fun f => f 0) (fun _ => k) f = ⊤ := by
+   obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_no_merge (xa := fun f => f 0) (kb := fun _ => k)
+     (fun _ x => ⟨fun _ => x, rfl, rfl⟩) (fun _ => 0) M
+-  exact ⟨f, hM, fitCountM_top envOfSat_no_merge hf⟩
++  exact ⟨f, hM, fitCountM_top hf⟩
+ 
+ /-! ### review 2.4(e) (4cab4c6): the data of the target-negating ∃x step — a probe, NOT part of the chain.
+   In `ClayStepsRuleM` that step is paired with `targetData (w 0)`, whose datum is `f 0`, every natural number; the
+@@ -187,12 +225,14 @@ theorem roundTask_same_cnf_of_among {n : ℕ} (G S : Set (Fin n → Bool)) (xa k
+   (a) the target's ∃ ranges over {0,1}^m; σ_SAT's predicate is "some candidate has verdict 1"; by rule 1.1 a candidate
+       is its m written cells plus its 1-bit verdict cell, m + 1 cells;
+   (b) from `pol_threeSAT_proj` (`envOfSat_image_among`): every operation returns one of its candidates
+-      (`ImageAmong`); judged candidate by candidate, none is folded back; nothing merges (NAE likewise);
++      (`ImageAmong`); the environment's operations remove no candidate, all of {0,1}^m remains; nothing merges
++      (NAE likewise);
+   (c) the first step faces (m+1)·2^m cells; the loss is (m+1)·2^m − (n^k+k); nonempty ⇒ second compression entered; also under
+       ClayPVersusNP;
+   (d) from the SAME `ImageAmong` (`rounds_same_of_among`): every round reads the same loss and carries the same
+       task; with m unbounded no last round; neither end;
+-  (e) the six classes and 2-SAT merge: every candidate folded, empty loss;
++  (e) the six classes and 2-SAT merge; what their own polymorphism leaves is at most m + 2 candidates (per class,
++      `six_kept`), so the first step's (m+1)·(m+2) cells fit n^k+k for every fixed k ≥ 6;
+   small data: some k makes the loss empty, 算完; n = 1 at every k (k = 0 included); ⊤ is derivable. -/
+ theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
+     -- (a)
+@@ -203,7 +243,7 @@ theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
+     (∀ Γ x, firstSteps Γ x = (varCount x + 1) * (keptCands Γ (varCount x)).card) ∧
+     (∀ x, spaceAmount x = 2 ^ varCount x) ∧ (∀ x, varCount x ≤ inputLen x) ∧
+     -- (b)
+-    ImageAmong envOfSat ∧ (∀ (m : ℕ) (t : Fin m → Bool), ¬ CandFolded envOfSat t) ∧
++    ImageAmong envOfSat ∧ (∀ m : ℕ, keptCands envOfSat m = Finset.univ) ∧
+     ¬ SpaceMerges envOfSat ∧ ¬ SpaceMerges naeLangS ∧
+     -- (c)
+     (∀ x, firstSteps envOfSat x = (varCount x + 1) * 2 ^ varCount x) ∧
+@@ -221,8 +261,11 @@ theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
+     -- (e)
+     (SpaceMerges twoLangS ∧ SpaceMerges hornLangS ∧ SpaceMerges dualHornLangS ∧
+       SpaceMerges xorLangS ∧ SpaceMerges onesLangS ∧ SpaceMerges zerosLangS) ∧ SpaceMerges envOf2Sat ∧
+-    (∀ Γ : LangS, SpaceMerges Γ → ∀ (m : ℕ) (t : Fin m → Bool), CandFolded Γ t) ∧
+-    (∀ Γ : LangS, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) f, lossD Γ xa kb f = 0) ∧
++    (∀ m : ℕ, (keptCands twoLangS m).card ≤ m + 2 ∧ (keptCands hornLangS m).card ≤ m + 1 ∧
++      (keptCands dualHornLangS m).card ≤ m + 1 ∧ (keptCands xorLangS m).card ≤ m + 1 ∧
++      (keptCands onesLangS m).card ≤ m + 1 ∧ (keptCands zerosLangS m).card ≤ m + 1) ∧
++    (∀ m : ℕ, (keptCands envOf2Sat m).card ≤ m + 2) ∧
++    (∀ Γ : LangS, (∀ m, (keptCands Γ m).card ≤ m + 2) → ∀ x k : ℕ, 6 ≤ k → firstSteps Γ x ≤ polyBound x k) ∧
+     -- small data, n = 1, ⊤
+     (∀ x c : ℕ, ∃ k, FitRuleM envOfSat (fun _ => x) (fun _ => k) (fun _ => c)) ∧
+     (∀ (xa kb : (ℕ → ℕ) → ℕ) f, inputLen (xa f) = 1 →
+@@ -230,12 +273,12 @@ theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
+     ClayDerivesRuleM ⊤ :=
+   ⟨satisfiable_iff_space, satNat_iff_verdict, verdictCells_eq_one, candCells_eq, candTotalCells_eq, firstSteps_eq_card,
+    spaceAmount_eq, varCount_le_inputLen,
+-   envOfSat_imageAmong, fun _ t => envOfSat_cand_kept t, envOfSat_no_merge, nae_two_levels.1,
++   envOfSat_imageAmong, keptCands_of_allKept envOfSat_no_merge, envOfSat_no_merge, nae_two_levels.1,
+    firstSteps_envOfSat, lossD_envOfSat, fun _ _ _ h => ⟨(loss_requires_second h).1, (loss_requires_second h).2.1⟩,
+    fun hC k M => (loss_under_clay hC k M).2,
+    rounds_same_of_among envOfSat_imageAmong,
+    no_last_round_target, (chainM hCon).1, (chainM hCon).2,
+-   six_merge, envOf2Sat_merge, fun _ h _ t => candFolded_of_merges h t, fun _ h => lossD_merge h,
++   six_merge, envOf2Sat_merge, six_kept, envOf2Sat_kept, fun _ h x k hk => firstSteps_fit h x k hk,
+    fun x c => small_datum_done envOfSat x c, fun xa kb f h => n_one_done envOfSat xa kb f h, verumM⟩
+ 
+ end

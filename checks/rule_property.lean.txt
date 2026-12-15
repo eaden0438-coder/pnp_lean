@@ -1,0 +1,26 @@
+/- rule-level property draft — not in the build. Elaborates, no sorry; shows obligation (3) fails for a property built only from paper objects (P_task holds on every sequent). -/
+import PCNPStep2.PropA
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+/-- 唯一允许的定义：规则导出的任务本质，只用题目对象（polyBound、inputLen、Cook 1.1/1.2 的一步一格）。 -/
+def P_task (_Δ : LK.Sequent ℒₛₑₜ) : Prop :=
+  ∀ k : ℕ,
+    (∀ N : ℕ, ∃ x, N ≤ inputLen x) ∧
+    (∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
+    (∀ r : ℚ, 0 < r → ∃ r' : ℚ, 0 < r' ∧ r' < r) ∧
+    (∀ r : ℚ, 0 < r → ∀ N : ℕ, ∃ x W : ℕ, N ≤ inputLen x ∧ (polyBound x k : ℚ) < r * (W : ℚ)) ∧
+    (∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+      run M w (m + 1) = step M (run M w m) h)
+
+/-- 义务 (1)(2) 都成立，但 P_task 对每个相继式都成立 —— 包括 = 端点相继式，所以义务 (3) 被否定。 -/
+theorem P_task_holds (Δ : LK.Sequent ℒₛₑₜ) : P_task Δ := fun k ↦
+  ⟨(propA_compression k).1, (propA_compression k).2.1, (stmtF_task_holds k).2.1,
+   (propA_compression k).2.2, (stmtF_task_holds k).2.2⟩
+
+theorem obligation3_8_2_refuted (p : 𝗭𝗙𝗖.Proof φ_Clay) :
+    P_task ((⦃φ_Clay⦄ + ∼p.axioms).map Rewriting.emb) := P_task_holds _
+end PCNPStep2
+#print axioms PCNPStep2.P_task_holds
+#print axioms PCNPStep2.obligation3_8_2_refuted

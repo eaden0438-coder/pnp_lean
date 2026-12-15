@@ -1,0 +1,22 @@
+theorem transfer_general : ∀ (ρ : ArithmeticSemisentence 1), (∀ Γ : LangS, ¬ ∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x) → ∀ {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (q : CutFreeForm p), (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+        ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρ w τ⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation →
+          meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f) → (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ) (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄), StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) → ClayDerivesOf envOfFormulaP ρ φ := by
+  sorry
+
+theorem diag_transfer : ∀ (p : 𝗣𝗔.Proof (∼σOf ρDiag)) (q : CutFreeForm p), (hacc : ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m →
+        ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula ρDiag w τ⦄),
+        StepOf (LK.Derivation.exs d) q.val.derivation →
+          meets (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1
+            (exsData &m (Rew.bShift (w 1)) τ).2.2 ∧ ∀ f, 6 ≤ (exsData &m (Rew.bShift (w 1)) τ).2.1 f) → (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ) (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρDiag w)/[x]⦄), StepOf (LK.Derivation.exs d) q.val.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f) → ClayDerivesOf envOfFormulaP ρDiag (∼σOf ρDiag) := by
+  sorry
+
+theorem pa_TargetKLarge_def : ∀ (ρ : ArithmeticSemisentence 1) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ), TargetKLarge ρ p = ∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ) (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBodyOf ρ w)/[x]⦄), StepOf (LK.Derivation.exs d) p.derivation → ∀ f, 6 ≤ (targetData (w 0)).2.1 f := by
+  sorry
+
+theorem pa_TransferK_def : ∀ ρ : ArithmeticSemisentence 1, TransferK ρ = ∃ (p : 𝗣𝗔.Proof (∼σOf ρ)) (q : CutFreeForm p), TargetKLarge ρ q.val → ClayStepsOf (envOfFormulaP ρ) ρ q.val := by
+  sorry
+
+theorem x_quad_le_poly : ∀ (n k : ℕ) (hk : 6 ≤ k), (n + 1) * (n + 2) ≤ n ^ k + k := by
+  sorry

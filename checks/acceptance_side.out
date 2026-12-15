@@ -1,0 +1,17 @@
+stmtF_task_holds : ∀ (k : ℕ),
+  (∀ (x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+    (∀ (r : ℚ), 0 < r → ∃ r', 0 < r' ∧ r' < r) ∧
+      ∀ (M : Env.TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬(Env.run M w m).IsHalting),
+        Env.run M w (m + 1) = Env.step M (Env.run M w m) h
+propA_compression : ∀ (k : ℕ),
+  (∀ (N : ℕ), ∃ x, N ≤ inputLen x) ∧
+    (∀ (x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+      ∀ (r : ℚ), 0 < r → ∀ (N : ℕ), ∃ x W, N ≤ inputLen x ∧ ↑(polyBound x k) < r * ↑W
+delivered_content : ∀ (t : SyntacticTerm ℒₛₑₜ),
+  (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[t] =
+    (Rewriting.emb (isNatOp.operator ![#0]))/[t] ⋏
+      (Rewriting.emb
+          (∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[t]
+target_requirement_holds : ∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph
+judged_negation_lands : ∀ (e : ℕ),
+  ¬(Semiformula.Evalb ![e]) (∃¹ ∀¹ ∃¹ σ_SAT_matrix) ↔ ∀ (k : ℕ), ∃ x, ¬(acceptsWithin e x (polyBound x k) ↔ SatNat x)

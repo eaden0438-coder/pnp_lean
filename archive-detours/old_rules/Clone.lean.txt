@@ -1,0 +1,8 @@
+theorem nae_chain_op_output (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesOutput naeLangS σ_SAT ∧ ¬ ClayDerivesOutput naeLangS (∼σ_SAT) :=
+  sat_side_chain_output hCon (noSchaefer_of_notFolds nae_not_folds)
+
+theorem fitRule_nae_free_op (k : ℕ) (c : (ℕ → ℕ) → ℕ) :
+    ¬ FitRule naeLangS (fun f => f 0) (fun _ => k) c :=
+  fitRule_none nae_not_folds ((fitOpen_iff_task _ _).2 (secondCompressionTask_of_propA k)) c
+

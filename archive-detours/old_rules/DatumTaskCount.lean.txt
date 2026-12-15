@@ -1,0 +1,30 @@
+/-- a step over a fixed-k data family whose n ranges without bound contains a concrete datum past the threshold. -/
+theorem family_has_datum_past {xa kb : (ℕ → ℕ) → ℕ} (h : FitOpen xa kb) (g : ℕ → ℕ) :
+    ∃ f, kb f = kb g ∧ taskThreshold (kb g) ≤ inputLen (xa f) := h g _
+
+/-- σ_SAT's environment: some concrete datum of the target step is past the threshold, and there the count with
+  A = 2^n is not within n^k+k. -/
+theorem target_datum_past (k0 : SyntacticTerm ℒₒᵣ) (g : ℕ → ℕ) :
+    ∃ f, ¬ FitAt envOfSat (targetData k0).1 (targetData k0).2.1 (fun h => 2 ^ inputLen ((targetData k0).1 h))
+      (targetData k0).2.2 f := by
+  obtain ⟨f, hk, hn⟩ := family_has_datum_past ((fitOpen_iff_task _ _).2 (secondCompressionTask_target k0)) g
+  exact ⟨f, datum_past_threshold envOfSat_notFolds _ _ _ f (hk ▸ hn)⟩
+
+/-- with the rule-1.1 reading as the handed-over amount, every datum with k ≥ 1 fits whenever c f does not use
+  more than n^k + k − n: no threshold. -/
+theorem reading_amount_fits {xa kb c : (ℕ → ℕ) → ℕ} (f : ℕ → ℕ) (hc : c f = 0) (hk : 1 ≤ kb f) :
+    FitAt envOfSat xa kb (fun g => readCount (xa g)) c f := by
+  unfold FitAt; rw [fitCountD_notFolds envOfSat_notFolds, hc, zero_add]; exact readCount_within _ _ hk
+
+/-- order, as one theorem: (1) σ_SAT's environment folds nothing back (from Pol = projections,
+  `envOfSat_only`); (2) so every cell of the loss is retained; (3) the n range is unbounded (every n a concrete
+  number, no largest one); (4) the target step has a concrete datum past `taskThreshold k` where the count with the
+  handed-over amount 2^n is not within n^k+k; (5) at every datum with k ≥ 1 the first-step reading is within n^k+k. -/
+theorem chain_datum_task (k0 : SyntacticTerm ℒₒᵣ) (g : ℕ → ℕ) :
+    ¬ FoldsLoss envOfSat ∧ (∀ n, (retainedCells envOfSat n).card = n) ∧ (∀ N, ∃ x, N ≤ inputLen x) ∧
+    (∃ f, ¬ FitAt envOfSat (targetData k0).1 (targetData k0).2.1 (fun h => 2 ^ inputLen ((targetData k0).1 h))
+      (targetData k0).2.2 f) ∧
+    (∀ x k, 1 ≤ k → readCount x ≤ polyBound x k) :=
+  ⟨envOfSat_notFolds, roundMap_copy envOfSat_notFolds, inputLen_unbounded, target_datum_past k0 g,
+    fun x k hk => readCount_within x k hk⟩
+

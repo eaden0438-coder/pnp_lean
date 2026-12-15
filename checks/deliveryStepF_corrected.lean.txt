@@ -1,0 +1,153 @@
+import PCNPStep2.BounceAttempt
+import PCNPStep2.Steps24R
+
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+
+namespace PCNPStep2
+open Env
+
+/-- (F′) 命题 F 落在任务上（层 (2)，对一切 n），按：
+  数学一边：无论 n 多大都压得进 U = polyBound x k（压得进，不是“装不下”），压缩没有最小值；
+  克莱一边（1.1–1.2）：计算只能一步一格地走，读取压缩后的结果也是一步一格，是新的时间。
+  只写这两边各自的事实；“没有最后一轮”是两边在同一个 E 里合起来，不写成运行不停、不写成段、不写成步数递减。 -/
+def stmtF_task : Prop :=
+  ∀ k : ℕ,
+    -- 数学：每一轮无论 n 多大都压得进 U(前半；）
+    (∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
+    -- 数学：压缩没有最小值(原稿只到 L457“接近，不是已经瞬间”）
+    (∀ r : ℚ, 0 < r → ∃ r' : ℚ, 0 < r' ∧ r' < r) ∧
+    -- 克莱 1.1–1.2：每一步只走一格，读也一样（原稿 L196 第三步；读压缩结果的每一格仍是 run 的一步）
+    (∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+      run M w (m + 1) = step M (run M w m) h)
+
+/-- (A-link) 8.2 + 命题 A/A′ 在推导上（L823、L536–548； 第 1 点；）：
+  交出的项必须完成任务，但不是任务。任务这一轮压得进 U（数学），读这一轮又是一步一格的新时间（克莱），
+  所以下一轮 W_{i+1} = |C(W_i)| 仍要求 ≤ U；交出那一步要完成它，就要在时钟那一步之内交出下一轮。
+  证明的全部分量在这一条。 -/
+def stmtA_link_8_2 : Prop :=
+  stmtF_task →
+  ∀ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation →
+  ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+    (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
+    ∃¹ ψ = Rewriting.emb φ_Clay → StepOf (LK.Derivation.exs d) q.derivation →
+  ∀ (Δ₁ : LK.Sequent ℒₛₑₜ) (α₁ β₁ : Proposition ℒₛₑₜ)
+    (a₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃α₁⦄) (b₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃β₁⦄),
+    α₁ ⋏ β₁ = ψ/[t] → StepOf (LK.Derivation.and a₁ b₁) d →
+  ∀ (Γ₂ : LK.Sequent ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1) (t' : SyntacticTerm ℒₛₑₜ)
+    (d₂ : ⊢ᴸᴷ¹ Γ₂ + ⦃χ/[t']⦄),
+    ∃¹ χ = β₁ → StepOf (LK.Derivation.exs d₂) b₁ →
+  ∀ (Δ₂ : LK.Sequent ℒₛₑₜ) (α₂ β₂ : Proposition ℒₛₑₜ)
+    (a₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃α₂⦄) (b₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃β₂⦄),
+    α₂ ⋏ β₂ = χ/[t'] → StepOf (LK.Derivation.and a₂ b₂) d₂ →
+  ∀ (Γ₃ : LK.Sequent ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+    (d₃ : ⊢ᴸᴷ¹ Γ₃⁺ + ⦃Rewriting.free ρ⦄),
+    ∀¹ ρ = β₂ → StepOf (LK.Derivation.all d₃) b₂ →
+  ∀ (Δ₃ : LK.Sequent ℒₛₑₜ) (α₃ β₃ : Proposition ℒₛₑₜ) (o₃ : ⊢ᴸᴷ¹ Δ₃ + ⦃α₃, β₃⦄),
+    α₃ ⋎ β₃ = Rewriting.free ρ → StepOf (LK.Derivation.or o₃) d₃ →
+  ∀ (Γ₄ : LK.Sequent ℒₛₑₜ) (θ : Semiproposition ℒₛₑₜ 1) (t₃ : SyntacticTerm ℒₛₑₜ)
+    (d₄ : ⊢ᴸᴷ¹ Γ₄ + ⦃θ/[t₃]⦄),
+    ∃¹ θ = β₃ → StepOf (LK.Derivation.exs d₄) o₃ →
+    ∃ (Γ₅ : LK.Sequent ℒₛₑₜ) (θ' : Semiproposition ℒₛₑₜ 1) (t₄ : SyntacticTerm ℒₛₑₜ)
+      (d₅ : ⊢ᴸᴷ¹ Γ₅ + ⦃θ'/[t₄]⦄),
+      ∃¹ θ' = ∃¹ θ ∧ StepOf (LK.Derivation.exs d₅) d₄
+
+/-- (bridge_8_2′) 有限的一边（克莱 1.1–1.3 + 有限推导）：
+  𝗭𝗙𝗖 ⊢ φ_Clay，则有不含切的 q，其时钟一步交出 t₃（σ_SAT 里 t = polyBound x k 的位置，AcceptsWithin(e,x,t₃) 在 t₃ 处读结果），
+  并且这是最里面的一次：把这个 t_i 当成最后的 T_M（命题 G 第二层 L621–623）。由良基性可证，不是要撞的那一半。 -/
+def stmt_bridge_8_2 : Prop :=
+  (𝗭𝗙𝗖 ⊢ φ_Clay) →
+    ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
+    ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+      (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
+      (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs d) q.derivation ∧
+    ∃ (Δ₁ : LK.Sequent ℒₛₑₜ) (α₁ β₁ : Proposition ℒₛₑₜ)
+      (a₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃α₁⦄) (b₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃β₁⦄),
+      α₁ ⋏ β₁ = ψ/[t] ∧ StepOf (LK.Derivation.and a₁ b₁) d ∧
+    ∃ (Γ₂ : LK.Sequent ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1) (t' : SyntacticTerm ℒₛₑₜ)
+      (d₂ : ⊢ᴸᴷ¹ Γ₂ + ⦃χ/[t']⦄),
+      ∃¹ χ = β₁ ∧ StepOf (LK.Derivation.exs d₂) b₁ ∧
+    ∃ (Δ₂ : LK.Sequent ℒₛₑₜ) (α₂ β₂ : Proposition ℒₛₑₜ)
+      (a₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃α₂⦄) (b₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃β₂⦄),
+      α₂ ⋏ β₂ = χ/[t'] ∧ StepOf (LK.Derivation.and a₂ b₂) d₂ ∧
+    ∃ (Γ₃ : LK.Sequent ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1)
+      (d₃ : ⊢ᴸᴷ¹ Γ₃⁺ + ⦃Rewriting.free ρ⦄),
+      ∀¹ ρ = β₂ ∧ StepOf (LK.Derivation.all d₃) b₂ ∧
+    ∃ (Δ₃ : LK.Sequent ℒₛₑₜ) (α₃ β₃ : Proposition ℒₛₑₜ) (o₃ : ⊢ᴸᴷ¹ Δ₃ + ⦃α₃, β₃⦄),
+      α₃ ⋎ β₃ = Rewriting.free ρ ∧ StepOf (LK.Derivation.or o₃) d₃ ∧
+    ∃ (Γ₄ : LK.Sequent ℒₛₑₜ) (θ : Semiproposition ℒₛₑₜ 1) (t₃ : SyntacticTerm ℒₛₑₜ)
+      (d₄ : ⊢ᴸᴷ¹ Γ₄ + ⦃θ/[t₃]⦄),
+      ∃¹ θ = β₃ ∧ StepOf (LK.Derivation.exs d₄) o₃ ∧
+      ¬ ∃ (Γ₅ : LK.Sequent ℒₛₑₜ) (θ' : Semiproposition ℒₛₑₜ 1) (t₄ : SyntacticTerm ℒₛₑₜ)
+          (d₅ : ⊢ᴸᴷ¹ Γ₅ + ⦃θ'/[t₄]⦄),
+          ∃¹ θ' = ∃¹ θ ∧ StepOf (LK.Derivation.exs d₅) d₄
+
+/-- (clash 8.2) 在同一个 E 里两边合起来就循环，交出那一步被撞回。 -/
+def stmt_bounce_8_2_clash : Prop :=
+  stmtF_task → stmtA_link_8_2 → stmt_bridge_8_2 → Bounce_8_2
+
+/-- (H-link) 8.3 + 命题 A + 命题 H 在推导上（L827–829； 第 3 点；=）：
+  对照的机器（本征变元 e）仍落在命题 A；判定步交出反例输入 tx，即把“在这个 n 上已经超出”当成最后判定。
+  数学一边：无论 n 多大都压得进 U，“一旦超出”写死为仍要求 ≤ U（L634）；克莱一边：读仍是一步一格。
+  所以这个反例不是最后的，判定步之内还要交出同一要求的下一次判定。 -/
+def stmtH_link_8_3 : Prop :=
+  stmtF_task →
+  ∀ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation →
+  -- 8.3 L825–827：all 对任意机器 e（delivery_8_3）
+  ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
+    (s₀ : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
+    ∀¹ ψ = Rewriting.emb (∼φ_Clay) → StepOf (LK.Derivation.all s₀) q.derivation →
+  -- ∼isNat(e) ⋎ ∀k …
+  ∀ (Δ₁ : LK.Sequent ℒₛₑₜ) (α₁ β₁ : Proposition ℒₛₑₜ) (o₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃α₁, β₁⦄),
+    α₁ ⋎ β₁ = Rewriting.free ψ → StepOf (LK.Derivation.or o₁) s₀ →
+  -- ∀k：all
+  ∀ (Γ₂ : LK.Sequent ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+    (s₁ : ⊢ᴸᴷ¹ Γ₂⁺ + ⦃Rewriting.free χ⦄),
+    ∀¹ χ = β₁ → StepOf (LK.Derivation.all s₁) o₁ →
+  ∀ (Δ₂ : LK.Sequent ℒₛₑₜ) (α₂ β₂ : Proposition ℒₛₑₜ) (o₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃α₂, β₂⦄),
+    α₂ ⋎ β₂ = Rewriting.free χ → StepOf (LK.Derivation.or o₂) s₁ →
+  -- ∃x：exs 交出反例输入 tx
+  ∀ (Γ₃ : LK.Sequent ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1) (tx : SyntacticTerm ℒₛₑₜ)
+    (d₃ : ⊢ᴸᴷ¹ Γ₃ + ⦃ρ/[tx]⦄),
+    ∃¹ ρ = β₂ → StepOf (LK.Derivation.exs d₃) o₂ →
+    ∃ (Γ₅ : LK.Sequent ℒₛₑₜ) (ρ' : Semiproposition ℒₛₑₜ 1) (tx' : SyntacticTerm ℒₛₑₜ)
+      (d₅ : ⊢ᴸᴷ¹ Γ₅ + ⦃ρ'/[tx']⦄),
+      ∃¹ ρ' = ∃¹ ρ ∧ StepOf (LK.Derivation.exs d₅) d₃
+
+/-- (bridge_8_3′) 有限的一边：𝗭𝗙𝗖 ⊢ ∼φ_Clay，则有不含切的 q，其判定步（反例 exs）是最里面的一次，即最后判定。 -/
+def stmt_bridge_8_3 : Prop :=
+  (𝗭𝗙𝗖 ⊢ ∼φ_Clay) →
+    ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
+    ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
+      (s₀ : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
+      ∀¹ ψ = Rewriting.emb (∼φ_Clay) ∧ StepOf (LK.Derivation.all s₀) q.derivation ∧
+    ∃ (Δ₁ : LK.Sequent ℒₛₑₜ) (α₁ β₁ : Proposition ℒₛₑₜ) (o₁ : ⊢ᴸᴷ¹ Δ₁ + ⦃α₁, β₁⦄),
+      α₁ ⋎ β₁ = Rewriting.free ψ ∧ StepOf (LK.Derivation.or o₁) s₀ ∧
+    ∃ (Γ₂ : LK.Sequent ℒₛₑₜ) (χ : Semiproposition ℒₛₑₜ 1)
+      (s₁ : ⊢ᴸᴷ¹ Γ₂⁺ + ⦃Rewriting.free χ⦄),
+      ∀¹ χ = β₁ ∧ StepOf (LK.Derivation.all s₁) o₁ ∧
+    ∃ (Δ₂ : LK.Sequent ℒₛₑₜ) (α₂ β₂ : Proposition ℒₛₑₜ) (o₂ : ⊢ᴸᴷ¹ Δ₂ + ⦃α₂, β₂⦄),
+      α₂ ⋎ β₂ = Rewriting.free χ ∧ StepOf (LK.Derivation.or o₂) s₁ ∧
+    ∃ (Γ₃ : LK.Sequent ℒₛₑₜ) (ρ : Semiproposition ℒₛₑₜ 1) (tx : SyntacticTerm ℒₛₑₜ)
+      (d₃ : ⊢ᴸᴷ¹ Γ₃ + ⦃ρ/[tx]⦄),
+      ∃¹ ρ = β₂ ∧ StepOf (LK.Derivation.exs d₃) o₂ ∧
+      ¬ ∃ (Γ₅ : LK.Sequent ℒₛₑₜ) (ρ' : Semiproposition ℒₛₑₜ 1) (tx' : SyntacticTerm ℒₛₑₜ)
+          (d₅ : ⊢ᴸᴷ¹ Γ₅ + ⦃ρ'/[tx']⦄),
+          ∃¹ ρ' = ∃¹ ρ ∧ StepOf (LK.Derivation.exs d₅) d₃
+
+def stmt_bounce_8_3_clash : Prop :=
+  stmtF_task → stmtH_link_8_3 → stmt_bridge_8_3 → Bounce_8_3
+
+/-- 最强结论，经 core_iff_bounces。 -/
+def stmt_core : Prop :=
+  stmtF_task → stmtA_link_8_2 → stmt_bridge_8_2 → stmtH_link_8_3 → stmt_bridge_8_3 → P_C_NP_Core
+
+end PCNPStep2
+
+#check @PCNPStep2.stmtF_task
+#check @PCNPStep2.stmtA_link_8_2
+#check @PCNPStep2.stmt_bridge_8_2
+#check @PCNPStep2.stmt_bounce_8_2_clash
+#check @PCNPStep2.stmtH_link_8_3
+#check @PCNPStep2.stmt_bridge_8_3
+#check @PCNPStep2.stmt_bounce_8_3_clash
+#check @PCNPStep2.stmt_core

@@ -1,0 +1,40 @@
+import Audit.Solution
+open Lean Meta
+partial def fullClosure (env : Environment) (roots : List Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.head!; todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    match env.find? n with
+    | none => pure ()
+    | some ci =>
+      let mut cs := ci.type.getUsedConstants.toList
+      match ci.value? (allowOpaque := true) with
+      | some v => cs := cs ++ v.getUsedConstants.toList
+      | none => pure ()
+      match ci with
+      | .inductInfo i => cs := cs ++ i.ctors
+      | _ => pure ()
+      todo := cs ++ todo
+  return seen
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let watch := [``PCNPStep2.AbsorbsLoss, ``PCNPStep2.NoSchaefer, ``PCNPStep2.Step1Direct, ``PCNPStep2.FoldsLoss,
+    ``PCNPStep2.op0, ``PCNPStep2.op1, ``PCNPStep2.opAnd, ``PCNPStep2.opOr, ``PCNPStep2.opMaj, ``PCNPStep2.opMin,
+    ``PCNPStep2.DeliveredOut, ``PCNPStep2.Last97, ``PCNPStep2.ResidualOpen, ``PCNPStep2.HasLastRound,
+    ``PCNPStep2.TaskHanded, ``PCNPStep2.retention97, ``PCNPStep2.OnlyProjectionsS, ``PCNPStep2.SecondCompressionTask]
+  -- (a) the opening definitions: which of the watched constants occur in their closure
+  for r in [``PCNPStep2.ClayDerivesRule, ``PCNPStep2.ClayStepsRule, ``PCNPStep2.FitRule, ``PCNPStep2.fitCount,
+            ``PCNPStep2.roundSteps, ``PCNPStep2.roundLen, ``PCNPStep2.RoundOpen, ``PCNPStep2.FitOpen,
+            ``PCNPStep2.readCount, ``PCNPStep2.retainedCells, ``PCNPStep2.CellFoldedBack, ``PCNPStep2.ClayDerivesOf] do
+    let s := fullClosure env [r]
+    IO.println s!"DEF {r}: closure {s.size}; watched constants in closure: {watch.filter s.contains}"
+  -- (b) the derived theorems: closure size and watched constants
+  for r in [``PCNPStep2.noLastRound, ``PCNPStep2.roundOpen_same, ``PCNPStep2.fitRule_iff, ``PCNPStep2.fitRule_iff_lastRound,
+            ``PCNPStep2.fitRule_none, ``PCNPStep2.taskHanded_iff, ``PCNPStep2.sat_side_chain_rule,
+            ``PCNPStep2.sat_side_chain_op, ``PCNPStep2.fitRule_free_none, ``PCNPStep2.fitRule_nae_free,
+            ``PCNPStep2.six_folds, ``PCNPStep2.CU.diagTH_transfer_uncond] do
+    let s := fullClosure env [r]
+    IO.println s!"THM {r}: closure {s.size}; watched constants in closure: {watch.filter s.contains}"

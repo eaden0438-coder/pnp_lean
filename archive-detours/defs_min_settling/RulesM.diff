@@ -1,0 +1,197 @@
+diff --git a/Audit/RulesM.lean b/Audit/RulesM.lean
+index 28fd396..316acac 100644
+--- a/Audit/RulesM.lean
++++ b/Audit/RulesM.lean
+@@ -1,4 +1,5 @@
+ import Audit.Defs
++import Mathlib.Combinatorics.Colex
+ /-! : THE ONE SET OF RULES of the main line (replacing the earlier `FitRule` / `ClayStepsRule` /
+   `ClayDerivesRule` and `lossCells = readCount`, which are archived in `archive-detours/old_rules/`).
+   The computation amount is read off the target: the target's ∃ (cslib `CNF.Satisfiable`) ranges over the assignments
+@@ -306,6 +307,17 @@ def CoversSet (Γ : LangS) {m : ℕ} (B S : Finset (Fin m → Bool)) : Prop :=
+ theorem coversSet_self (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : CoversSet Γ S S :=
+   ⟨subset_rfl, fun _ _ h => h⟩
+ 
++/-- B settles the target ∃x in Γ: at every instance built from Γ with a solution, what Γ's operations give from B
++  contains a solution. -/
++def SettlesAt (Γ : LangS) {m : ℕ} (B : Finset (Fin m → Bool)) : Prop :=
++  ∀ cs : List (Cons m), InstOf Γ cs → (∃ t, t ∈ solSet cs) →
++    ∃ t, Clo Γ (↑B : Set (Fin m → Bool)) t ∧ t ∈ solSet cs
++
++theorem coversSet_univ_iff (Γ : LangS) {m : ℕ} (B : Finset (Fin m → Bool)) :
++    CoversSet Γ B Finset.univ ↔ SettlesAt Γ B :=
++  ⟨fun h cs hI ⟨t, ht⟩ => h.2 cs hI ⟨t, Clo.base (by simp), ht⟩,
++   fun h => ⟨Finset.subset_univ _, fun cs hI ⟨t, _, ht⟩ => h cs hI ⟨t, ht⟩⟩⟩
++
+ /-- a merging operation is in particular an operation: what Reach gives, Clo gives. -/
+ theorem clo_of_reach {Γ : LangS} {m : ℕ} {B : Set (Fin m → Bool)} {t : Fin m → Bool} (h : Reach Γ B t) :
+     Clo Γ B t := by
+@@ -351,15 +363,39 @@ open Classical in
+ /-- the least number of candidates of S that must be read so that the environment's operations give the rest. -/
+ noncomputable def coverCard (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : ℕ := Nat.find (exists_cover Γ S)
+ 
++/-- (a fixed choice): a fixed linear order on candidate sets (colex over the lexicographic order of
++  {0,1}^m). It only names one least set without a choice function; no count depends on it (every count depends only on
++  the least size, `settleCard`). -/
++def candKey {m : ℕ} (B : Finset (Fin m → Bool)) : Colex (Finset (Lex (Fin m → Bool))) :=
++  toColex (B.map toLex.toEmbedding)
++
+ open Classical in
+-/-- a least such set (the candidates of S that remain once the environment's operations act). -/
++/-- the least covering sets of S (every one has the least size `coverCard`). -/
++noncomputable def leastSets (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : Finset (Finset (Fin m → Bool)) :=
++  (Finset.univ : Finset (Finset (Fin m → Bool))).filter (fun B => CoversSet Γ B S ∧ B.card = coverCard Γ S)
++
++theorem leastSets_nonempty (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : (leastSets Γ S).Nonempty := by
++  classical
++  obtain ⟨B, hB, hc⟩ := Nat.find_spec (exists_cover Γ S)
++  exact ⟨B, by unfold leastSets; exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hB, hc⟩⟩
++
++/-- a least such set (the candidates of S that remain once the environment's operations act): among the least sets,
++  the first in the fixed order `candKey` (no `Classical.choose`). -/
+ noncomputable def minCover (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : Finset (Fin m → Bool) :=
+-  Classical.choose (Nat.find_spec (exists_cover Γ S))
++  (ofColex (((leastSets Γ S).image candKey).min' ((leastSets_nonempty Γ S).image _))).map ofLex.toEmbedding
++
++theorem minCover_mem (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : minCover Γ S ∈ leastSets Γ S := by
++  obtain ⟨A, hA, hAk⟩ := Finset.mem_image.1 (Finset.min'_mem _ ((leastSets_nonempty Γ S).image candKey))
++  have e : minCover Γ S = A := by
++    unfold minCover; rw [← hAk]; ext t; simp [candKey]
++  rw [e]; exact hA
+ 
+ theorem minCover_spec (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
+     CoversSet Γ (minCover Γ S) S ∧ (minCover Γ S).card = coverCard Γ S := by
+   classical
+-  exact Classical.choose_spec (Nat.find_spec (exists_cover Γ S))
++  have := minCover_mem Γ S
++  unfold leastSets at this
++  exact (Finset.mem_filter.1 this).2
+ 
+ theorem coverCard_le (Γ : LangS) {m : ℕ} {B S : Finset (Fin m → Bool)} (h : CoversSet Γ B S) :
+     (minCover Γ S).card ≤ B.card := by
+@@ -585,8 +621,18 @@ noncomputable def roundCands (Γ : LangS) (m : ℕ) : ℕ → Finset (Fin m →
+   cell). -/
+ noncomputable def roundCells (Γ : LangS) (x i : ℕ) : ℕ := ∑ t ∈ roundCands Γ (varCount x) i, candTotalCells x t
+ 
+-/-- the first step: round 0's cells. -/
+-noncomputable def firstSteps (Γ : LangS) (x : ℕ) : ℕ := roundCells Γ x 0
++/-- (definition): the least number of candidates that settle the target ∃x in Γ, the
++  minimum over every settling set. -/
++noncomputable def settleCard (Γ : LangS) (m : ℕ) : ℕ :=
++  sInf {n | ∃ R : Finset (Fin m → Bool), SettlesAt Γ R ∧ R.card = n}
++
++/--: the task's cells at datum x, the minimum over every settling candidate set R of the cells of reading R (rule
++  1.1: each candidate's own cells and its verdict cell, `candTotalCells`). -/
++noncomputable def taskCells (Γ : LangS) (x : ℕ) : ℕ :=
++  sInf {c | ∃ R : Finset (Fin (varCount x) → Bool), SettlesAt Γ R ∧ c = ∑ t ∈ R, candTotalCells x t}
++
++/-- the first step: the task's cells (the minimum over settling sets). -/
++noncomputable def firstSteps (Γ : LangS) (x : ℕ) : ℕ := taskCells Γ x
+ 
+ /-- (d) every round reads the same candidates as round 0 (from `minCover_idem`, in every environment). -/
+ theorem roundCands_same (Γ : LangS) (m i : ℕ) : roundCands Γ m i = keptCands Γ m := by
+@@ -594,6 +640,42 @@ theorem roundCands_same (Γ : LangS) (m i : ℕ) : roundCands Γ m i = keptCands
+   | zero => rfl
+   | succ i ih => simp only [roundCands, ih, keptCands, minCover_idem]
+ 
++theorem kept_settlesAt (Γ : LangS) (m : ℕ) : SettlesAt Γ (keptCands Γ m) :=
++  (coversSet_univ_iff Γ _).1 (minCover_spec Γ Finset.univ).1
++
++/-- every settling set is at least as large as keptCands. -/
++theorem kept_card_le_settling (Γ : LangS) {m : ℕ} {B : Finset (Fin m → Bool)} (h : SettlesAt Γ B) :
++    (keptCands Γ m).card ≤ B.card :=
++  coverCard_le Γ ((coversSet_univ_iff Γ B).2 h)
++
++/-- the least settling size is keptCands' size. -/
++theorem settleCard_eq (Γ : LangS) (m : ℕ) : settleCard Γ m = (keptCands Γ m).card := by
++  have hk : (keptCands Γ m).card ∈ {n | ∃ R : Finset (Fin m → Bool), SettlesAt Γ R ∧ R.card = n} :=
++    ⟨_, kept_settlesAt Γ m, rfl⟩
++  unfold settleCard
++  apply le_antisymm
++  · exact Nat.sInf_le hk
++  · apply le_csInf ⟨_, hk⟩
++    rintro _ ⟨R, hR, rfl⟩; exact kept_card_le_settling Γ hR
++
++theorem sum_candTotalCells (x : ℕ) (R : Finset (Fin (varCount x) → Bool)) :
++    ∑ t ∈ R, candTotalCells x t = (varCount x + 1) * R.card := by
++  simp [candTotalCells_eq, mul_comm]
++
++/-- (1) the task's cells (minimum over settling sets) are (m+1)·(least settling size). -/
++theorem taskCells_eq (Γ : LangS) (x : ℕ) : taskCells Γ x = (varCount x + 1) * settleCard Γ (varCount x) := by
++  rw [settleCard_eq]
++  have hk : (varCount x + 1) * (keptCands Γ (varCount x)).card ∈ {c | ∃ R : Finset (Fin (varCount x) → Bool),
++      SettlesAt Γ R ∧ c = ∑ t ∈ R, candTotalCells x t} :=
++    ⟨keptCands Γ (varCount x), kept_settlesAt Γ _, (sum_candTotalCells x _).symm⟩
++  unfold taskCells
++  apply le_antisymm
++  · exact Nat.sInf_le hk
++  · apply le_csInf ⟨_, hk⟩
++    rintro _ ⟨R, hR, rfl⟩
++    rw [sum_candTotalCells]; exact Nat.mul_le_mul_left _ (kept_card_le_settling Γ hR)
++
++
+ /-- STAGE 2, the instance-level link: at every instance built from Γ, reading the remaining candidates and
+   applying Γ's operations gives a solution exactly when the instance has one. So reading them settles that instance's
+   target ∃x; the solution obtained is a solution (`clo_sol`: the operations map solutions to solutions). -/
+@@ -653,10 +735,10 @@ theorem kept_nonempty {Γ : LangS} (hΓ : ∀ f : (Fin 0 → Bool) → Bool, ¬
+   exact clo_empty hΓ ht
+ 
+ /-- exponentially many candidates remain: 2^m ≤ 2·|kept| + 2 at every m. -/
+-def ExpKept (Γ : LangS) : Prop := ∀ m : ℕ, 2 ^ m ≤ 2 * (keptCands Γ m).card + 2
++def ExpKept (Γ : LangS) : Prop := ∀ m : ℕ, 2 ^ m ≤ 2 * settleCard Γ m + 2
+ 
+ theorem expKept_of_univ {Γ : LangS} (h : ∀ m, keptCands Γ m = Finset.univ) : ExpKept Γ := fun m => by
+-  rw [h]; simp; omega
++  rw [settleCard_eq, h]; simp; omega
+ 
+ /-- m + 1 steps per candidate, derived from rule 1.1 (`candTotalCells_eq`). -/
+ theorem roundCells_eq_card (Γ : LangS) (x i : ℕ) :
+@@ -664,8 +746,17 @@ theorem roundCells_eq_card (Γ : LangS) (x i : ℕ) :
+   simp [roundCells, candTotalCells_eq, mul_comm]
+ 
+ theorem firstSteps_eq_card (Γ : LangS) (x : ℕ) :
+-    firstSteps Γ x = (varCount x + 1) * (keptCands Γ (varCount x)).card :=
+-  roundCells_eq_card Γ x 0
++    firstSteps Γ x = (varCount x + 1) * (keptCands Γ (varCount x)).card := by
++  unfold firstSteps; rw [taskCells_eq, settleCard_eq]
++
++/-- round 0 reads the task's cells. -/
++theorem roundCells_zero (Γ : LangS) (x : ℕ) : roundCells Γ x 0 = firstSteps Γ x := by
++  rw [roundCells_eq_card, firstSteps_eq_card]; rfl
++
++/-- every round's cells depend only on the least settling size. -/
++theorem roundCells_settle (Γ : LangS) (x i : ℕ) :
++    roundCells Γ x i = (varCount x + 1) * settleCard Γ (varCount x) := by
++  rw [roundCells_eq_card, roundCands_same, settleCard_eq]
+ 
+ /-- (c) a datum where the whole space remains: the first step faces (m+1)·2^m cells. -/
+ theorem firstSteps_of_univ {Γ : LangS} (h : ∀ m, keptCands Γ m = Finset.univ) (x : ℕ) :
+@@ -801,13 +892,13 @@ def FitRuleM (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) : Prop :=
+ 
+ theorem lossD_eq_zero_iff (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+     lossD Γ xa kb f = 0 ↔ firstSteps Γ (xa f) ≤ stepU xa kb f := by
+-  unfold lossD lossAt firstSteps; omega
++  unfold lossD lossAt; rw [roundCells_zero]; omega
+ 
+ /-- (c) in 3-SAT's environment the loss at a datum is (m+1)·2^m − (n^k+k). -/
+ theorem lossD_envOfSat (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) :
+     lossD envOfSat xa kb f = (varCount (xa f) + 1) * 2 ^ varCount (xa f) - stepU xa kb f := by
+   have := firstSteps_envOfSat (xa f)
+-  unfold lossD lossAt; unfold firstSteps at this; rw [this]
++  unfold lossD lossAt; rw [roundCells_zero, this]
+ 
+ /-- (d) every round reads the same loss as round 0 (from `roundCands_same`, in every environment). -/
+ theorem lossAt_same (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ) :
+@@ -938,10 +1029,11 @@ theorem loss_nonempty_at {Γ : LangS} (hΓ : ExpKept Γ) {xa kb : (ℕ → ℕ)
+   obtain ⟨x, hM, hx⟩ := exists_datum_past (kb g + 2) (max M 1)
+   obtain ⟨f, hk, rfl⟩ := h g x
+   refine ⟨f, hk, le_trans (le_max_left _ _) hM, ?_⟩
+-  rw [lossD, lossAt, ← firstSteps, firstSteps_eq_card]
++  rw [lossD, lossAt, roundCells_zero, firstSteps_eq_card]
+   have h1 : 1 ≤ varCount (xa f) := le_trans (le_max_right _ _) hM
+   have hn : 1 ≤ inputLen (xa f) := le_trans h1 (varCount_le_inputLen _)
+   have hE := hΓ (varCount (xa f))
++  rw [settleCard_eq] at hE
+   have hP : polyBound (xa f) (kb g) + 2 ≤ polyBound (xa f) (kb g + 2) := by
+     unfold polyBound; have := Nat.pow_le_pow_right hn (Nat.le_add_right (kb g) 2); omega
+   have hm : 2 * (keptCands Γ (varCount (xa f))).card ≤

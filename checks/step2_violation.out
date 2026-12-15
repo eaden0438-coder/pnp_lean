@@ -1,0 +1,53 @@
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))))⦄
+hSub : StepOf s.all p.derivation
+hJ :
+  Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))) =
+    Rewriting.free (Rewriting.emb (∼isNatOp.operator ![#0])) ⋎
+      Rewriting.free
+        (Rewriting.emb
+          (∼(∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix)))
+hMat : σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1])
+hTgt :
+  ∀ (t x k e : ℕ),
+    (Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hUnf :
+  ∀ (d : Turing.MultiTapeTM.Universal.Desc) (w : List Bool) (k : ℕ),
+    ¬(acceptsWithin (Encodable.encode d) (Encodable.encode w) (polyBound (Encodable.encode w) k) ↔
+          SatNat (Encodable.encode w)) ↔
+      ¬(Turing.MultiTapeTM.Universal.universal
+              (d, List.map (⇑Turing.MultiTapeTM.Universal.eBit) w, polyBound (Encodable.encode w) k) =
+            ([Turing.MultiTapeTM.Universal.eBit true], true) ↔
+          SatNat (Encodable.encode w))
+hLand :
+  ∀ (e : ℕ), ¬(Evalb ![e]) (∃¹ ∀¹ ∃¹ σ_SAT_matrix) ↔ ∀ (k : ℕ), ∃ x, ¬(acceptsWithin e x (polyBound x k) ↔ SatNat x)
+⊢ ∃ k x, ¬∃ t, t = polyBound x k ∧ (Evalb ![t, x, k]) polyBoundGraph
+checks/step2_violation.lean:11:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))))⦄
+hSub : StepOf s.all p.derivation
+hContain :
+  Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))) =
+    ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hTarget :
+  ∀ (t x k e : ℕ),
+    (Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hReq : ∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Evalb ![t, x, k]) polyBoundGraph
+hUnf :
+  ∀ (d : Turing.MultiTapeTM.Universal.Desc) (w : List Bool) (k : ℕ),
+    ¬(acceptsWithin (Encodable.encode d) (Encodable.encode w) (polyBound (Encodable.encode w) k) ↔
+          SatNat (Encodable.encode w)) ↔
+      ¬(Turing.MultiTapeTM.Universal.universal
+              (d, List.map (⇑Turing.MultiTapeTM.Universal.eBit) w, polyBound (Encodable.encode w) k) =
+            ([Turing.MultiTapeTM.Universal.eBit true], true) ↔
+          SatNat (Encodable.encode w))
+⊢ False
+checks/step2_violation.lean:27:8: warning: declaration uses `sorry`

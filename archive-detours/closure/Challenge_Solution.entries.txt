@@ -1,0 +1,14 @@
+theorem t_completion_requires_foldsBack : ∀ {Γ : LangS} {xa kb c : (ℕ → ℕ) → ℕ}, FitRuleM Γ xa kb c → (∃ f, stepU xa kb f < (varCount (xa f) + 1) * 2 ^ varCount (xa f)) → FoldsBack Γ := by
+  sorry
+
+theorem m_keptCands_of_allKept : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ m : ℕ, keptCands Γ m = Finset.univ := by
+  sorry
+
+theorem m_roundCands_of_allKept : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ m i : ℕ, roundCands Γ m i = Finset.univ := by
+  sorry
+
+theorem m_firstSteps_of_allKept : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ x : ℕ, firstSteps Γ x = (varCount x + 1) * 2 ^ varCount x := by
+  sorry
+
+theorem m_completion_requires_merge : ∀ {Γ : LangS} {xa kb c : (ℕ → ℕ) → ℕ}, FitRuleM Γ xa kb c → (∃ f, stepU xa kb f < (varCount (xa f) + 1) * 2 ^ varCount (xa f)) → SpaceMerges Γ := by
+  sorry

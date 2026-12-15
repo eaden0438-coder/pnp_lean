@@ -1,0 +1,32 @@
+theorem t_remainder_add_folded : ∀ (Γ : LangS) (L : ℕ), remainderCells Γ L + foldedCells Γ L = L := by
+  sorry
+
+theorem t_foldsBack_folds_all : ∀ {Γ : LangS}, FoldsBack Γ → ∀ L : ℕ, foldedCells Γ L = L ∧ remainderCells Γ L = 0 := by
+  sorry
+
+theorem t_notFoldsBack_remainder : ∀ {Γ : LangS}, ¬ FoldsBack Γ → ∀ L : ℕ, foldedCells Γ L = 0 ∧ remainderCells Γ L = L := by
+  sorry
+
+theorem t_foldsBack_round_one : ∀ {Γ : LangS}, FoldsBack Γ → ∀ L : ℕ, lossSeq Γ L 1 = 0 ∧ ¬ Entered Γ L 0 := by
+  sorry
+
+theorem t_loop_notFoldsBack : ∀ {Γ : LangS}, ¬ FoldsBack Γ → ∀ {L : ℕ}, 1 ≤ L → ∀ i, lossSeq Γ L i = L ∧ Entered Γ L i := by
+  sorry
+
+theorem t_envOfSat_loop : ∀ {L : ℕ}, 1 ≤ L → ∀ i, lossSeq envOfSat L i = L ∧ Entered envOfSat L i := by
+  sorry
+
+theorem t_nae_loop : ∀ {L : ℕ}, 1 ≤ L → ∀ i, lossSeq naeLangS L i = L ∧ Entered naeLangS L i := by
+  sorry
+
+theorem t_countAt_folds : ∀ {Γ : LangS}, FoldsBack Γ → ∀ L : ℕ, countAt Γ L = 0 := by
+  sorry
+
+theorem t_countAt_loop : ∀ {Γ : LangS}, ¬ FoldsBack Γ → ∀ {L : ℕ}, 1 ≤ L → countAt Γ L = ⊤ := by
+  sorry
+
+theorem w_witness_small_fits : ∀ (Γ : LangS) (k0 x : SyntacticTerm ℒₒᵣ), (∀ f, inputLen ((targetDataW k0 x).1 f) ≤ 1) → FitRuleM Γ (targetDataW k0 x).1 (targetDataW k0 x).2.1 (targetDataW k0 x).2.2 := by
+  sorry
+
+theorem w_witness_past_blocked : ∀ (k0 x : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ), (∃ f, stepU (targetDataW k0 x).1 (targetDataW k0 x).2.1 f < (varCount ((targetDataW k0 x).1 f) + 1) * 2 ^ varCount ((targetDataW k0 x).1 f)) → ¬ FitRuleM envOfSat (targetDataW k0 x).1 (targetDataW k0 x).2.1 c := by
+  sorry

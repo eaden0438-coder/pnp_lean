@@ -1,0 +1,11 @@
+con-leche: reading /workspace/artifacts/pnp_lean/checks/pcnp.ndjson
+con-leche: parse done: 210732 fold records — the file's 210732, 0 built-in prelude records synthesised t=2.4s (parse 2.4s)
+con-leche: checking: 210732 declarations on 8 workers t=2.4s
+con-leche: check 197598 (93%) t=12.4s busy=7/8
+con-leche: check done: 210732 declarations t=13.2s (check 10.8s)
+con-leche: done: parse 2.4s, check 10.8s, 8 workers t=13.2s
+con-leche: stats: phases: parse 2.4s (index 0.1s), check 10.8s
+con-leche: stats: check pool: 10.878s wall, 8 workers, 210732 records, busy 86.236s (99.0%); tail 0.020s after the last start, 8 busy then, 0.001s worker-time in it (0.7%)
+con-leche: stats: slowest checks: 0.560s theorem _private.Init.Data.String.Lemmas.Lossy.0.String.fromUTF8Lossy_surrogate_append._proof_1_10 (#195730); 0.265s theorem _private.Init.Data.Array.Extract.0.Array.extract_append._proof_1_1 (#15790); 0.242s theorem _private.Init.Data.Array.Extract.0.Array.extract_append_extract._proof_1_1 (#15395); 0.197s theorem _private.Init.Data.Vector.Extract.0.Vector.extract_append._proof_1 (#204206); 0.186s theorem _private.Init.Data.Array.Extract.0.Array.extract_append_extract._proof_1_3 (#15402)
+con-leche: stats: peak RSS 1.00 GiB
+con-leche: accepted 210732 declarations (--verified)

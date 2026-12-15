@@ -1,0 +1,117 @@
+{
+  "recorded_at": "2026-12-01 (Asia/Shanghai)",
+  "this_project": {
+    "lean_toolchain": "leanprover/lean4:v4.37.0-rc1",
+    "lean_version_reported_by_lean": "4.37.0-rc1",
+    "lean_commit": "0b77e12952ad39077d80d8bd6b66d601f225c321",
+    "platform": "x86_64-unknown-linux-gnu",
+    "mathlib_url": "https://github.com/leanprover-community/mathlib4",
+    "mathlib_inputRev": "v4.37.0-rc1",
+    "mathlib_rev": "31ce06eaadf4a200c0e1407c5f10953cf606b8f8",
+    "cslib-frontier_url": "https://github.com/cslib-community/cslib-frontier",
+    "cslib-frontier_rev": "5744108d66f0e4b96c887599da2a5f6dfe430f2e",
+    "cslib_url": "https://github.com/leanprover/cslib",
+    "cslib_rev": "5d861be63267a0680e6123f6a0e90a56b4c9fc22",
+    "cslib_note": "Transitive dependency of cslib-frontier; same Lean toolchain v4.37.0-rc1.",
+    "source_sha256": {
+      "lean-toolchain": "f11739c25d1640e2b3fda8a98af6d64e97d7b2b1c99840535587a9079b3afee7",
+      "lakefile.toml": "c7cc8a10cb79e2153800c4f27bdf5446b8e8508b2dd03436eaba2579376e68db",
+      "lake-manifest.json": "7739c6acf20889e2f0bd8ed590927d0413576c29f344ee5bbbdb2a3df5df82a6",
+      "PCNP.lean": "d4829fdecf8557388679befccf1ef861efe08f3b1dcc5f42ee11b4fae4794219",
+      "PCNP/Environment.lean": "34b0e451aa5afb72faff2abd50a7779343faba3dcd509efaa96e68ec35414d68",
+      "PCNP/Lemmas.lean": "6d7a8ab733b0ea45c4ed43c6028e70533b607f18196cfa85983602c2441cf137",
+      "PCNP/Axioms.lean": "f01d949f52c66e2f2ade913e9569c521e3664630aceb1fb590f5a882cfc2e831"
+    },
+    "manifest_packages": [
+      {
+        "name": "\u00abcslib-frontier\u00bb",
+        "url": "https://github.com/cslib-community/cslib-frontier",
+        "inputRev": "5744108d66f0e4b96c887599da2a5f6dfe430f2e",
+        "rev": "5744108d66f0e4b96c887599da2a5f6dfe430f2e"
+      },
+      {
+        "name": "mathlib",
+        "url": "https://github.com/leanprover-community/mathlib4",
+        "inputRev": "v4.37.0-rc1",
+        "rev": "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+      },
+      {
+        "name": "cslib",
+        "url": "https://github.com/leanprover/cslib",
+        "inputRev": "5d861be63267a0680e6123f6a0e90a56b4c9fc22",
+        "rev": "5d861be63267a0680e6123f6a0e90a56b4c9fc22"
+      },
+      {
+        "name": "plausible",
+        "url": "https://github.com/leanprover-community/plausible",
+        "inputRev": "main",
+        "rev": "0d8633efc105d6b15b59a8103614ae0291ee8827"
+      },
+      {
+        "name": "LeanSearchClient",
+        "url": "https://github.com/leanprover-community/LeanSearchClient",
+        "inputRev": "main",
+        "rev": "146200e1ecbf7397e361475b5c0905adc5fe0670"
+      },
+      {
+        "name": "importGraph",
+        "url": "https://github.com/leanprover-community/import-graph",
+        "inputRev": "main",
+        "rev": "cf947504529b8e2ee114e852133d13e4ac923e9b"
+      },
+      {
+        "name": "proofwidgets",
+        "url": "https://github.com/leanprover-community/ProofWidgets4",
+        "inputRev": "main",
+        "rev": "197b8bdfd8bbfea6dff6ac04170a710b231c3aaa"
+      },
+      {
+        "name": "aesop",
+        "url": "https://github.com/leanprover-community/aesop",
+        "inputRev": "master",
+        "rev": "637fdbb8689a3387a82568b07355231f892144d7"
+      },
+      {
+        "name": "Qq",
+        "url": "https://github.com/leanprover-community/quote4",
+        "inputRev": "master",
+        "rev": "ad0c9f87cfe7b41b93446472004724a1646a22f4"
+      },
+      {
+        "name": "batteries",
+        "url": "https://github.com/leanprover-community/batteries",
+        "inputRev": "main",
+        "rev": "87486d547af639cb39c01f0d2f8025aa47d7dde1"
+      },
+      {
+        "name": "Cli",
+        "url": "https://github.com/leanprover/lean4-cli",
+        "inputRev": "v4.37.0-rc1",
+        "rev": "c830de39b67d5d447d854a4e390fff9bb0a9c897"
+      }
+    ]
+  },
+  "LeanMillenniumPrizeProblems": {
+    "url": "https://github.com/lean-dojo/LeanMillenniumPrizeProblems",
+    "git_rev": "603053dc267cf3efe422f438eb78098c0ececd6f",
+    "lean_toolchain": "leanprover/lean4:v4.31.0",
+    "mathlib_inputRev": "v4.31.0",
+    "mathlib_rev": "fabf563a7c95a166b8d7b6efca11c8b4dc9d911f",
+    "in_this_lake_manifest": false,
+    "reason": "Toolchain mismatch: v4.31.0 vs this project's v4.37.0-rc1. Exact pins are stored under pins/ and cannot be a working [[require]] of this lakefile."
+  },
+  "bundled_checkers_in_this_toolchain": {
+    "note": "As of Lean v4.28.0, lean4checker is the toolchain binary leanchecker. As of v4.35.0, lean4export is the toolchain binary leanexport.",
+    "leanchecker": "bundled with leanprover/lean4:v4.37.0-rc1",
+    "leanexport": {
+      "name": "lean4export",
+      "version": "3.1.0",
+      "format": "3.1.0"
+    },
+    "nanoda_bin": "0.4.31",
+    "lean4lean": "bundled with leanprover/lean4:v4.37.0-rc1",
+    "leanchecker-paranoid": "bundled with leanprover/lean4:v4.37.0-rc1",
+    "con-leche": "bundled with leanprover/lean4:v4.37.0-rc1",
+    "con-ron": "bundled with leanprover/lean4:v4.37.0-rc1"
+  }
+}

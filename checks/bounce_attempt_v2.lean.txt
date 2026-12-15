@@ -1,0 +1,27 @@
+/- STOP RECORD — not in the build (sorry at the two stop points). -/
+import PCNPStep2.DeliveryProof
+import PCNPStep2.BounceAttempt
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+-- 8.2（L823）：只从推导里的符号出发，不用 delivery_is_shortcut。
+example : Bounce_8_2 := by
+  intro p hp Γ ψ t s hψ hs
+  rw [emb_φ_Clay_eq] at hψ
+  have hψ' : ψ = Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) := by
+    simpa using hψ
+  subst hψ'
+  trace_state
+  sorry
+
+-- 8.3（L827）：同样只从推导里的符号出发。
+example : Bounce_8_3 := by
+  intro p hp Γ ψ s hψ hs
+  rw [emb_neg_φ_Clay_eq] at hψ
+  have hψ' : ψ = Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))) := by
+    simpa using hψ
+  subst hψ'
+  trace_state
+  sorry
+end PCNPStep2

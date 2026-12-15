@@ -1,0 +1,99 @@
+/-! ### task level: completing the target requires folding back -/
+
+/-! ### the intrinsic loss and the one-expression remainder -/
+
+/-- what the environment's structure folds in while computing, and what remains: one expression. -/
+noncomputable def remainderCells (Γ : LangS) (L : ℕ) : ℕ := (retainedCells Γ L).card
+noncomputable def foldedCells (Γ : LangS) (L : ℕ) : ℕ := L - remainderCells Γ L
+
+theorem remainder_add_folded (Γ : LangS) (L : ℕ) : remainderCells Γ L + foldedCells Γ L = L := by
+  unfold foldedCells remainderCells
+  have : (retainedCells Γ L).card ≤ L := by
+    simpa using Finset.card_le_univ (retainedCells Γ L)
+  omega
+
+theorem retained_univ_of_not {Γ : LangS} (hΓ : ¬ FoldsBack Γ) (L : ℕ) : retainedCells Γ L = Finset.univ := by
+  classical
+  unfold retainedCells
+  exact Finset.filter_true_of_mem fun j _ h => hΓ ((cellFoldedBack_iff_foldsBack j).1 h)
+
+theorem retained_empty_of {Γ : LangS} (hΓ : FoldsBack Γ) (L : ℕ) : retainedCells Γ L = ∅ := by
+  classical
+  unfold retainedCells
+  exact Finset.filter_false_of_mem fun j _ => not_not.2 ((cellFoldedBack_iff_foldsBack j).2 hΓ)
+
+/-- folding in: the structure folds the whole loss into the compression; nothing remains. -/
+theorem foldsBack_folds_all {Γ : LangS} (hΓ : FoldsBack Γ) (L : ℕ) :
+    foldedCells Γ L = L ∧ remainderCells Γ L = 0 := by
+  unfold foldedCells remainderCells; rw [retained_empty_of hΓ]; simp
+
+/-- no folding in: nothing is folded, the remainder is the full loss. -/
+theorem notFoldsBack_remainder {Γ : LangS} (hΓ : ¬ FoldsBack Γ) (L : ℕ) :
+    foldedCells Γ L = 0 ∧ remainderCells Γ L = L := by
+  unfold foldedCells remainderCells; rw [retained_univ_of_not hΓ]; simp
+
+/-! ### rounds from the one expression -/
+
+/-- round i's reading: round 0 reads the loss, round i+1 reads round i's remainder. -/
+noncomputable def lossSeq (Γ : LangS) (L : ℕ) : ℕ → ℕ
+  | 0 => L
+  | i + 1 => remainderCells Γ (lossSeq Γ L i)
+
+/-- round i+1 is entered iff every remainder so far is nonzero (the loss was not folded in). -/
+def Entered (Γ : LangS) (L : ℕ) (i : ℕ) : Prop := ∀ j ≤ i, lossSeq Γ L (j + 1) ≠ 0
+
+/-- Schaefer classes and 2-SAT: the first round folds the loss in, no next round is entered. -/
+theorem foldsBack_round_one {Γ : LangS} (hΓ : FoldsBack Γ) (L : ℕ) : lossSeq Γ L 1 = 0 ∧ ¬ Entered Γ L 0 := by
+  have h : lossSeq Γ L 1 = 0 := (foldsBack_folds_all hΓ L).2
+  exact ⟨h, fun he => he 0 le_rfl h⟩
+
+/-- 3-SAT / NAE: the remainder is the full loss at every round, every round is entered: the second compression
+  loops (each round reads the same task, no last round). By induction on the rounds from the expression. -/
+theorem loop_notFoldsBack {Γ : LangS} (hΓ : ¬ FoldsBack Γ) {L : ℕ} (hL : 1 ≤ L) :
+    ∀ i, lossSeq Γ L i = L ∧ Entered Γ L i := by
+  have hs : ∀ i, lossSeq Γ L i = L := by
+    intro i; induction i with
+    | zero => rfl
+    | succ i ih => simp only [lossSeq]; rw [ih]; exact (notFoldsBack_remainder hΓ L).2
+  intro i
+  exact ⟨hs i, fun j _ => by rw [hs]; omega⟩
+
+theorem envOfSat_loop {L : ℕ} (hL : 1 ≤ L) : ∀ i, lossSeq envOfSat L i = L ∧ Entered envOfSat L i :=
+  loop_notFoldsBack envOfSat_not_foldsBack hL
+
+theorem nae_loop {L : ℕ} (hL : 1 ≤ L) : ∀ i, lossSeq naeLangS L i = L ∧ Entered naeLangS L i :=
+  loop_notFoldsBack nae_not_foldsBack hL
+
+/-! ### per-datum entry: the obstruction -/
+
+open Classical in
+/-- the count if entry were judged at the single datum (remainder ≠ 0 at that datum). -/
+noncomputable def countAt (Γ : LangS) (L : ℕ) : ℕ∞ :=
+  ⨆ m : ℕ, ((∑ i ∈ Finset.range m, (if Entered Γ L i then lossSeq Γ L (i + 1) else 0) : ℕ) : ℕ∞)
+
+theorem countAt_folds {Γ : LangS} (hΓ : FoldsBack Γ) (L : ℕ) : countAt Γ L = 0 := by
+  classical
+  have h0 : ∀ i, ¬ Entered Γ L i := fun i h => h 0 (Nat.zero_le _) (foldsBack_round_one hΓ L).1
+  unfold countAt
+  simp [h0]
+
+theorem countAt_loop {Γ : LangS} (hΓ : ¬ FoldsBack Γ) {L : ℕ} (hL : 1 ≤ L) : countAt Γ L = ⊤ := by
+  classical
+  by_contra hne
+  obtain ⟨B, hB⟩ := WithTop.ne_top_iff_exists.1 hne
+  have h1 := le_iSup (fun m : ℕ =>
+    ((∑ i ∈ Finset.range m, (if Entered Γ L i then lossSeq Γ L (i + 1) else 0) : ℕ) : ℕ∞)) (B + 1)
+  have e : ∀ i, (if Entered Γ L i then lossSeq Γ L (i + 1) else 0) = L := fun i => by
+    rw [if_pos (loop_notFoldsBack hΓ hL i).2]; exact (loop_notFoldsBack hΓ hL (i + 1)).1
+  unfold countAt at hB
+  rw [← hB] at h1
+  simp only [e, Finset.sum_const, Finset.card_range, smul_eq_mul] at h1
+  have h2 : (B + 1) * L ≤ B := by first | exact WithTop.coe_le_coe.1 h1 | exact ENat.coe_le_coe.1 h1 | exact_mod_cast h1
+  nlinarith
+
+/-! ###: blocking does not depend on the step count -/
+
+/-- the fold-in judgement takes no step count: the remainder of an L-cell loss is fixed by Γ and L alone. -/
+theorem remainder_count_free (Γ : LangS) (L : ℕ) (c c' : ℕ) :
+    (fun _ : ℕ => remainderCells Γ L) c = (fun _ : ℕ => remainderCells Γ L) c' := rfl
+

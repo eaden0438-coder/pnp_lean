@@ -1,0 +1,46 @@
+import Audit.PAOff
+import Audit.Clone
+open Lean Meta
+partial def fullClosure (env : Environment) (roots : List Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.head!; todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    match env.find? n with
+    | none => pure ()
+    | some ci =>
+      let mut cs := ci.type.getUsedConstants.toList
+      match ci.value? (allowOpaque := true) with
+      | some v => cs := cs ++ v.getUsedConstants.toList
+      | none => pure ()
+      match ci with
+      | .inductInfo i => cs := cs ++ i.ctors
+      | _ => pure ()
+      todo := cs ++ todo
+  return seen
+#eval show MetaM Unit from do
+  let env ← getEnv
+  -- the retention value theorems: the old if-definition objects must not occur
+  for r in [``PCNPStep2.retention97_only, ``PCNPStep2.retention97_absorbs, ``PCNPStep2.retention97_noSchaefer,
+            ``PCNPStep2.retention97_six, ``PCNPStep2.secondCompressionR_iff_fitOpen, ``PCNPStep2.sat_side_chain_R,
+            ``PCNPStep2.chain_fixed_R, ``PCNPStep2.handed_every_machine_unconditional,
+            ``PCNPStep2.CU.diagTH_transfer_uncond] do
+    let s := fullClosure env [r]
+    let watch := [``PCNPStep2.stepRetention, ``PCNPStep2.PolSettlesNothing]
+    let hits := watch.filter s.contains
+    IO.println s!"{r}: closure {s.size}; contains stepRetention/PolSettlesNothing: {hits}"
+  -- the retention definition itself
+  let s := fullClosure env [``PCNPStep2.retention97]
+  IO.println s!"retention97 definition closure mentions stepRetention: {s.contains ``PCNPStep2.stepRetention}, PolSettlesNothing: {s.contains ``PCNPStep2.PolSettlesNothing}, AbsorbsLoss: {s.contains ``PCNPStep2.AbsorbsLoss}, NoSchaefer: {s.contains ``PCNPStep2.NoSchaefer}"
+#print axioms PCNPStep2.retention97_only
+#print axioms PCNPStep2.retention97_absorbs
+#print axioms PCNPStep2.retention97_noSchaefer
+#print axioms PCNPStep2.retention97_six
+#print axioms PCNPStep2.retention97_zero_iff_folds
+#print axioms PCNPStep2.envOfSat_structure_only_projections
+#print axioms PCNPStep2.envOfSat_structure_not_folds
+#print axioms PCNPStep2.handed_every_machine_unconditional
+#print axioms PCNPStep2.secondCompressionR_iff_fitOpen
+#print axioms PCNPStep2.CU.diagTH_transfer_uncond

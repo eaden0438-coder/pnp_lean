@@ -1,0 +1,3420 @@
+/- DRAFT (copy of draft_onestep.lean + section Bridge). Former: DRAFT (copy of draft_necessity.lean + section OneStep). Former: DRAFT (copy of draft_judgment.lean; gate switched to ¬EnvSupplies; section Necessity). Former header: DRAFT (scratch, standalone copy of clay_gateP.lean + section Judgment at the end). -/
+/- OnlyProjections gate wired into the endpoint (section GateP at the end).
+   Copied from checks/clay_layer.lean (eeba59d/123efc9 line), itself built on 34c1dc8; earlier objects unchanged. -/
+/- layer (1)/(2) gate + cut-free as theorem; built on 2-SAT/3-SAT diagnostic, copied from checks/clay_ne.lean (34c1dc8) + section.
+     ∼-end draft, copied from checks/clay_reading_v2.lean (1fee86c) up to clay_core, then the section.
+   Original header follows.
+     STATEMENT DRAFT (not in build; proof bodies may be `sorry` in this draft only).
+   Base: checks/clay_reading_v1.lean (1ea63cd). Unchanged: Gen section (family_or_drop), sanity checks,
+   HasTCell, ancestry, descent, data-carrying ancestry/descent. Changed: only the 算完 clause and its trigger C.
+    捷径一直在起作用、省下的部分一直省着；随着 n 无限大，在 3-SAT 环境下必须做第二步压缩，因为 1bit 的计算力跟不上
+   n 无限大的计算量；只要捷径中间不是 0 损耗，1bit 算力就必须完成对多项式时间内的二次压缩；k 按官方定义。
+   (a) k: Clay 1.3, fixed once (per machine), independent of n and of the assignment of n. C holds k at its value.
+   (b) the range comes only from n (N ≤ |x|), never from the k slot.
+   (c) n^k + k is only the fixed upper limit; it compresses nothing. The second compression is the task the target
+       ψ[t] hands the shortcut (`formula_step_t_is_target`): with nonzero loss (fixed ratio r > 0; removing 99.99%
+       never reaches 0), as n grows the amount kept is not yet within n^k + k, so the shortcut must compress again.
+       This is 命题 A (iii) (`propA_compression`, W existential, already proved), cited at the step's fixed k. -/
+import PCNPStep2.ClayEnv
+import PCNPStep2.SigmaSATModels
+open FFL FFL.FirstOrder
+namespace PCNPStep2
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+section Gen
+variable {L : Language.{u}} [DecidableEq (Proposition L)]
+
+/-- bookkeeping (not a Clay notion): dropping a shift-closed family from a shifted sequent. -/
+lemma filter_shifts_le (M : Proposition L → Prop) [DecidablePred M]
+    (hshift : ∀ θ, M θ → M (Rewriting.shift θ)) (Γ : LK.Sequent L) :
+    (Γ⁺).filter (fun φ => ¬ M φ) ≤ (Γ.filter (fun φ => ¬ M φ))⁺ := by
+  simp only [Rewriting.shifts, Multiset.filter_map]
+  exact Multiset.map_le_map (Multiset.monotone_filter_right _ (fun x hx hM => hx (hshift x hM)))
+
+/-- from ⊢ Δ⁺ get ⊢ Δ (all-introduce ∀⊥, then cut against ∃⊤). Bookkeeping. -/
+def unshiftDeriv {Δ : LK.Sequent L} (e : ⊢ᴸᴷ¹ Δ⁺) : ⊢ᴸᴷ¹ Δ := by
+  have e1 : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free (⊥ : Semiproposition L 1)⦄ := LK.Derivation.weakening e
+  have e2 : ⊢ᴸᴷ¹ Δ + ⦃∀¹ (⊥ : Semiproposition L 1)⦄ := LK.Derivation.all e1
+  have v : ⊢ᴸᴷ¹ (0 : LK.Sequent L) + ⦃((⊤ : Semiproposition L 1))/[(&0 : SyntacticTerm L)]⦄ :=
+    LK.Derivation.cast LK.Derivation.verum (by simp)
+  have e3 : ⊢ᴸᴷ¹ (0 : LK.Sequent L) + ⦃∼(∀¹ (⊥ : Semiproposition L 1))⦄ :=
+    LK.Derivation.cast (LK.Derivation.exs v) (by simp)
+  exact LK.Derivation.cast (LK.Derivation.cut e2 e3) (by simp)
+
+/-- Ancestry form of principal_or_drop (bookkeeping on Foundation's LK trees, not a Clay notion).
+  `M` is the set of ancestral instances of one end-formula: it is closed under the moves an LK rule makes on
+  an occurrence (side copy under shift; exs instance ψ/[t]; all eigen-instance free ψ), until a stop level.
+  In a cut-free derivation, either some exs/all step introduces a stop-level ancestor, or every ancestor can be
+  dropped from the conclusion. -/
+theorem family_or_drop (M : Proposition L → Prop) [DecidablePred M]
+    (StopE StopA : Semiproposition L 1 → Prop)
+    (hq : ∀ θ, M θ → (∃ ψ : Semiproposition L 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition L 1, θ = ∀¹ ψ))
+    (hshift : ∀ θ, M θ → M (Rewriting.shift θ))
+    (hexs : ∀ ψ : Semiproposition L 1, M (∃¹ ψ) → StopE ψ ∨ ∀ t : SyntacticTerm L, M (ψ/[t]))
+    (hall : ∀ ψ : Semiproposition L 1, M (∀¹ ψ) → StopA ψ ∨ M (Rewriting.free ψ))
+    {Γ : LK.Sequent L} (d : ⊢ᴸᴷ¹ Γ) (hd : LK.Derivation.IsCutFree d) :
+    (∃ (Δ : LK.Sequent L) (ψ : Semiproposition L 1) (t : SyntacticTerm L)
+        (s : ⊢ᴸᴷ¹ Δ + ⦃ψ/[t]⦄), StopE ψ ∧ StepOf (LK.Derivation.exs s) d) ∨
+    (∃ (Δ : LK.Sequent L) (ψ : Semiproposition L 1)
+        (s : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free ψ⦄), StopA ψ ∧ StepOf (LK.Derivation.all s) d) ∨
+    Nonempty (⊢ᴸᴷ¹ Γ.filter (fun φ => ¬ M φ)) := by
+  have hne_rel : ∀ {k} (r : L.Rel k) v, ¬ M (Semiformula.rel r v : Proposition L) := by
+    intro k r v h; rcases hq _ h with ⟨ψ, h'⟩ | ⟨ψ, h'⟩ <;> simp at h'
+  have hne_nrel : ∀ {k} (r : L.Rel k) v, ¬ M (Semiformula.nrel r v : Proposition L) := by
+    intro k r v h; rcases hq _ h with ⟨ψ, h'⟩ | ⟨ψ, h'⟩ <;> simp at h'
+  have hne_top : ¬ M (⊤ : Proposition L) := by
+    intro h; rcases hq _ h with ⟨ψ, h'⟩ | ⟨ψ, h'⟩ <;> simp at h'
+  have hne_or : ∀ φ ψ : Proposition L, ¬ M (φ ⋎ ψ) := by
+    intro φ ψ h; rcases hq _ h with ⟨χ, h'⟩ | ⟨χ, h'⟩ <;> simp at h'
+  have hne_and : ∀ φ ψ : Proposition L, ¬ M (φ ⋏ ψ) := by
+    intro φ ψ h; rcases hq _ h with ⟨χ, h'⟩ | ⟨χ, h'⟩ <;> simp at h'
+  induction hd with
+  | identity r v =>
+    right; right
+    refine ⟨(LK.Derivation.identity r v).cast (Multiset.filter_eq_self.mpr ?_).symm⟩
+    intro a ha
+    rw [seq_two, Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at ha
+    rcases ha with rfl | rfl
+    · exact hne_rel r v
+    · exact hne_nrel r v
+  | verum =>
+    right; right
+    refine ⟨LK.Derivation.verum.cast (Multiset.filter_eq_self.mpr ?_).symm⟩
+    intro a ha
+    rw [seq_one, Multiset.mem_singleton] at ha
+    exact ha ▸ hne_top
+  | @or Γ φ ψ d _ ih =>
+    rcases ih with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.or d hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.or d hs⟩)
+    · right; right
+      have hle : (Γ + ⦃φ, ψ⦄).filter (fun φ => ¬ M φ) ≤ Γ.filter (fun φ => ¬ M φ) + ⦃φ, ψ⦄ := by
+        rw [Multiset.filter_add]; exact add_le_add le_rfl (Multiset.filter_le _ _)
+      obtain ⟨e'⟩ := nonempty_derivation_of_le hle e
+      refine ⟨(LK.Derivation.or e').cast ?_⟩
+      simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hne_or φ ψ]
+  | @and Γ φ ψ dφ dψ _ _ ihφ ihψ =>
+    rcases ihφ with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨eφ⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.andL dφ dψ hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.andL dφ dψ hs⟩)
+    rcases ihψ with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨eψ⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.andR dφ dψ hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.andR dφ dψ hs⟩)
+    right; right
+    have hle : ∀ χ, (Γ + ⦃χ⦄).filter (fun φ => ¬ M φ) ≤ Γ.filter (fun φ => ¬ M φ) + ⦃χ⦄ := by
+      intro χ; rw [Multiset.filter_add]; exact add_le_add le_rfl (Multiset.filter_le _ _)
+    obtain ⟨eφ'⟩ := nonempty_derivation_of_le (hle φ) eφ
+    obtain ⟨eψ'⟩ := nonempty_derivation_of_le (hle ψ) eψ
+    refine ⟨(LK.Derivation.and eφ' eψ').cast ?_⟩
+    simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hne_and φ ψ]
+  | @all Γ φ d _ ih =>
+    by_cases hM : M (∀¹ φ)
+    · rcases hall φ hM with hS | hM'
+      · exact Or.inr (Or.inl ⟨Γ, φ, d, hS, StepOf.refl⟩)
+      rcases ih with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+      · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.all d hs⟩
+      · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.all d hs⟩)
+      · right; right
+        have hle : (Γ⁺ + ⦃Rewriting.free φ⦄).filter (fun φ => ¬ M φ) ≤
+            (Γ.filter (fun φ => ¬ M φ))⁺ := by
+          rw [Multiset.filter_add]
+          have h0 : (⦃Rewriting.free φ⦄ : LK.Sequent L).filter (fun φ => ¬ M φ) = 0 := by
+            simp [seq_one, Multiset.filter_singleton, hM']
+          rw [h0]; simpa using filter_shifts_le M hshift Γ
+        obtain ⟨e'⟩ := nonempty_derivation_of_le hle e
+        refine ⟨(unshiftDeriv e').cast ?_⟩
+        simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hM]
+    rcases ih with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.all d hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.all d hs⟩)
+    · right; right
+      have hle : (Γ⁺ + ⦃Rewriting.free φ⦄).filter (fun φ => ¬ M φ) ≤
+          (Γ.filter (fun φ => ¬ M φ))⁺ + ⦃Rewriting.free φ⦄ := by
+        rw [Multiset.filter_add]
+        exact add_le_add (filter_shifts_le M hshift Γ) (Multiset.filter_le _ _)
+      obtain ⟨e'⟩ := nonempty_derivation_of_le hle e
+      refine ⟨(LK.Derivation.all e').cast ?_⟩
+      simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hM]
+  | @exs Γ φ t d _ ih =>
+    by_cases hM : M (∃¹ φ)
+    · rcases hexs φ hM with hS | hM'
+      · exact Or.inl ⟨Γ, φ, t, d, hS, StepOf.refl⟩
+      rcases ih with ⟨Δ, χ, t', s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+      · exact Or.inl ⟨Δ, χ, t', s, h, StepOf.exs d hs⟩
+      · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.exs d hs⟩)
+      · right; right
+        obtain ⟨e⟩ := e
+        refine ⟨e.cast ?_⟩
+        simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hM, hM' t]
+    rcases ih with ⟨Δ, χ, t', s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+    · exact Or.inl ⟨Δ, χ, t', s, h, StepOf.exs d hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.exs d hs⟩)
+    · right; right
+      have hle : (Γ + ⦃φ/[t]⦄).filter (fun φ => ¬ M φ) ≤ Γ.filter (fun φ => ¬ M φ) + ⦃φ/[t]⦄ := by
+        rw [Multiset.filter_add]; exact add_le_add le_rfl (Multiset.filter_le _ _)
+      obtain ⟨e'⟩ := nonempty_derivation_of_le hle e
+      refine ⟨(LK.Derivation.exs e').cast ?_⟩
+      simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hM]
+  | @contraction Γ φ d _ ih =>
+    rcases ih with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.contraction d hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.contraction d hs⟩)
+    · right; right
+      by_cases hφ : M φ
+      · obtain ⟨e⟩ := e
+        refine ⟨e.cast ?_⟩
+        simp [Multiset.filter_add, seq_one, seq_two, Multiset.filter_singleton, Multiset.filter_cons, hφ]
+      · obtain ⟨e⟩ := e
+        refine ⟨(LK.Derivation.contraction (Γ := Γ.filter (fun φ => ¬ M φ)) (φ := φ) (e.cast ?_)).cast ?_⟩
+        · simp [Multiset.filter_add, seq_one, seq_two, Multiset.filter_cons, Multiset.filter_singleton, hφ]
+        · simp [Multiset.filter_add, seq_one, Multiset.filter_singleton, hφ]
+  | @weakening Γ φ d _ ih =>
+    rcases ih with ⟨Δ, χ, t, s, h, hs⟩ | ⟨Δ, χ, s, h, hs⟩ | ⟨e⟩
+    · exact Or.inl ⟨Δ, χ, t, s, h, StepOf.weakening d hs⟩
+    · exact Or.inr (Or.inl ⟨Δ, χ, s, h, StepOf.weakening d hs⟩)
+    · right; right
+      refine nonempty_derivation_of_le ?_ e
+      rw [Multiset.filter_add]
+      exact le_add_right le_rfl
+
+end Gen
+/-! ### the 算完 clause. k is fixed once BEFORE the n-range (official ∃k ∀n, T_M(n) ≤ n^k + k; σ_SAT's
+  ∃e ∃k ∀x); the +k covers n = 0, 1 and every larger n with the same constant. The range comes only from n.
+  n^k + k compresses nothing; the second compression is the target's task for the shortcut (命题 A (iii)). -/
+
+/-- the requirement at white-box instance x, k fixed. -/
+def targetReq (e k x : ℕ) : Prop := acceptsWithin e x (polyBound x k) ↔ SatNat x
+
+/-- unchanged from the earlier statement: the target demands, for every x (k fixed), t = n^k+k and the 1-bit run within it. -/
+theorem target_requires_reading_in_poly (e k : ℕ) :
+    (∀ x t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) → t = polyBound x k) ∧
+    ((∀ x, ∃ t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) ↔ ∀ x, targetReq e k x) := by
+  refine ⟨fun x t h => ((formula_step_t_is_target t x k e).1 h).1, ⟨fun h x => ?_, fun h x => ?_⟩⟩
+  · obtain ⟨t, ht⟩ := h x; exact ((formula_step_t_is_target t x k e).1 ht).2
+  · exact ⟨polyBound x k, (formula_step_t_is_target _ x k e).2 ⟨rfl, h x⟩⟩
+
+/-- the clock of the step's own cell at assignment f: U = |a|^b + b (unchanged). -/
+def stepU (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) : ℕ := polyBound (xa f) (kb f)
+
+/-- a round meets the clock at all of the step's data (C(W) ≤ U, 1.3) (unchanged). -/
+def meets (xa kb W : (ℕ → ℕ) → ℕ) : Prop := ∀ f, W f ≤ stepU xa kb f
+
+/-- C at the step's own data: 命题 A (iii) (`propA_compression`, W existential) with k fixed per the full official
+  definition (∃k ∀n, T_M(n) ≤ n^k + k). Order ∃k-before-∀n: the base assignment g fixes the step's k = kb g FIRST;
+  only then does n range (f), every f keeps that same k (kb f = kb g), and n^k + k is taken at that kb g. The k slot
+  never grows and never triggers. For every fixed nonzero-loss ratio r and every size N, the range of n reaches
+  |n| ≥ N where an amount W kept at ratio r is not yet within the fixed limit n^k + k: the target hands the
+  shortcut a second compression (n^k + k itself compresses nothing). -/
+def SecondCompressionTask (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  ∀ g : ℕ → ℕ, ∀ r : ℚ, 0 < r → ∀ N : ℕ, ∃ (f : ℕ → ℕ) (W : ℕ),
+    kb f = kb g ∧ N ≤ inputLen (xa f) ∧ (polyBound (xa f) (kb g) : ℚ) < r * (W : ℚ)
+
+/-- `MeetRound xa kb t0 i W`: round i of the shortcut meeting the target at the step's data, amount W.
+  Round 0 = the handed t. A further round exists only when the target hands the shortcut the second compression
+  (C): that compression is again 1-bit work that the target asks to fit within the same fixed limit (命题 F);
+  what remains after j < limit steps is the residual (`step_t_not_written_out` (2)). -/
+inductive MeetRound (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
+  | start : MeetRound xa kb t0 0 t0
+  | again {i : ℕ} {W : (ℕ → ℕ) → ℕ} (j : (ℕ → ℕ) → ℕ) :
+      MeetRound xa kb t0 i W → meets xa kb W → SecondCompressionTask xa kb → (∀ f, j f < stepU xa kb f) →
+      MeetRound xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
+
+/-- “算完” at the step's data (τ ↦ t0, x ↦ xa, k ↦ kb): a round that meets U with no further round required. -/
+def lastMeetAt (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
+  ∃ i W, MeetRound xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRound xa kb t0 (i + 1) W'
+
+theorem meetRound_residual {xa kb t0 : (ℕ → ℕ) → ℕ} {i : ℕ} {W : (ℕ → ℕ) → ℕ}
+    (h : MeetRound xa kb t0 (i + 1) W) : ∀ f, 0 < W f ∧ W f ≤ stepU xa kb f := by
+  cases h with
+  | again j _ _ _ hj =>
+    intro f
+    have := (step_t_not_written_out (kb f) 0).2.1 (xa f) (j f) (hj f)
+    exact ⟨this.1, this.2.1⟩
+
+theorem meetRound_loop {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressionTask xa kb) {i : ℕ}
+    {W : (ℕ → ℕ) → ℕ} (h : MeetRound xa kb t0 i W) (hm : meets xa kb W) :
+    ∃ W', MeetRound xa kb t0 (i + 1) W' ∧ meets xa kb W' :=
+  have h' := MeetRound.again (fun _ => 0) h hm hR (fun f => polyBound_pos _ _)
+  ⟨_, h', fun f => (meetRound_residual h' f).2⟩
+
+/-- no last round when C holds (loop + residual; 命题 F/I from the rules). -/
+theorem no_lastMeetAt_of_range {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressionTask xa kb) :
+    ¬ lastMeetAt xa kb t0 := by
+  rintro ⟨i, W, h, hm, hlast⟩
+  obtain ⟨W', h', _⟩ := meetRound_loop hR h hm
+  exact hlast W' h'
+
+/-- the clause exactly: finished iff C does not hold at the step's data and the handed t meets U. -/
+theorem lastMeetAt_iff (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAt xa kb t0 ↔ ¬ SecondCompressionTask xa kb ∧ meets xa kb t0 := by
+  constructor
+  · rintro ⟨i, W, h, hm, hlast⟩
+    have hR : ¬ SecondCompressionTask xa kb := fun hR => no_lastMeetAt_of_range hR ⟨i, W, h, hm, hlast⟩
+    refine ⟨hR, ?_⟩
+    cases h with
+    | start => exact hm
+    | again _ _ _ hR' _ => exact (hR hR').elim
+  · rintro ⟨hR, hm⟩
+    refine ⟨0, t0, .start, hm, fun W' h => ?_⟩
+    cases h with
+    | again _ _ _ hR' _ => exact hR hR'
+
+/-- C with the free instance n and k fixed once is exactly 命题 A (iii) at that k (cited, not re-proved). -/
+theorem secondCompressionTask_of_propA (k : ℕ) : SecondCompressionTask (fun f => f 0) (fun _ => k) := by
+  intro g r hr N
+  obtain ⟨x, W, hx, hW⟩ := (propA_compression k).2.2 r hr N
+  exact ⟨fun _ => x, W, rfl, hx, hW⟩
+
+/-- C does not hold at any single closed instance (one n, k fixed): the n-range is bounded. -/
+theorem not_secondCompressionTask_closed (x k : ℕ) :
+    ¬ SecondCompressionTask (fun _ => x) (fun _ => k) := by
+  intro h
+  obtain ⟨f, W, -, hN, -⟩ := h (fun _ => 0) 1 one_pos (inputLen x + 1)
+  simp at hN
+
+/-- (a) n = 1 (`encode [false]`, |x| = 1), any fixed k, handed t = U: the clause HOLDS (reading fits directly). -/
+theorem lastMeetAt_n_one (k : ℕ) :
+    lastMeetAt (fun _ => Encodable.encode [false]) (fun _ => k)
+      (fun _ => polyBound (Encodable.encode [false]) k) :=
+  (lastMeetAt_iff _ _ _).2 ⟨not_secondCompressionTask_closed _ k, fun _ => le_rfl⟩
+
+/-- (a') satisfiable for some finite clock: any single closed instance whose handed t fits U finishes. -/
+theorem lastMeetAt_closed (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    lastMeetAt (fun _ => x) (fun _ => k) (fun _ => t) :=
+  (lastMeetAt_iff _ _ _).2 ⟨not_secondCompressionTask_closed x k, fun _ => ht⟩
+
+/-- C does not hold at n = 1 (stated separately for the audit). -/
+theorem not_secondCompressionTask_n_one (k : ℕ) :
+    ¬ SecondCompressionTask (fun _ => Encodable.encode [false]) (fun _ => k) :=
+  not_secondCompressionTask_closed _ k
+
+/-! ### The step's own data from its terms. -/
+
+def exsData (a b : SyntacticSemiterm ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ) :
+    ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) :=
+  (fun f => Semiterm.val (s := Arithmetic.standardModel ℕ) ![Semiterm.val (s := Arithmetic.standardModel ℕ) ![] f τ] f a,
+   fun f => Semiterm.val (s := Arithmetic.standardModel ℕ) ![Semiterm.val (s := Arithmetic.standardModel ℕ) ![] f τ] f b,
+   fun f => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] f τ)
+
+def allData (a b : SyntacticSemiterm ℒₒᵣ 1) :
+    ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) :=
+  let xa := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![f 0] (fun m => f (m + 1)) a
+  let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![f 0] (fun m => f (m + 1)) b
+  (xa, kb, fun f => polyBound (xa f) (kb f))
+
+/-- “t 那一格算完” for an exs step, at its own data (τ, x = a, k = b). -/
+def tCellDoneExs (a b : SyntacticSemiterm ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ) : Prop :=
+  lastMeetAt (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2
+
+/-- “t 那一格算完” for an all step, at its own data (x = a, k = b; handed t = U). -/
+def tCellDoneAll (a b : SyntacticSemiterm ℒₒᵣ 1) : Prop :=
+  lastMeetAt (allData a b).1 (allData a b).2.1 (allData a b).2.2
+
+/-- Clay-rule derivability (only the 算完 clause changed from the earlier version). -/
+def ClayDerives (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ,
+    LK.Derivation.IsCutFree p.derivation ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → tCellDoneExs a b τ) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation → tCellDoneAll a b)
+
+/-! ### Sanity checks -/
+
+/-- tag for the one-step ⊤ derivation -/
+def isVerumStep {Γ : LK.Sequent ℒₒᵣ} : ⊢ᴸᴷ¹ Γ → Bool
+  | .verum => true
+  | _ => false
+
+theorem isVerumStep_of_stepOf {Θ Γ : LK.Sequent ℒₒᵣ} {s : ⊢ᴸᴷ¹ Θ} {D : ⊢ᴸᴷ¹ Γ}
+    (h : StepOf s D) (hD : isVerumStep D = true) : isVerumStep s = true := by
+  induction h with
+  | refl => exact hD
+  | _ => simp [isVerumStep] at hD
+
+/-- the derivation of ⊤ from no axioms -/
+def verumProof : 𝗣𝗔.Proof ⊤ := ⟨0, by simp, (LK.Derivation.verum : ⊢ᴸᴷ¹ ⦃(⊤ : Proposition ℒₒᵣ)⦄)⟩
+
+/-- (a) not empty: ⊤ is Clay-derivable (no axioms, the one-step verum derivation, no t cell). -/
+theorem clayDerives_verum : ClayDerives ⊤ := by
+  refine ⟨verumProof, LK.Derivation.IsCutFree.verum, ?_, ?_⟩
+  · intro Γ a b ρ τ d h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+  · intro Γ a b ρ s h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+
+/-- t-cell exs step (body starts with the clock U, Clay 1.3), as in ClayDerives. -/
+def HasTCellExs {Θ : LK.Sequent ℒₒᵣ} (D : ⊢ᴸᴷ¹ Θ) : Prop :=
+  ∃ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ)
+    (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+          ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+    StepOf (LK.Derivation.exs d) D
+
+/-- t-cell all step (body ∼(U ⋏ ρ)), as in ClayDerives. -/
+def HasTCellAll {Θ : LK.Sequent ℒₒᵣ} (D : ⊢ᴸᴷ¹ Θ) : Prop :=
+  ∃ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+    (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+          Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+    StepOf (LK.Derivation.all s) D
+
+
+/-! ### Ancestral line of the end-formula ±σ_SAT (bookkeeping on LK occurrences, not a Clay notion).
+  Level i = the occurrence after i quantifier rules on the same formula, with the terms the rules put in
+  (`Rew.embSubsts w` fills the i outer bound variables). The family is generated from the end-formula by the
+  rule moves only (exs instance, all eigen-instance, side copy under shift); it is not a shape test on
+  arbitrary formulas. Level 3 is the t quantifier (∃t / ∀t), the stop. -/
+
+lemma app_embSubsts {n m k : ℕ} (ω : Rew ℒₒᵣ ℕ n ℕ m) (w : Fin k → SyntacticSemiterm ℒₒᵣ n)
+    (B : ArithmeticSemisentence k) :
+    (ω ▹ ((Rew.embSubsts w ▹ B : Semiproposition ℒₒᵣ n)) : Semiproposition ℒₒᵣ m) =
+      (Rew.embSubsts (ω ∘ w) ▹ B : Semiproposition ℒₒᵣ m) := by
+  rw [← TransitiveRewriting.comp_app]
+  have h : ω.comp (Rew.embSubsts w) = Rew.embSubsts (ω ∘ w) := by
+    ext x
+    · simp [Rew.comp_app]
+    · exact x.elim
+  rw [h]
+
+lemma embSubsts_exs {n k : ℕ} (w : Fin k → SyntacticSemiterm ℒₒᵣ n) (C : ArithmeticSemisentence (k + 1)) :
+    (Rew.embSubsts w ▹ (∃¹ C : ArithmeticSemisentence k) : Semiproposition ℒₒᵣ n) =
+      ∃¹ (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ C : Semiproposition ℒₒᵣ (n + 1)) := by
+  rw [Rewriting.app_exs, Rew.q_embSubsts]
+
+lemma embSubsts_all {n k : ℕ} (w : Fin k → SyntacticSemiterm ℒₒᵣ n) (C : ArithmeticSemisentence (k + 1)) :
+    (Rew.embSubsts w ▹ (∀¹ C : ArithmeticSemisentence k) : Semiproposition ℒₒᵣ n) =
+      ∀¹ (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ C : Semiproposition ℒₒᵣ (n + 1)) := by
+  rw [Rewriting.app_all, Rew.q_embSubsts]
+
+lemma embSubsts_neg_exs {n k : ℕ} (w : Fin k → SyntacticSemiterm ℒₒᵣ n) (C : ArithmeticSemisentence (k + 1)) :
+    (Rew.embSubsts w ▹ (∼(∃¹ C) : ArithmeticSemisentence k) : Semiproposition ℒₒᵣ n) =
+      ∀¹ (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ (∼C) : Semiproposition ℒₒᵣ (n + 1)) := by
+  rw [show (∼(∃¹ C) : ArithmeticSemisentence k) = ∀¹ (∼C) by simp, embSubsts_all]
+
+lemma embSubsts_neg_all {n k : ℕ} (w : Fin k → SyntacticSemiterm ℒₒᵣ n) (C : ArithmeticSemisentence (k + 1)) :
+    (Rew.embSubsts w ▹ (∼(∀¹ C) : ArithmeticSemisentence k) : Semiproposition ℒₒᵣ n) =
+      ∃¹ (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ (∼C) : Semiproposition ℒₒᵣ (n + 1)) := by
+  rw [show (∼(∀¹ C) : ArithmeticSemisentence k) = ∃¹ (∼C) by simp, embSubsts_exs]
+
+/-- the t-quantifier body on the ancestral line starts with the clock U (Clay 1.3). -/
+lemma matrix_on_line (w : Fin 3 → SyntacticTerm ℒₒᵣ) :
+    ∃ (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1),
+      (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ σ_SAT_matrix : Semiproposition ℒₒᵣ 1) =
+        ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ := by
+  refine ⟨Rew.bShift (w 0), Rew.bShift (w 1),
+    (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹
+      (((acceptsWithinFormula /[#3, #1, #0]) 🡘 (satFormula /[#1]) : ArithmeticSemisentence 4)) :
+        Semiproposition ℒₒᵣ 1), ?_⟩
+  unfold σ_SAT_matrix
+  rw [LogicalConnective.HomClass.map_and]
+  congr 1
+  rw [← TransitiveRewriting.comp_app]
+  change _ = Rewriting.app (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)])
+    (Rewriting.app (Rew.emb (ξ := ℕ)) polyBoundGraph)
+  rw [← TransitiveRewriting.comp_app]
+  have hω : (Rew.embSubsts (#0 :> Rew.bShift ∘ w)).comp (Rew.subst ![#0, #1, #2]) =
+      (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)]).comp (Rew.emb (ξ := ℕ)) := by
+    ext x
+    · cases x using Fin.cases with
+      | zero => simp [Rew.comp_app]
+      | succ x => cases x using Fin.cases with
+        | zero => simp [Rew.comp_app]
+        | succ x => cases x using Fin.cases with
+          | zero => simp [Rew.comp_app]
+          | succ x => exact x.elim0
+    · exact x.elim
+  rw [hω]
+
+def AncEq (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∃¹ σ_SAT_matrix : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+def AncNe (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (∼σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∃¹ σ_SAT_matrix) : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+def StopEq (ψ : Semiproposition ℒₒᵣ 1) : Prop :=
+  ∃ (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1),
+    ψ = ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ
+
+def StopNe (ψ : Semiproposition ℒₒᵣ 1) : Prop :=
+  ∃ (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1),
+    ψ = ∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ)
+
+lemma σ_SAT_unfold : (σ_SAT : ArithmeticSemisentence 0) = ∃¹ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) := rfl
+
+/-- Ancestry, = end: along the line of σ_SAT every rule move stays on the line until the ∃t stop. -/
+theorem ancEq_moves :
+    (∀ θ, AncEq θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncEq θ → AncEq (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEq (∃¹ ψ) → StopEq ψ ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncEq (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEq (∀¹ ψ) → False ∨ AncEq (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · left; rw [σ_SAT_unfold, embSubsts_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_all]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩)
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_all] at h; simp at h
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      exact matrix_on_line w
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h; simp at h
+    · rw [embSubsts_exs] at h; simp at h
+    · rw [embSubsts_all] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inr (Or.inr ⟨_, app_embSubsts Rew.free _ _⟩))
+    · rw [embSubsts_exs] at h; simp at h
+
+/-- Ancestry, ≠ end: along the line of ∼σ_SAT every rule move stays on the line until the ∀t stop. -/
+theorem ancNe_moves :
+    (∀ θ, AncNe θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncNe θ → AncNe (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNe (∃¹ ψ) → False ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncNe (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNe (∀¹ ψ) → StopNe ψ ∨ AncNe (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · right; rw [σ_SAT_unfold, embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_neg_all]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_neg_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_all] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inr ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_neg_exs] at h; simp at h
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.free _ _⟩)
+    · rw [embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.free _ _⟩))
+    · rw [embSubsts_neg_all] at h; simp at h
+    · rw [embSubsts_neg_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      obtain ⟨a, b, ρ, hm⟩ := matrix_on_line w
+      refine ⟨a, b, ρ, ?_⟩
+      rw [← hm]; simp
+
+/-- the old "not dropped" fact, now for the whole ancestral family of the end-formula. -/
+lemma not_drop_family (hCon : Entailment.Consistent 𝗣𝗔) {σ : ArithmeticSentence} (p : 𝗣𝗔.Proof σ)
+    (M : Proposition ℒₒᵣ → Prop) [DecidablePred M] (hσ : M (Rewriting.emb σ))
+    (e : ⊢ᴸᴷ¹ ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (fun φ => ¬ M φ)) : False := by
+  have hle : ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (fun φ => ¬ M φ) ≤
+      ∼LK.Sequent.embed p.axioms := by
+    rw [Multiset.map_add, Multiset.filter_add]
+    have h0 : (((⦃σ⦄ : Multiset ArithmeticSentence).map Rewriting.emb : LK.Sequent ℒₒᵣ)).filter
+        (fun φ => ¬ M φ) = 0 := by
+      rw [Multiset.filter_eq_nil]; intro x hx; simp [seq_one] at hx; subst hx; simpa using hσ
+    rw [h0, zero_add, LK.Sequent.embed, Multiset.map_tilde_comm]
+    exact Multiset.filter_le _ _
+  obtain ⟨e'⟩ := nonempty_derivation_of_le hle ⟨e⟩
+  have hinc : Entailment.Inconsistent 𝗣𝗔 :=
+    Theory.Proof.inconsistent_iff.mpr ⟨p.axioms, p.axioms_mem, ⟨e'⟩⟩
+  exact hCon.not_inc hinc
+
+open Classical in
+theorem descent_eq (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof σ_SAT)
+    (hp : LK.Derivation.IsCutFree p.derivation) : HasTCellExs p.derivation := by
+  obtain ⟨hq, hsh, hex, hal⟩ := ancEq_moves
+  rcases family_or_drop AncEq StopEq (fun _ => False) hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, ⟨a, b, ρ, rfl⟩, hs⟩ | ⟨Δ, ψ, s, hF, hs⟩ | ⟨e⟩
+  · exact ⟨Δ, a, b, ρ, t, s, hs⟩
+  · exact hF.elim
+  · exact (not_drop_family hCon p AncEq (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+open Classical in
+theorem descent_ne (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof (∼σ_SAT))
+    (hp : LK.Derivation.IsCutFree p.derivation) : HasTCellAll p.derivation := by
+  obtain ⟨hq, hsh, hex, hal⟩ := ancNe_moves
+  rcases family_or_drop AncNe (fun _ => False) StopNe hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃∼σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, hF, hs⟩ | ⟨Δ, ψ, s, ⟨a, b, ρ, rfl⟩, hs⟩ | ⟨e⟩
+  · exact hF.elim
+  · exact ⟨Δ, a, b, ρ, s, hs⟩
+  · exact (not_drop_family hCon p AncNe (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+/-! ### Data-carrying ancestry (bookkeeping on LK occurrences; the descent above is unchanged).
+  Same family as AncEq / AncNe, plus the record of where the ∀ eigenvariable sits: = end, the x slot of the t level
+  is a free variable; ≠ end, the k slot (from level 2 on) is a free variable. -/
+
+lemma matrix_on_lineD (w : Fin 3 → SyntacticTerm ℒₒᵣ) :
+    ∃ (ρ : Semiproposition ℒₒᵣ 1),
+      (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ σ_SAT_matrix : Semiproposition ℒₒᵣ 1) =
+        ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+          ⇜ ![#0, Rew.bShift (w 0), Rew.bShift (w 1)]) ⋏ ρ := by
+  refine ⟨(Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹
+      (((acceptsWithinFormula /[#3, #1, #0]) 🡘 (satFormula /[#1]) : ArithmeticSemisentence 4)) :
+        Semiproposition ℒₒᵣ 1), ?_⟩
+  unfold σ_SAT_matrix
+  rw [LogicalConnective.HomClass.map_and]
+  congr 1
+  rw [← TransitiveRewriting.comp_app]
+  change _ = Rewriting.app (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)])
+    (Rewriting.app (Rew.emb (ξ := ℕ)) polyBoundGraph)
+  rw [← TransitiveRewriting.comp_app]
+  have hω : (Rew.embSubsts (#0 :> Rew.bShift ∘ w)).comp (Rew.subst ![#0, #1, #2]) =
+      (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)]).comp (Rew.emb (ξ := ℕ)) := by
+    ext x
+    · cases x using Fin.cases with
+      | zero => simp [Rew.comp_app]
+      | succ x => cases x using Fin.cases with
+        | zero => simp [Rew.comp_app]
+        | succ x => cases x using Fin.cases with
+          | zero => simp [Rew.comp_app]
+          | succ x => exact x.elim0
+    · exact x.elim
+  rw [hω]
+
+def AncEqD (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ, (∃ m, w 0 = &m) ∧
+    φ = (Rew.embSubsts w ▹ (∃¹ σ_SAT_matrix : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+def AncNeD (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (∼σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ, (∃ m, w 0 = &m) ∧
+    φ = (Rew.embSubsts w ▹ (∼(∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ, (∃ m, w 1 = &m) ∧
+    φ = (Rew.embSubsts w ▹ (∼(∃¹ σ_SAT_matrix) : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+def StopEqD (ψ : Semiproposition ℒₒᵣ 1) : Prop :=
+  ∃ (m : ℕ) (b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1),
+    ψ = ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3) ⇜ ![#0, &m, b]) ⋏ ρ
+
+def StopNeD (ψ : Semiproposition ℒₒᵣ 1) : Prop :=
+  ∃ (a : SyntacticSemiterm ℒₒᵣ 1) (m : ℕ) (ρ : Semiproposition ℒₒᵣ 1),
+    ψ = ∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, &m]) ⋏ ρ)
+
+theorem ancEqD_moves :
+    (∀ θ, AncEqD θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncEqD θ → AncEqD (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqD (∃¹ ψ) → StopEqD ψ ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncEqD (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqD (∀¹ ψ) → False ∨ AncEqD (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, -, rfl⟩)
+    · left; rw [σ_SAT_unfold, embSubsts_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_all]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, ⟨m, hm⟩, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, ⟨m + 1, by simp [hm]⟩, app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, ⟨m, hm⟩, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩)
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_all] at h; simp at h
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      obtain ⟨ρ, hρ⟩ := matrix_on_lineD w
+      refine ⟨m, Rew.bShift (w 1), ρ, ?_⟩
+      rw [hρ, hm]; simp
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, -, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h; simp at h
+    · rw [embSubsts_exs] at h; simp at h
+    · rw [embSubsts_all] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inr (Or.inr ⟨_, ⟨0, by simp⟩, app_embSubsts Rew.free _ _⟩))
+    · rw [embSubsts_exs] at h; simp at h
+
+theorem ancNeD_moves :
+    (∀ θ, AncNeD θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncNeD θ → AncNeD (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNeD (∃¹ ψ) → False ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncNeD (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNeD (∀¹ ψ) → StopNeD ψ ∨ AncNeD (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, -, rfl⟩ | ⟨w, -, rfl⟩)
+    · right; rw [σ_SAT_unfold, embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_neg_all]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_neg_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, ⟨m, hm⟩, rfl⟩ | ⟨w, ⟨m, hm⟩, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, ⟨m + 1, by simp [hm]⟩, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, ⟨m + 1, by simp [hm]⟩, app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, ⟨m, hm⟩, h⟩ | ⟨w, -, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_all] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inr ⟨_, ⟨m, by simp [hm]⟩, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_neg_exs] at h; simp at h
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, -, h⟩ | ⟨w, ⟨m, hm⟩, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.free _ _⟩)
+    · rw [embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, ⟨0, by simp⟩, app_embSubsts Rew.free _ _⟩))
+    · rw [embSubsts_neg_all] at h; simp at h
+    · rw [embSubsts_neg_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      obtain ⟨ρ, hρ⟩ := matrix_on_lineD w
+      refine ⟨Rew.bShift (w 0), m, ρ, ?_⟩
+      rw [hm] at hρ
+      simp only [Rew.bShift_fvar] at hρ
+      rw [← hρ]; simp
+
+open Classical in
+theorem descent_eq_data (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof σ_SAT)
+    (hp : LK.Derivation.IsCutFree p.derivation) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (m : ℕ) (b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+      (τ : SyntacticTerm ℒₒᵣ)
+      (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+            ⇜ ![#0, &m, b]) ⋏ ρ)/[τ]⦄),
+      StepOf (LK.Derivation.exs d) p.derivation := by
+  obtain ⟨hq, hsh, hex, hal⟩ := ancEqD_moves
+  rcases family_or_drop AncEqD StopEqD (fun _ => False) hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, ⟨m, b, ρ, rfl⟩, hs⟩ | ⟨Δ, ψ, s, hF, hs⟩ | ⟨e⟩
+  · exact ⟨Δ, m, b, ρ, t, s, hs⟩
+  · exact hF.elim
+  · exact (not_drop_family hCon p AncEqD (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+open Classical in
+theorem descent_ne_data (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof (∼σ_SAT))
+    (hp : LK.Derivation.IsCutFree p.derivation) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (a : SyntacticSemiterm ℒₒᵣ 1) (m : ℕ) (ρ : Semiproposition ℒₒᵣ 1)
+      (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+            Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, &m]) ⋏ ρ))⦄),
+      StepOf (LK.Derivation.all s) p.derivation := by
+  obtain ⟨hq, hsh, hex, hal⟩ := ancNeD_moves
+  rcases family_or_drop AncNeD (fun _ => False) StopNeD hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃∼σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, hF, hs⟩ | ⟨Δ, ψ, s, ⟨a, m, ρ, rfl⟩, hs⟩ | ⟨e⟩
+  · exact hF.elim
+  · exact ⟨Δ, a, m, ρ, s, hs⟩
+  · exact (not_drop_family hCon p AncNeD (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+
+/-! ### bookkeeping: the = end line also records that the k term has no x eigenvariable (∃k before ∀x). -/
+lemma mem_fv_shift (t : SyntacticTerm ℒₒᵣ) (x : ℕ) :
+    x ∈ (Rew.shift t).freeVariables ↔ ∃ y ∈ t.freeVariables, x = y + 1 := by
+  induction t with
+  | bvar i => exact i.elim0
+  | fvar y => simp [eq_comm]
+  | func f v ih =>
+    rw [Rew.func, Semiterm.freeVariables_func, Semiterm.freeVariables_func]
+    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Function.comp_apply]
+    constructor
+    · rintro ⟨i, hi⟩; obtain ⟨y, hy, rfl⟩ := (ih i).1 hi; exact ⟨y, ⟨i, hy⟩, rfl⟩
+    · rintro ⟨y, ⟨i, hy⟩, rfl⟩; exact ⟨i, (ih i).2 ⟨y, hy, rfl⟩⟩
+lemma succ_nmem_fv_shift {t : SyntacticTerm ℒₒᵣ} {m : ℕ} (h : m ∉ t.freeVariables) :
+    m + 1 ∉ (Rew.shift t).freeVariables := by
+  rw [mem_fv_shift]; rintro ⟨y, hy, hm⟩; cases hm; exact h hy
+lemma zero_nmem_fv_shift (t : SyntacticTerm ℒₒᵣ) : 0 ∉ (Rew.shift t).freeVariables := by
+  rw [mem_fv_shift]; rintro ⟨y, -, h⟩; omega
+
+def AncEqK (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ, (∃ m, w 0 = &m ∧ m ∉ (w 1).freeVariables) ∧
+    φ = (Rew.embSubsts w ▹ (∃¹ σ_SAT_matrix : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+def StopEqK (ψ : Semiproposition ℒₒᵣ 1) : Prop :=
+  ∃ (m : ℕ) (k0 : SyntacticTerm ℒₒᵣ) (ρ : Semiproposition ℒₒᵣ 1), m ∉ k0.freeVariables ∧
+    ψ = ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+      ⇜ ![#0, &m, Rew.bShift k0]) ⋏ ρ
+
+theorem ancEqK_moves :
+    (∀ θ, AncEqK θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncEqK θ → AncEqK (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqK (∃¹ ψ) → StopEqK ψ ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncEqK (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqK (∀¹ ψ) → False ∨ AncEqK (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, -, rfl⟩)
+    · left; rw [σ_SAT_unfold, embSubsts_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_all]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, ⟨m, hm, hk⟩, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, ⟨m + 1, by simp [hm], succ_nmem_fv_shift hk⟩,
+        app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, ⟨m, hm, hk⟩, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩)
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_all] at h; simp at h
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      obtain ⟨ρ, hρ⟩ := matrix_on_lineD w
+      refine ⟨m, w 1, ρ, hk, ?_⟩
+      rw [hρ, hm]; simp
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, -, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_exs] at h; simp at h
+    · rw [embSubsts_exs] at h; simp at h
+    · rw [embSubsts_all] at h
+      injection h with h0 h'
+      right; subst h'
+      refine Or.inr (Or.inr (Or.inr ⟨_, ⟨0, by simp, ?_⟩, app_embSubsts Rew.free _ _⟩))
+      simpa using zero_nmem_fv_shift (w 0)
+    · rw [embSubsts_exs] at h; simp at h
+
+/-! ### data at the endpoints: the k slot is fixed once, before the n-range. -/
+
+/-- = end: the k term the proof hands (∃k sits outside ∀x) contains no x eigenvariable &m (Foundation's all rule
+  makes the eigenvariable the new &0 and shifts every older free variable), so k is chosen before n ranges. -/
+theorem descent_eq_dataK (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof σ_SAT)
+    (hp : LK.Derivation.IsCutFree p.derivation) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (m : ℕ) (k0 : SyntacticTerm ℒₒᵣ) (ρ : Semiproposition ℒₒᵣ 1)
+      (τ : SyntacticTerm ℒₒᵣ), m ∉ k0.freeVariables ∧
+      ∃ d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+            ⇜ ![#0, &m, Rew.bShift k0]) ⋏ ρ)/[τ]⦄,
+        StepOf (LK.Derivation.exs d) p.derivation := by
+  classical
+  obtain ⟨hq, hsh, hex, hal⟩ := ancEqK_moves
+  rcases family_or_drop AncEqK StopEqK (fun _ => False) hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, ⟨m, k0, ρ, hk, rfl⟩, hs⟩ | ⟨Δ, ψ, s, hF, hs⟩ | ⟨e⟩
+  · exact ⟨Δ, m, k0, ρ, t, hk, s, hs⟩
+  · exact hF.elim
+  · exact (not_drop_family hCon p AncEqK (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+/-- = end C: k = value of k0 fixed by g first; n = the x eigenvariable ranges; 命题 A (iii)
+  (`propA_compression` (iii), cited directly) at that fixed k supplies the n and W. -/
+theorem secondCompressionTask_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ)
+    (hk : m ∉ k0.freeVariables) :
+    SecondCompressionTask (exsData &m (Rew.bShift k0) τ).1 (exsData &m (Rew.bShift k0) τ).2.1 := by
+  have hkb : ∀ (g : ℕ → ℕ) (x : ℕ) (e e' : Fin 1 → ℕ),
+      Semiterm.val (s := Arithmetic.standardModel ℕ) e (Function.update g m x) (Rew.bShift k0) =
+        Semiterm.val (s := Arithmetic.standardModel ℕ) e' g (Rew.bShift k0) := by
+    intro g x e e'
+    rw [Semiterm.val_bShift', Semiterm.val_bShift']
+    rw [show (fun i : Fin 0 => e i.succ) = (fun i => e' i.succ) from funext (fun i => i.elim0)]
+    apply Semiterm.val_eq_of_funEqOn
+    intro i hi
+    have : i ≠ m := fun h => hk (h ▸ hi)
+    simp [Function.update, this]
+  intro g r hr N
+  -- k fixed first (its value under g); then n ranges: 命题 A (iii) at that fixed k
+  obtain ⟨x, W, hx, hb⟩ := (propA_compression ((exsData &m (Rew.bShift k0) τ).2.1 g)).2.2 r hr N
+  have hk' : (exsData &m (Rew.bShift k0) τ).2.1 (Function.update g m x) =
+      (exsData &m (Rew.bShift k0) τ).2.1 g := by
+    simp only [exsData]; exact hkb g x _ _
+  have hx' : (exsData &m (Rew.bShift k0) τ).1 (Function.update g m x) = x := by
+    simp [exsData]
+  refine ⟨Function.update g m x, W, hk', ?_, ?_⟩ <;> rw [hx'] <;> assumption
+
+/-- ≠ end, what the clause already gives (no sorry): any Clay-derivation of ∼σ_SAT must have a t-cell all step,
+  k = the ∀k eigenvariable &m (a fixed arbitrary k), where C DOES NOT HOLD, i.e. at that fixed k the ∃x witness a does not
+  range over unboundedly many n. -/
+theorem ne_end_reduces (hCon : Entailment.Consistent 𝗣𝗔) (h : ClayDerives (∼σ_SAT)) :
+    ∃ (p : 𝗣𝗔.Proof (∼σ_SAT)) (Γ : LK.Sequent ℒₒᵣ) (a : SyntacticSemiterm ℒₒᵣ 1) (m : ℕ)
+      (ρ : Semiproposition ℒₒᵣ 1)
+      (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+            Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, &m]) ⋏ ρ))⦄),
+      StepOf (LK.Derivation.all s) p.derivation ∧ ¬ SecondCompressionTask (allData a &m).1 (allData a &m).2.1 := by
+  obtain ⟨p, hp, _, hAll⟩ := h
+  obtain ⟨Γ, a, m, ρ, s, hs⟩ := descent_ne_data hCon p hp
+  exact ⟨p, Γ, a, m, ρ, s, hs, fun hC => no_lastMeetAt_of_range hC (hAll Γ a &m ρ s hs)⟩
+
+theorem clay_eq_end (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerives σ_SAT := by
+  rintro ⟨p, hp, hExs, _⟩
+  obtain ⟨Γ, m, k0, ρ, τ, hk, d, hd⟩ := descent_eq_dataK hCon p hp
+  exact no_lastMeetAt_of_range (secondCompressionTask_exs m k0 τ hk) (hExs Γ &m (Rew.bShift k0) ρ τ d hd)
+
+/-! ## the ∼ end judged against the TARGET the step negates.
+   : to reach ≠ the cell must stop at “目标没有达成”. The target is “k fixed (∃k before ∀n), every n
+  within n^k + k” (σ_SAT's ∀x at that k). The step that negates it is the ∃x step of ∼(∀x ∃t matrix): its body is
+  ∀t ∼(matrix) at x = #0, k = w 0, e = w 1. Its completion is judged on the target's own n-range at that fixed k,
+  not on the single witness the proof writes in. By 命题 A (iii) at that fixed k, the target hands the shortcut
+  the second compression, which is again 1-bit work under the same fixed limit (命题 F): no last round, so the
+  step cannot stop. n^k + k compresses nothing. A t cell about a single white-box n keeps the clause on
+  its own data and is satisfiable (reading fits directly). -/
+
+/-- body of a step that negates the target (at fixed k = w 0, machine e = w 1): ∀t ∼(U(t, #0, k) ⋏ …), x = #0. -/
+noncomputable def negTargetBody (w : Fin 2 → SyntacticTerm ℒₒᵣ) : Semiproposition ℒₒᵣ 1 :=
+  (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ (∼(∃¹ σ_SAT_matrix) : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 1)
+
+/-- the target's data at fixed k (∃k before ∀n): k is read from the tail of the assignment only (fixed first);
+  n is coordinate 0, the target's own ∀x range, untouched by k. The handed t is n^k + k itself. -/
+def targetData (k0 : SyntacticTerm ℒₒᵣ) :
+    ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) :=
+  let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] (fun i => f (i + 1)) k0
+  (fun f => f 0, kb, fun f => polyBound (f 0) (kb f))
+
+/-- “目标没有达成” completed: the cell computed to completion over the target it negates. -/
+def targetNegDone (k0 : SyntacticTerm ℒₒᵣ) : Prop :=
+  lastMeetAt (targetData k0).1 (targetData k0).2.1 (targetData k0).2.2
+
+/-- Clay-rule derivability with the ∼ judgment: as `ClayDerives`, plus: a step negating the target is completed only
+  when “目标没有达成” is computed to completion over that target (k fixed). -/
+def ClayDerivesT (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ,
+    LK.Derivation.IsCutFree p.derivation ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → tCellDoneExs a b τ) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation → tCellDoneAll a b) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → targetNegDone (w 0))
+
+theorem clayDerivesT_verum : ClayDerivesT ⊤ := by
+  refine ⟨verumProof, LK.Derivation.IsCutFree.verum, ?_, ?_, ?_⟩
+  · intro Γ a b ρ τ d h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+  · intro Γ a b ρ s h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+  · intro Γ w x d h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+
+/-- (char. 1) the target-negation clause is not met exactly via the second-compression task on the target range. -/
+theorem targetNegDone_iff (k0 : SyntacticTerm ℒₒᵣ) :
+    targetNegDone k0 ↔ ¬ SecondCompressionTask (targetData k0).1 (targetData k0).2.1 :=
+  (lastMeetAt_iff _ _ _).trans ⟨fun h => h.1, fun h => ⟨h, fun _ => le_rfl⟩⟩
+
+/-- on the target range with k fixed first, 命题 A (iii) at that k (cited directly) gives the task. -/
+theorem secondCompressionTask_target (k0 : SyntacticTerm ℒₒᵣ) :
+    SecondCompressionTask (targetData k0).1 (targetData k0).2.1 := by
+  intro g r hr N
+  obtain ⟨x, W, hx, hW⟩ := (propA_compression ((targetData k0).2.1 g)).2.2 r hr N
+  refine ⟨Function.update g 0 x, W, ?_, ?_, ?_⟩
+  · simp only [targetData]
+    congr 1
+  · simpa [targetData] using hx
+  · simpa [targetData] using hW
+
+/-- the step negating the target cannot stop (from char. 1 and 命题 A (iii) at the fixed k). -/
+theorem not_targetNegDone (k0 : SyntacticTerm ℒₒᵣ) : ¬ targetNegDone k0 :=
+  fun h => (targetNegDone_iff k0).1 h (secondCompressionTask_target k0)
+
+/-- contrast (not meeting it comes from the unbounded n-range, not from the inductive): on any data whose n-range is
+  bounded, the same clause HOLDS once the handed t meets the limit. -/
+theorem lastMeetAt_of_bounded (xa kb t0 : (ℕ → ℕ) → ℕ) (hB : ∃ B, ∀ f, inputLen (xa f) ≤ B)
+    (hm : meets xa kb t0) : lastMeetAt xa kb t0 := by
+  refine (lastMeetAt_iff _ _ _).2 ⟨fun h => ?_, hm⟩
+  obtain ⟨B, hB⟩ := hB
+  obtain ⟨f, W, -, hN, -⟩ := h (fun _ => 0) 1 one_pos (B + 1)
+  have := hB f
+  omega
+
+/-- the same target at the same fixed k, but cut to a bounded n-range |n| ≤ B (other n sent to 0). -/
+def targetDataUpTo (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) :
+    ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) × ((ℕ → ℕ) → ℕ) :=
+  let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] (fun i => f (i + 1)) k0
+  let xa := fun f : ℕ → ℕ => if inputLen (f 0) ≤ B then f 0 else 0
+  (xa, kb, fun f => polyBound (xa f) (kb f))
+
+def targetNegDoneUpTo (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : Prop :=
+  lastMeetAt (targetDataUpTo k0 B).1 (targetDataUpTo k0 B).2.1 (targetDataUpTo k0 B).2.2
+
+/-- bounded-range satisfiability: “目标没有达成” over a bounded n-range at fixed k CAN be completed. So the ∼ clause
+  is not met on the real target only because its n-range is unbounded (命题 A (iii) at fixed k), not by shape. -/
+theorem targetNegDoneUpTo_holds (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : targetNegDoneUpTo k0 B := by
+  refine lastMeetAt_of_bounded _ _ _ ⟨B + inputLen 0, fun f => ?_⟩ (fun _ => le_rfl)
+  simp only [targetDataUpTo]
+  split_ifs with h <;> omega
+
+/-- (char. 2) a t cell about a single white-box n (its x term closed; k any term, held fixed) is satisfiable: the clause HOLDS. -/
+theorem tCellDoneAll_closed (a0 b0 : SyntacticTerm ℒₒᵣ) (ha : a0.freeVariables = ∅) :
+    tCellDoneAll (Rew.bShift a0) (Rew.bShift b0) := by
+  have hconst : ∀ (t : SyntacticTerm ℒₒᵣ), t.freeVariables = ∅ → ∀ (e e' : Fin 1 → ℕ) (f f' : ℕ → ℕ),
+      Semiterm.val (s := Arithmetic.standardModel ℕ) e f (Rew.bShift t) =
+        Semiterm.val (s := Arithmetic.standardModel ℕ) e' f' (Rew.bShift t) := by
+    intro t ht e e' f f'
+    rw [Semiterm.val_bShift', Semiterm.val_bShift']
+    rw [show (fun i : Fin 0 => e i.succ) = (fun i => e' i.succ) from funext (fun i => i.elim0)]
+    apply Semiterm.val_eq_of_funEqOn
+    intro i hi
+    simp [Semiterm.FVar?, ht] at hi
+  refine (lastMeetAt_iff _ _ _).2 ⟨fun h => ?_, fun _ => le_rfl⟩
+  obtain ⟨f, W, -, hN, -⟩ := h (fun _ => 0) 1 one_pos
+    (inputLen ((allData (Rew.bShift a0) (Rew.bShift b0)).1 (fun _ => 0)) + 1)
+  have : (allData (Rew.bShift a0) (Rew.bShift b0)).1 f = (allData (Rew.bShift a0) (Rew.bShift b0)).1 (fun _ => 0) := by
+    simp only [allData]; exact hconst a0 ha _ _ _ _
+  rw [this] at hN; omega
+
+/-- (char. 2') the n = 1 cell (x = the numeral of `encode [false]`, |x| = 1; any k): satisfiable. -/
+theorem tCellDoneAll_n_one (b0 : SyntacticTerm ℒₒᵣ) :
+    tCellDoneAll (Rew.bShift (Rew.emb (Semiterm.Operator.numeral ℒₒᵣ (Encodable.encode [false]) :
+      Semiterm ℒₒᵣ Empty 0) : SyntacticTerm ℒₒᵣ)) (Rew.bShift b0) :=
+  tCellDoneAll_closed _ b0 Semiterm.freeVariables_emb
+
+/-- bookkeeping: the line of ∼σ_SAT down to the ∃x level (the step negating the target is the stop). -/
+def AncNeX (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (∼σ_SAT : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∼(∀¹ ∃¹ σ_SAT_matrix) : ArithmeticSemisentence 2) : Proposition ℒₒᵣ))
+
+def StopNeX (ψ : Semiproposition ℒₒᵣ 1) : Prop := ∃ w : Fin 2 → SyntacticTerm ℒₒᵣ, ψ = negTargetBody w
+
+theorem ancNeX_moves :
+    (∀ θ, AncNeX θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncNeX θ → AncNeX (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNeX (∃¹ ψ) → StopNeX ψ ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncNeX (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncNeX (∀¹ ψ) → False ∨ AncNeX (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · right; rw [σ_SAT_unfold, embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_neg_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_neg_all]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr ⟨_, app_embSubsts Rew.shift w _⟩)
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_exs] at h; simp at h
+    · rw [embSubsts_neg_all] at h
+      injection h with h0 h'
+      left; subst h'
+      exact ⟨w, rfl⟩
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩)
+    · rw [σ_SAT_unfold, embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.free _ _⟩)
+    · rw [embSubsts_neg_exs] at h
+      injection h with h0 h'
+      right; subst h'
+      exact Or.inr (Or.inr ⟨_, app_embSubsts Rew.free _ _⟩)
+    · rw [embSubsts_neg_all] at h; simp at h
+
+/-- bookkeeping descent: every cut-free proof of ∼σ_SAT has the ∃x step that negates the target (the line of
+  ∼σ_SAT is not dropped, by hCon). -/
+theorem descent_ne_target (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof (∼σ_SAT))
+    (hp : LK.Derivation.IsCutFree p.derivation) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+      (d : ⊢ᴸᴷ¹ Γ + ⦃(negTargetBody w)/[x]⦄), StepOf (LK.Derivation.exs d) p.derivation := by
+  classical
+  obtain ⟨hq, hsh, hex, hal⟩ := ancNeX_moves
+  rcases family_or_drop AncNeX StopNeX (fun _ => False) hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃∼σ_SAT⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, ⟨w, rfl⟩, hs⟩ | ⟨Δ, ψ, s, hF, hs⟩ | ⟨e⟩
+  · exact ⟨Δ, w, t, s, hs⟩
+  · exact hF.elim
+  · exact (not_drop_family hCon p AncNeX (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+/-- ≠ end. Intended proof: `descent_ne_target` gives the ∃x step negating the target at k = w 0; the third clause
+  demands `targetNegDone (w 0)`; `not_targetNegDone` (命题 A (iii) at that fixed k + loop) refutes it. -/
+theorem clay_ne_endT (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesT (∼σ_SAT) := by
+  rintro ⟨p, hp, -, -, hT⟩
+  obtain ⟨Γ, w, x, d, hd⟩ := descent_ne_target hCon p hp
+  exact not_targetNegDone (w 0) (hT Γ w x d hd)
+
+/-- = end unchanged: ClayDerivesT only adds a conjunct. hCon only. -/
+theorem clay_eq_endT (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesT σ_SAT := by
+  rintro ⟨p, hp, hE, hA, -⟩
+  exact clay_eq_end hCon ⟨p, hp, hE, hA⟩
+
+theorem clay_coreT (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesT σ_SAT ∧ ¬ ClayDerivesT (∼σ_SAT) :=
+  ⟨clay_eq_endT hCon, clay_ne_endT hCon⟩
+
+/-! ## Step 1 (diagnostic): the = end for an arbitrary decision predicate L.
+  σ_L := ∃e ∃k ∀x ∃t (PolyBound(t,x,k) ⋏ ρ0) for ANY 4-ary arithmetic formula ρ0; σ_SAT is ρ0 =
+  (AcceptsWithin(e,x,t) ↔ Sat(x)); σ_L for a predicate L is ρ0 = (AcceptsWithin(e,x,t) ↔ L(x)), e.g. L = 2-SAT,
+  L x := False, L x := True. The clauses never read ρ0. -/
+
+noncomputable def matL (ρ0 : ArithmeticSemisentence 4) : ArithmeticSemisentence 4 := polyBoundGraph /[#0, #1, #2] ⋏ ρ0
+noncomputable def σL (ρ0 : ArithmeticSemisentence 4) : ArithmeticSentence := ∃¹ ∃¹ ∀¹ ∃¹ matL ρ0
+lemma σL_unfold (ρ0 : ArithmeticSemisentence 4) :
+    (σL ρ0 : ArithmeticSemisentence 0) = ∃¹ (∃¹ ∀¹ ∃¹ matL ρ0 : ArithmeticSemisentence 1) := rfl
+/-- σ_SAT is the instance ρ0 = (AcceptsWithin ↔ Sat). -/
+theorem σ_SAT_eq_σL : σ_SAT = σL ((acceptsWithinFormula /[#3, #1, #0]) 🡘 (satFormula /[#1])) := rfl
+
+lemma matrix_on_lineL (ρ0 : ArithmeticSemisentence 4) (w : Fin 3 → SyntacticTerm ℒₒᵣ) :
+    ∃ (ρ : Semiproposition ℒₒᵣ 1),
+      (Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ matL ρ0 : Semiproposition ℒₒᵣ 1) =
+        ((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+          ⇜ ![#0, Rew.bShift (w 0), Rew.bShift (w 1)]) ⋏ ρ := by
+  refine ⟨(Rew.embSubsts (#0 :> Rew.bShift ∘ w) ▹ ρ0 : Semiproposition ℒₒᵣ 1), ?_⟩
+  unfold matL
+  rw [LogicalConnective.HomClass.map_and]
+  congr 1
+  rw [← TransitiveRewriting.comp_app]
+  change _ = Rewriting.app (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)])
+    (Rewriting.app (Rew.emb (ξ := ℕ)) polyBoundGraph)
+  rw [← TransitiveRewriting.comp_app]
+  have hω : (Rew.embSubsts (#0 :> Rew.bShift ∘ w)).comp (Rew.subst ![#0, #1, #2]) =
+      (Rew.subst ![#0, Rew.bShift (w 0), Rew.bShift (w 1)]).comp (Rew.emb (ξ := ℕ)) := by
+    ext x
+    · cases x using Fin.cases with
+      | zero => simp [Rew.comp_app]
+      | succ x => cases x using Fin.cases with
+        | zero => simp [Rew.comp_app]
+        | succ x => cases x using Fin.cases with
+          | zero => simp [Rew.comp_app]
+          | succ x => exact x.elim0
+    · exact x.elim
+  rw [hω]
+
+
+def AncEqL (ρ0 : ArithmeticSemisentence 4) (φ : Proposition ℒₒᵣ) : Prop :=
+  (∃ w : Fin 0 → SyntacticTerm ℒₒᵣ, φ = (Rew.embSubsts w ▹ (σL ρ0 : ArithmeticSemisentence 0) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 1 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∃¹ ∀¹ ∃¹ matL ρ0 : ArithmeticSemisentence 1) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 2 → SyntacticTerm ℒₒᵣ,
+    φ = (Rew.embSubsts w ▹ (∀¹ ∃¹ matL ρ0 : ArithmeticSemisentence 2) : Proposition ℒₒᵣ)) ∨
+  (∃ w : Fin 3 → SyntacticTerm ℒₒᵣ, (∃ m, w 0 = &m ∧ m ∉ (w 1).freeVariables) ∧
+    φ = (Rew.embSubsts w ▹ (∃¹ matL ρ0 : ArithmeticSemisentence 3) : Proposition ℒₒᵣ))
+
+theorem ancEqL_moves (ρ0 : ArithmeticSemisentence 4) :
+    (∀ θ, AncEqL ρ0 θ → (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition ℒₒᵣ 1, θ = ∀¹ ψ)) ∧
+    (∀ θ, AncEqL ρ0 θ → AncEqL ρ0 (Rewriting.shift θ)) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqL ρ0 (∃¹ ψ) → StopEqK ψ ∨ ∀ t : SyntacticTerm ℒₒᵣ, AncEqL ρ0 (ψ/[t])) ∧
+    (∀ ψ : Semiproposition ℒₒᵣ 1, AncEqL ρ0 (∀¹ ψ) → False ∨ AncEqL ρ0 (Rewriting.free ψ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, -, rfl⟩)
+    · left; rw [σL_unfold ρ0, embSubsts_exs]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+    · right; rw [embSubsts_all]; exact ⟨_, rfl⟩
+    · left; rw [embSubsts_exs]; exact ⟨_, rfl⟩
+  · rintro θ (⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, rfl⟩ | ⟨w, ⟨m, hm, hk⟩, rfl⟩)
+    · exact Or.inl ⟨_, app_embSubsts Rew.shift w _⟩
+    · exact Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts Rew.shift w _⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, ⟨m + 1, by simp [hm], succ_nmem_fv_shift hk⟩,
+        app_embSubsts Rew.shift w _⟩))
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, ⟨m, hm, hk⟩, h⟩)
+    · rw [σL_unfold ρ0, embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩)
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      right; intro t; subst h'
+      exact Or.inr (Or.inr (Or.inl ⟨_, app_embSubsts (Rew.subst ![t]) _ _⟩))
+    · rw [embSubsts_all] at h; simp at h
+    · rw [embSubsts_exs] at h
+      injection h with h0 h'
+      left; subst h'
+      obtain ⟨ρ, hρ⟩ := matrix_on_lineL ρ0 w
+      refine ⟨m, w 1, ρ, hk, ?_⟩
+      rw [hρ, hm]; simp
+  · rintro ψ (⟨w, h⟩ | ⟨w, h⟩ | ⟨w, h⟩ | ⟨w, -, h⟩)
+    · rw [σL_unfold ρ0, embSubsts_exs] at h; simp at h
+    · rw [embSubsts_exs] at h; simp at h
+    · rw [embSubsts_all] at h
+      injection h with h0 h'
+      right; subst h'
+      refine Or.inr (Or.inr (Or.inr ⟨_, ⟨0, by simp, ?_⟩, app_embSubsts Rew.free _ _⟩))
+      simpa using zero_nmem_fv_shift (w 0)
+    · rw [embSubsts_exs] at h; simp at h
+
+
+theorem descent_eq_dataL (ρ0 : ArithmeticSemisentence 4) (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof (σL ρ0))
+    (hp : LK.Derivation.IsCutFree p.derivation) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (m : ℕ) (k0 : SyntacticTerm ℒₒᵣ) (ρ : Semiproposition ℒₒᵣ 1)
+      (τ : SyntacticTerm ℒₒᵣ), m ∉ k0.freeVariables ∧
+      ∃ d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+            ⇜ ![#0, &m, Rew.bShift k0]) ⋏ ρ)/[τ]⦄,
+        StepOf (LK.Derivation.exs d) p.derivation := by
+  classical
+  obtain ⟨hq, hsh, hex, hal⟩ := ancEqL_moves ρ0
+  rcases family_or_drop (AncEqL ρ0) StopEqK (fun _ => False) hq hsh hex hal
+      (p.derivation : ⊢ᴸᴷ¹ (⦃σL ρ0⦄ + ∼p.axioms).map Rewriting.emb) hp with
+    ⟨Δ, ψ, t, s, ⟨m, k0, ρ, hk, rfl⟩, hs⟩ | ⟨Δ, ψ, s, hF, hs⟩ | ⟨e⟩
+  · exact ⟨Δ, m, k0, ρ, t, hk, s, hs⟩
+  · exact hF.elim
+  · exact (not_drop_family hCon p (AncEqL ρ0) (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
+
+
+/-- Step 1 result: the = end holds for EVERY ρ0, i.e. for every decision predicate L in the target
+  (2-SAT, L = False, L = True included). hCon only. -/
+theorem clay_eq_end_any (ρ0 : ArithmeticSemisentence 4) (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesT (σL ρ0) := by
+  rintro ⟨p, hp, hExs, -, -⟩
+  obtain ⟨Γ, m, k0, ρ, τ, hk, d, hd⟩ := descent_eq_dataL ρ0 hCon p hp
+  exact no_lastMeetAt_of_range (secondCompressionTask_exs m k0 τ hk) (hExs Γ &m (Rew.bShift k0) ρ τ d hd)
+
+/-- instances: L x := True and L x := False (trivially decidable). -/
+theorem clay_eq_end_true (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesT (σL ((acceptsWithinFormula /[#3, #1, #0]) 🡘 ⊤)) := clay_eq_end_any _ hCon
+theorem clay_eq_end_false (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesT (σL ((acceptsWithinFormula /[#3, #1, #0]) 🡘 ⊥)) := clay_eq_end_any _ hCon
+/-- even the target with no reading condition at all (ρ0 = ⊤). -/
+theorem clay_eq_end_clockOnly (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesT (σL ⊤) := clay_eq_end_any _ hCon
+
+
+/-! ## Step 2 (statement draft): a trigger tied to the predicate in the target.
+   : region A “本来就进得去” (the first step fits n^k + k directly), region B (fits after the time
+  compression), region C (loop). 2-SAT is region A (layer (1)): in 3-SAT the 1-bit reading meets a conflict
+  cycle. The only faithful way to say “the first step fits directly” for the predicate L at a fixed k is: some
+  machine reads L within n^k + k. -/
+
+/-- region A at a fixed k: the first step fits directly — some machine reads L within n^k + k for every n. -/
+def FirstStepFits (L : ℕ → Prop) (k : ℕ) : Prop := ∃ e, ∀ x, acceptsWithin e x (polyBound x k) ↔ L x
+
+/-- proposed predicate-tied trigger: the second compression is the target's task only when, at the step's fixed k,
+  the first step does not fit directly; and then (命题 A (iii)) the n-range hands it over. -/
+def SecondCompressionTaskL (L : ℕ → Prop) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  (∀ g, ¬ FirstStepFits L (kb g)) ∧ SecondCompressionTask xa kb
+
+/-- where it breaks, proved: for L = 3-SAT (SatNat), “the first step never fits at any fixed k” is EXACTLY
+  ¬ ClayPVersusNP, i.e. P ≠ NP (a lower bound on every machine). -/
+theorem firstStep_never_fits_SAT_iff : (∀ k, ¬ FirstStepFits SatNat k) ↔ ¬ Millennium.ClayPVersusNP := by
+  rw [← nat_models_σ_SAT_iff, nat_models_σ_SAT_iff_exists]
+  constructor
+  · rintro h ⟨e, k, he⟩; exact h k ⟨e, he⟩
+  · rintro h k ⟨e, he⟩; exact h ⟨e, k, he⟩
+
+/-- the new trigger at a step only fires if no machine fits at that step's k: any use of it at the = end for
+  3-SAT carries “no machine reads SAT within n^k + k” at that k. -/
+theorem secondCompressionTaskL_gives_no_fit (L : ℕ → Prop) (xa kb : (ℕ → ℕ) → ℕ)
+    (h : SecondCompressionTaskL L xa kb) (g : ℕ → ℕ) : ¬ FirstStepFits L (kb g) := h.1 g
+
+/-- and if P = NP holds with exponent k*, the new trigger is OFF at every step whose k is k*. -/
+theorem secondCompressionTaskL_off_of_fit (L : ℕ → Prop) (xa kb : (ℕ → ℕ) → ℕ) (g : ℕ → ℕ)
+    (hfit : FirstStepFits L (kb g)) : ¬ SecondCompressionTaskL L xa kb := fun h => h.1 g hfit
+
+/-! ## cut-free connected through Foundation's `hauptsatz`. -/
+
+/-- every PA proof, cuts allowed, has a cut-free PA proof of the same sentence from the same axioms. -/
+noncomputable def cutFreeProof {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : 𝗣𝗔.Proof φ :=
+  ⟨p.axioms, p.axioms_mem, (LK.Derivation.Canonical.hauptsatz p.derivation).val⟩
+
+theorem cutFreeProof_isCutFree {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) :
+    LK.Derivation.IsCutFree (cutFreeProof p).derivation :=
+  (LK.Derivation.Canonical.hauptsatz p.derivation).property
+
+/-- the step requirements (算完 at t cells, and at the step negating the target) on a given proof. -/
+def ClaySteps {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → tCellDoneExs a b τ) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation → tCellDoneAll a b) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → targetNegDone (w 0))
+
+theorem clayDerivesT_iff (φ : Sentence ℒₒᵣ) :
+    ClayDerivesT φ ↔ ∃ p : 𝗣𝗔.Proof φ, LK.Derivation.IsCutFree p.derivation ∧ ClaySteps p := Iff.rfl
+
+/-- requirement read on the hauptsatz normal form of ANY PA proof (cuts allowed in p). -/
+def ClayDerivesH (φ : Sentence ℒₒᵣ) : Prop := ∃ p : 𝗣𝗔.Proof φ, ClaySteps (cutFreeProof p)
+
+theorem clayDerivesH_to_T {φ : Sentence ℒₒᵣ} : ClayDerivesH φ → ClayDerivesT φ :=
+  fun ⟨p, h⟩ => ⟨cutFreeProof p, cutFreeProof_isCutFree p, h⟩
+
+/-- any PA proof of σ_SAT (cuts allowed): its hauptsatz form contains the delivery step (∃t at the t cell, x the
+  ∀x eigenvariable, k a term without it). hCon only. -/
+theorem delivery_step_of_any_proof (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof σ_SAT) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (m : ℕ) (k0 : SyntacticTerm ℒₒᵣ) (ρ : Semiproposition ℒₒᵣ 1)
+      (τ : SyntacticTerm ℒₒᵣ), m ∉ k0.freeVariables ∧
+      ∃ d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+            ⇜ ![#0, &m, Rew.bShift k0]) ⋏ ρ)/[τ]⦄,
+        StepOf (LK.Derivation.exs d) (cutFreeProof p).derivation :=
+  descent_eq_dataK hCon (cutFreeProof p) (cutFreeProof_isCutFree p)
+
+/-- any PA proof of ∼σ_SAT (cuts allowed): its hauptsatz form contains the step negating the target. hCon only. -/
+theorem negTarget_step_of_any_proof (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof (∼σ_SAT)) :
+    ∃ (Γ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+      (d : ⊢ᴸᴷ¹ Γ + ⦃(negTargetBody w)/[x]⦄), StepOf (LK.Derivation.exs d) (cutFreeProof p).derivation :=
+  descent_ne_target hCon (cutFreeProof p) (cutFreeProof_isCutFree p)
+
+theorem clay_coreH (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesH σ_SAT ∧ ¬ ClayDerivesH (∼σ_SAT) :=
+  ⟨fun h => clay_eq_endT hCon (clayDerivesH_to_T h), fun h => clay_ne_endT hCon (clayDerivesH_to_T h)⟩
+
+
+/-! ## (a): the endpoint on PLAIN PA proofs; requirements read on a cut-free normal form of the proof;
+  cut-free is now a theorem (Foundation `hauptsatz`), not a conjunct of the definition. -/
+
+/-- a cut-free normal form of p: a cut-free PA proof of the same sentence from the same axioms. -/
+def CutFreeForm {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Type :=
+  {q : 𝗣𝗔.Proof φ // LK.Derivation.IsCutFree q.derivation ∧ q.axioms = p.axioms}
+
+/-- theorem, not definition: every PA proof (cuts allowed) has a cut-free normal form (hauptsatz). -/
+noncomputable def hauptsatzForm {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : CutFreeForm p :=
+  ⟨cutFreeProof p, cutFreeProof_isCutFree p, rfl⟩
+
+theorem cutFreeForm_nonempty {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Nonempty (CutFreeForm p) := ⟨hauptsatzForm p⟩
+
+/-- endpoint on plain PA proofs: some PA proof p whose cut-free normal form meets the step requirements
+  (算完 at t cells = rule-derived requirement, paper 2.2.1 第三/第四, 2.2.4 第八; and the step negating the target). -/
+def ClayDerivesP (φ : Sentence ℒₒᵣ) : Prop := ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClaySteps q.val
+
+theorem clayDerivesP_iff_T (φ : Sentence ℒₒᵣ) : ClayDerivesP φ ↔ ClayDerivesT φ := by
+  constructor
+  · rintro ⟨p, q, h⟩; exact ⟨q.val, q.property.1, h⟩
+  · rintro ⟨q, hq, h⟩; exact ⟨q, ⟨q, hq, rfl⟩, h⟩
+
+theorem clayDerivesP_verum : ClayDerivesP ⊤ := (clayDerivesP_iff_T ⊤).2 clayDerivesT_verum
+
+theorem clay_coreP (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesP σ_SAT ∧ ¬ ClayDerivesP (∼σ_SAT) :=
+  ⟨fun h => clay_eq_endT hCon ((clayDerivesP_iff_T _).1 h), fun h => clay_ne_endT hCon ((clayDerivesP_iff_T _).1 h)⟩
+
+/-! ## (b): DRAFT layer gate, exactly as stated: the second compression is a task only when the
+  first step's fit is NOT already a given/derived result at that cell (2-SAT: a given machine with its bound, layer
+  (1), paper 2.2.5 第一–第三; 3-SAT: the fit is still the target, 仍要做成, layer (2), 2.2.5 第四–第七).
+  Read inside the derivation: at a cell, “already derived” = the derivation carries a derivation of that cell's
+  premise (machine/time term τ with its bound and its reading). -/
+
+/-- the cell's fit is already a derived result in the derivation (the premise of the step is derived). -/
+def DerivedAt (Δ : LK.Sequent ℒₒᵣ) : Prop := Nonempty (⊢ᴸᴷ¹ Δ)
+
+def LayerSteps {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+        ¬ DerivedAt (Γ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄) → tCellDoneExs a b τ) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation →
+        ¬ DerivedAt (Γ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄) → tCellDoneAll a b) ∧
+    (∀ (Γ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Γ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+        ¬ DerivedAt (Γ + ⦃(negTargetBody w)/[x]⦄) → targetNegDone (w 0))
+
+def ClayDerivesLayer (φ : Sentence ℒₒᵣ) : Prop := ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, LayerSteps q.val
+
+/-- the gate never opens inside a derivation: at every step the premise IS derived (the step's own premise). -/
+theorem layerSteps_always {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : LayerSteps p :=
+  ⟨fun _ _ _ _ _ d _ h => (h ⟨d⟩).elim, fun _ _ _ _ s _ h => (h ⟨s⟩).elim, fun _ _ _ d _ h => (h ⟨d⟩).elim⟩
+
+/-- hence the gated endpoint is exactly plain PA-provability. -/
+theorem clayDerivesLayer_iff (φ : Sentence ℒₒᵣ) : ClayDerivesLayer φ ↔ Nonempty (𝗣𝗔.Proof φ) :=
+  ⟨fun ⟨p, _, _⟩ => ⟨p⟩, fun ⟨p⟩ => ⟨p, hauptsatzForm p, layerSteps_always _⟩⟩
+
+/-- 2-SAT (and every L, trivial L included) is NOT blocked: any PA proof of σL ρ0 (for 2-SAT: Krom 1967 /
+  Aspvall–Plass–Tarjan 1979 formalised in PA, an explicit given machine) passes the gated requirement. -/
+theorem layer_not_blocked (ρ0 : ArithmeticSemisentence 4) (p : 𝗣𝗔.Proof (σL ρ0)) : ClayDerivesLayer (σL ρ0) :=
+  (clayDerivesLayer_iff _).2 ⟨p⟩
+
+/-- the gate is not P ≠ NP: it is decided (closed) at every step of every proof without reference to
+  ClayPVersusNP; and the gated = end is exactly “PA has no proof of σ_SAT”, i.e. the endpoint itself. -/
+theorem layer_eq_end_iff : ¬ ClayDerivesLayer σ_SAT ↔ IsEmpty (𝗣𝗔.Proof σ_SAT) := by
+  rw [clayDerivesLayer_iff]; exact not_nonempty_iff
+
+theorem layer_ne_end_iff : ¬ ClayDerivesLayer (∼σ_SAT) ↔ IsEmpty (𝗣𝗔.Proof (∼σ_SAT)) := by
+  rw [clayDerivesLayer_iff]; exact not_nonempty_iff
+
+
+/-! ## thought experiment (NOT wired into any endpoint).
+  Fix a legal k (once, Cook 1.3) and a shortcut that removes a fixed fraction of the brute-force assignment-check
+  amount, leaving the fixed ratio r > 0 (r = 1/100: “直接省去百分之九十九”). W is the brute-force amount, NOT the run
+  time of any decision procedure: for an input with m variables the brute force checks 2^m assignments; we write
+  m ≥ n/c (n = input length, c > 0 fixed by the encoding / instance family), so W(n) = 2^(n/c). -/
+
+theorem two_rpow_div_eq (c : ℝ) (n : ℕ) : (2:ℝ) ^ ((n:ℝ) / c) = ((2:ℝ) ^ (1 / c)) ^ n := by
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2)]
+  congr 1; ring
+
+/-- exponential vs. the fixed polynomial: for every fixed k, c > 0, r > 0, eventually r · 2^(n/c) > n^k + k. -/
+theorem fixedRatio_exceeds (k : ℕ) (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) :
+    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ((n:ℝ) ^ k + k) < r * (2:ℝ) ^ ((n:ℝ) / c) := by
+  set b : ℝ := (2:ℝ) ^ (1 / c) with hb
+  have hb1 : 1 < b := Real.one_lt_rpow (by norm_num) (by positivity)
+  have h1 := tendsto_pow_const_div_const_pow_of_one_lt k hb1
+  have h0 := tendsto_pow_const_div_const_pow_of_one_lt 0 hb1
+  have hsum : Filter.Tendsto (fun n : ℕ => ((n:ℝ) ^ k + k) / b ^ n) Filter.atTop (nhds 0) := by
+    have := h1.add (h0.const_mul (k:ℝ))
+    rw [show (0:ℝ) + (k:ℝ) * 0 = 0 by ring] at this
+    refine this.congr (fun n => ?_)
+    simp only [pow_zero]; ring
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (hsum.eventually (gt_mem_nhds hr))
+  refine ⟨N, fun n hn => ?_⟩
+  have hpos : 0 < b ^ n := pow_pos (by linarith) n
+  have := hN n hn
+  rw [two_rpow_div_eq, ← hb]
+  rw [div_lt_iff₀ hpos] at this
+  linarith
+
+/-- (1) 3-SAT environment: a shortcut with any fixed nonzero leftover ratio r, at any legal k, still leaves
+  r · W(n) above n^k + k for every input of length ≥ N. (Explicit W; strengthens `propA_compression` (iii), whose W
+  is only existential: here W = 2^(n/c) and the inequality holds for ALL long inputs, not just some.) -/
+theorem thoughtExperiment_3SAT (k : ℕ) (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) :
+    ∃ N : ℕ, ∀ x : ℕ, N ≤ inputLen x → (polyBound x k : ℝ) < r * (2:ℝ) ^ ((inputLen x : ℝ) / c) := by
+  obtain ⟨N, hN⟩ := fixedRatio_exceeds k c hc r hr
+  exact ⟨N, fun x hx => by simpa [polyBound] using hN (inputLen x) hx⟩
+
+/-- the “省去百分之九十九” instance (r = 1/100). -/
+theorem thoughtExperiment_99 (k : ℕ) (c : ℝ) (hc : 0 < c) :
+    ∃ N : ℕ, ∀ x : ℕ, N ≤ inputLen x → (polyBound x k : ℝ) < (1/100) * (2:ℝ) ^ ((inputLen x : ℝ) / c) :=
+  thoughtExperiment_3SAT k c hc _ (by norm_num)
+
+/-- and it gives the (iii) shape of `propA_compression` with an explicit W. -/
+theorem thoughtExperiment_propA_iii (k : ℕ) (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) (N : ℕ) :
+    ∃ x : ℕ, N ≤ inputLen x ∧ (polyBound x k : ℝ) < r * (2:ℝ) ^ ((inputLen x : ℝ) / c) := by
+  obtain ⟨N', hN'⟩ := thoughtExperiment_3SAT k c hc r hr
+  obtain ⟨x, hx⟩ := inputLen_unbounded (max N N')
+  exact ⟨x, le_trans (le_max_left _ _) hx, hN' x (le_trans (le_max_right _ _) hx)⟩
+
+/-- (3) 2-SAT environment, same experiment: the brute-force amount of 2-SAT is the same 2^m, so the same
+  inequality holds verbatim — the number fact does not distinguish 2-SAT from 3-SAT. (2-SAT escapes because its
+  known shortcut — Krom 1967 / Aspvall–Plass–Tarjan 1979, not formalised here — does not leave a fixed ratio of 2^m:
+  it leaves only polynomial work, i.e. the first compression fits n^k + k directly.) -/
+theorem thoughtExperiment_2SAT (k : ℕ) (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) :
+    ∃ N : ℕ, ∀ x : ℕ, N ≤ inputLen x → (polyBound x k : ℝ) < r * (2:ℝ) ^ ((inputLen x : ℝ) / c) :=
+  thoughtExperiment_3SAT k c hc r hr
+
+/-- (2) weaker, honest version (see report): reading all n input cells, one cell per step, fits the clock for
+  every legal k ≥ 1 — n itself always enters the count. The locality lemma “if acceptance depends on bit i then
+  t ≥ i” for `acceptsWithin` is NOT proved here. -/
+theorem inputLen_le_polyBound (x k : ℕ) (hk : 1 ≤ k) : inputLen x ≤ polyBound x k := by
+  unfold polyBound
+  rcases Nat.eq_zero_or_pos (inputLen x) with h | h
+  · rw [h]; exact Nat.zero_le _
+  · exact le_add_right (Nat.le_self_pow (by omega) _)
+
+
+/-! ## clause forcing (unit-forcing), DRAFT gate. Structural fact about clauses only; not a machine
+  bound, not wired into any endpoint. -/
+
+structure Lit where
+  v : ℕ
+  pos : Bool
+deriving DecidableEq
+
+def Lit.eval (a : ℕ → Bool) (l : Lit) : Bool := if l.pos then a l.v else !a l.v
+
+def clauseSat (a : ℕ → Bool) (C : List Lit) : Prop := ∃ l ∈ C, l.eval a = true
+
+/-- setting literal l false in clause C forces some other literal of C to be true. -/
+def Forces (C : List Lit) (l : Lit) : Prop :=
+  ∃ l' ∈ C, l' ≠ l ∧ ∀ a : ℕ → Bool, l.eval a = false → clauseSat a C → l'.eval a = true
+
+lemma Lit.eval_false_of {a : ℕ → Bool} {l : Lit} (h : a l.v = !l.pos) : l.eval a = false := by
+  cases hp : l.pos <;> simp_all [Lit.eval]
+
+lemma Lit.eval_true_of {a : ℕ → Bool} {l : Lit} (h : a l.v = l.pos) : l.eval a = true := by
+  cases hp : l.pos <;> simp_all [Lit.eval]
+
+/-- (i) a width-2 clause forces: l false ⇒ the other literal true (the implication of 2-SAT). -/
+theorem width2_forces (l l' : Lit) (h : l.v ≠ l'.v) : Forces [l, l'] l := by
+  refine ⟨l', by simp, fun e => h (congrArg Lit.v e).symm, fun a hl ⟨m, hm, hme⟩ => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl
+  · rw [hl] at hme; exact absurd hme (by simp)
+  · exact hme
+
+/-- the assignment making l and x false and y true (distinct variables). -/
+def asg3 (l x y : Lit) : ℕ → Bool := fun v => if v = l.v then !l.pos else if v = x.v then !x.pos else y.pos
+
+lemma asg3_spec (l x y : Lit) (hlx : l.v ≠ x.v) (hly : l.v ≠ y.v) (hxy : x.v ≠ y.v) :
+    (asg3 l x y |> fun a => l.eval a = false ∧ x.eval a = false ∧ y.eval a = true) := by
+  refine ⟨Lit.eval_false_of (by simp [asg3]), Lit.eval_false_of (by simp [asg3, Ne.symm hlx]),
+    Lit.eval_true_of (by simp [asg3, Ne.symm hly, Ne.symm hxy])⟩
+
+/-- (ii) a width-3 clause does NOT force: with l false, both remaining literals stay open. -/
+theorem width3_not_forces (l l1 l2 : Lit) (h01 : l.v ≠ l1.v) (h02 : l.v ≠ l2.v) (h12 : l1.v ≠ l2.v) :
+    ¬ Forces [l, l1, l2] l := by
+  rintro ⟨l', hl', hne, hf⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hl'
+  rcases hl' with rfl | rfl | rfl
+  · exact hne rfl
+  · obtain ⟨a0, a1, a2⟩ := asg3_spec l l' l2 h01 h02 h12
+    have := hf _ a0 ⟨l2, by simp, a2⟩
+    rw [a1] at this; exact absurd this (by simp)
+  · obtain ⟨a0, a1, a2⟩ := asg3_spec l l' l1 h02 h01 (Ne.symm h12)
+    have := hf _ a0 ⟨l1, by simp, a2⟩
+    rw [a1] at this; exact absurd this (by simp)
+
+/-- (ii') the residual 2-choice, exhibited: with l false, (l1 true, l2 false) and (l1 false, l2 true) both
+  satisfy the clause. -/
+theorem width3_residual (l l1 l2 : Lit) (h01 : l.v ≠ l1.v) (h02 : l.v ≠ l2.v) (h12 : l1.v ≠ l2.v) :
+    ∃ a b : ℕ → Bool,
+      (l.eval a = false ∧ l1.eval a = true ∧ l2.eval a = false ∧ clauseSat a [l, l1, l2]) ∧
+      (l.eval b = false ∧ l1.eval b = false ∧ l2.eval b = true ∧ clauseSat b [l, l1, l2]) := by
+  obtain ⟨a0, a2, a1⟩ := asg3_spec l l2 l1 h02 h01 (Ne.symm h12)
+  obtain ⟨b0, b1, b2⟩ := asg3_spec l l1 l2 h01 h02 h12
+  exact ⟨_, _, ⟨a0, a1, a2, l1, by simp, a1⟩, ⟨b0, b1, b2, l2, by simp, b2⟩⟩
+
+/-- DRAFT gate: the second-compression task is gated on the clause width w of the target's predicate:
+  w ≤ 2 (every clause forces, 2-SAT) ⇒ gate off; w ≥ 3 (no forcing, 3-SAT) ⇒ the (iii) task applies.
+  NOT wired into ClayDerivesT / any endpoint. -/
+def SecondCompressionTaskW (w : ℕ) (xa kb : (ℕ → ℕ) → ℕ) : Prop := 3 ≤ w ∧ SecondCompressionTask xa kb
+
+/-- 2-SAT is not blocked by the gate. -/
+theorem gateW_off_two (xa kb : (ℕ → ℕ) → ℕ) : ¬ SecondCompressionTaskW 2 xa kb := fun h => absurd h.1 (by decide)
+
+/-- at w = 3 the gate is exactly the earlier (iii) task — decided by a numeral, no reference to ClayPVersusNP. -/
+theorem gateW_three_iff (xa kb : (ℕ → ℕ) → ℕ) : SecondCompressionTaskW 3 xa kb ↔ SecondCompressionTask xa kb :=
+  ⟨fun h => h.2, fun h => ⟨le_rfl, h⟩⟩
+
+/-- caveat, proved: a Horn 3-clause (¬x ∨ ¬y ∨ z) also does not force when z is set false — Horn-SAT is in P,
+  so a width gate fires on a polynomial problem too (3-XOR likewise). -/
+theorem horn3_not_forces (x y z : ℕ) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
+    ¬ Forces [⟨z, true⟩, ⟨x, false⟩, ⟨y, false⟩] ⟨z, true⟩ :=
+  width3_not_forces _ _ _ (Ne.symm hxz) (Ne.symm hyz) hxy
+
+
+/-! ## Schaefer (1978) via polymorphisms. Boolean relations as Bool-valued predicates on tuples. Not wired. -/
+
+/-- R ⊆ Bool^w is closed under f : Bool^m → Bool applied coordinatewise. -/
+def Closed {w m : ℕ} (R : (Fin w → Bool) → Bool) (f : (Fin m → Bool) → Bool) : Prop :=
+  ∀ ts : Fin m → Fin w → Bool, (∀ i, R (ts i) = true) → R (fun j => f (fun i => ts i j)) = true
+
+instance {w m : ℕ} (R : (Fin w → Bool) → Bool) (f : (Fin m → Bool) → Bool) : Decidable (Closed R f) := by
+  unfold Closed; infer_instance
+
+/-- the six Schaefer operations. -/
+def op0 : (Fin 1 → Bool) → Bool := fun _ => false
+def op1 : (Fin 1 → Bool) → Bool := fun _ => true
+def opAnd : (Fin 2 → Bool) → Bool := fun t => t 0 && t 1
+def opOr : (Fin 2 → Bool) → Bool := fun t => t 0 || t 1
+def opMaj : (Fin 3 → Bool) → Bool := fun t => (t 0 && t 1) || (t 0 && t 2) || (t 1 && t 2)
+def opMin : (Fin 3 → Bool) → Bool := fun t => xor (xor (t 0) (t 1)) (t 2)
+
+/-- clause relation with sign pattern s (s j = true: positive literal): some coordinate agrees with s. -/
+def clauseRel {w : ℕ} (s : Fin w → Bool) : (Fin w → Bool) → Bool :=
+  fun t => (List.finRange w).any (fun j => t j == s j)
+
+/-- affine relation x ⊕ y ⊕ z = b. -/
+def xorRel (b : Bool) : (Fin 3 → Bool) → Bool := fun t => xor (xor (t 0) (t 1)) (t 2) == b
+
+def posCount {w : ℕ} (s : Fin w → Bool) : ℕ := (List.finRange w).countP (fun j => s j)
+
+/-- (2a) every 2-clause relation is closed under majority. -/
+theorem twoClause_maj : ∀ s : Fin 2 → Bool, Closed (clauseRel s) opMaj := by decide
+
+/-- (2b) every Horn 3-clause (≤ 1 positive literal) is closed under AND. -/
+theorem horn3_and : ∀ s : Fin 3 → Bool, posCount s ≤ 1 → Closed (clauseRel s) opAnd := by decide
+
+/-- (2c) every dual-Horn 3-clause (≤ 1 negative literal) is closed under OR. -/
+theorem dualHorn3_or : ∀ s : Fin 3 → Bool, 2 ≤ posCount s → Closed (clauseRel s) opOr := by decide
+
+/-- (2d) x ⊕ y ⊕ z = b is closed under minority. -/
+theorem xor_min : ∀ b : Bool, Closed (xorRel b) opMin := by
+  intro b ts h
+  have h0 := h 0; have h1 := h 1; have h2 := h 2
+  simp only [xorRel, opMin, beq_iff_eq] at h0 h1 h2 ⊢
+  revert h0 h1 h2
+  generalize ts 0 0 = a0; generalize ts 0 1 = a1; generalize ts 0 2 = a2
+  generalize ts 1 0 = b0; generalize ts 1 1 = b1; generalize ts 1 2 = b2
+  generalize ts 2 0 = c0; generalize ts 2 1 = c1; generalize ts 2 2 = c2
+  cases a0 <;> cases a1 <;> cases a2 <;> cases b0 <;> cases b1 <;> cases b2 <;> cases c0 <;> cases c1 <;>
+    cases c2 <;> cases b <;> simp
+
+/-- (2e) 0-valid / 1-valid relations (any arity) are closed under the constants. -/
+theorem zeroValid_op0 {w : ℕ} (R : (Fin w → Bool) → Bool) (h : R (fun _ => false) = true) : Closed R op0 :=
+  fun _ _ => h
+theorem oneValid_op1 {w : ℕ} (R : (Fin w → Bool) → Bool) (h : R (fun _ => true) = true) : Closed R op1 :=
+  fun _ _ => h
+
+def pos3 : Fin 3 → Bool := fun _ => true
+def neg3 : Fin 3 → Bool := fun _ => false
+
+/-- (3) explicit witnesses: the 3-SAT clause language is closed under none of the six. -/
+theorem sat3_not_op0 : ¬ Closed (clauseRel pos3) op0 :=        -- (1,0,0) ↦ (0,0,0)
+  fun h => absurd (h (fun _ => ![true, false, false]) (by decide)) (by decide)
+theorem sat3_not_op1 : ¬ Closed (clauseRel neg3) op1 :=        -- (0,1,1) ↦ (1,1,1) for ¬a∨¬b∨¬c
+  fun h => absurd (h (fun _ => ![false, true, true]) (by decide)) (by decide)
+theorem sat3_not_and : ¬ Closed (clauseRel pos3) opAnd :=      -- (1,1,0) ∧ (0,0,1) = (0,0,0)
+  fun h => absurd (h ![![true, true, false], ![false, false, true]] (by decide)) (by decide)
+theorem sat3_not_or : ¬ Closed (clauseRel neg3) opOr :=        -- (0,0,1) ∨ (1,1,0) = (1,1,1)
+  fun h => absurd (h ![![false, false, true], ![true, true, false]] (by decide)) (by decide)
+theorem sat3_not_maj : ¬ Closed (clauseRel pos3) opMaj :=      -- maj((1,0,0),(0,1,0),(0,0,1)) = (0,0,0)
+  fun h => absurd (h ![![true, false, false], ![false, true, false], ![false, false, true]] (by decide)) (by decide)
+theorem sat3_not_min : ¬ Closed (clauseRel pos3) opMin :=      -- min((1,1,0),(1,0,1),(0,1,1)) = (0,0,0)
+  fun h => absurd (h ![![true, true, false], ![true, false, true], ![false, true, true]] (by decide)) (by decide)
+
+/-- constraint languages: finite lists of relations of any arity. -/
+abbrev Lang := List (Σ w : ℕ, (Fin w → Bool) → Bool)
+
+def ClosedL {m : ℕ} (L : Lang) (f : (Fin m → Bool) → Bool) : Prop := ∀ R ∈ L, Closed R.2 f
+
+/-- Schaefer's six closure properties. -/
+def SchaeferTractable (L : Lang) : Prop :=
+  ClosedL L op0 ∨ ClosedL L op1 ∨ ClosedL L opAnd ∨ ClosedL L opOr ∨ ClosedL L opMaj ∨ ClosedL L opMin
+
+def twoSATLang : Lang := [⟨2, clauseRel ![true, true]⟩, ⟨2, clauseRel ![true, false]⟩,
+  ⟨2, clauseRel ![false, true]⟩, ⟨2, clauseRel ![false, false]⟩]
+def hornLang : Lang := [⟨3, clauseRel ![false, false, false]⟩, ⟨3, clauseRel ![true, false, false]⟩,
+  ⟨3, clauseRel ![false, true, false]⟩, ⟨3, clauseRel ![false, false, true]⟩]
+def dualHornLang : Lang := [⟨3, clauseRel ![true, true, true]⟩, ⟨3, clauseRel ![false, true, true]⟩,
+  ⟨3, clauseRel ![true, false, true]⟩, ⟨3, clauseRel ![true, true, false]⟩]
+def xorLang : Lang := [⟨3, xorRel false⟩, ⟨3, xorRel true⟩]
+/-- all 8 sign patterns of a 3-clause. -/
+def threeSATLang : Lang := (List.finRange 8).map fun i =>
+  ⟨3, clauseRel ![i.val.testBit 0, i.val.testBit 1, i.val.testBit 2]⟩
+
+theorem schaefer_twoSAT : SchaeferTractable twoSATLang := by
+  refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))
+  intro R hR; simp only [twoSATLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact twoClause_maj _
+
+theorem schaefer_horn : SchaeferTractable hornLang := by
+  refine Or.inr (Or.inr (Or.inl ?_))
+  intro R hR; simp only [hornLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact horn3_and _ (by decide)
+
+theorem schaefer_dualHorn : SchaeferTractable dualHornLang := by
+  refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+  intro R hR; simp only [dualHornLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact dualHorn3_or _ (by decide)
+
+theorem schaefer_xor : SchaeferTractable xorLang := by
+  refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+  intro R hR; simp only [xorLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl <;> exact xor_min _
+
+lemma pos3_mem : (⟨3, clauseRel pos3⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ threeSATLang := by
+  simp only [threeSATLang, List.mem_map]
+  refine ⟨7, List.mem_finRange _, ?_⟩
+  have : (![(7 : Fin 8).val.testBit 0, (7 : Fin 8).val.testBit 1, (7 : Fin 8).val.testBit 2] : Fin 3 → Bool) = pos3 := by
+    funext j; fin_cases j <;> rfl
+  rw [this]
+
+lemma neg3_mem : (⟨3, clauseRel neg3⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ threeSATLang := by
+  simp only [threeSATLang, List.mem_map]
+  refine ⟨0, List.mem_finRange _, ?_⟩
+  have : (![(0 : Fin 8).val.testBit 0, (0 : Fin 8).val.testBit 1, (0 : Fin 8).val.testBit 2] : Fin 3 → Bool) = neg3 := by
+    funext j; fin_cases j <;> rfl
+  rw [this]
+
+/-- (3) the 3-SAT language has none of the six closure properties. -/
+theorem not_schaefer_threeSAT : ¬ SchaeferTractable threeSATLang := by
+  rintro (h | h | h | h | h | h)
+  · exact sat3_not_op0 (h _ pos3_mem)
+  · exact sat3_not_op1 (h _ neg3_mem)
+  · exact sat3_not_and (h _ pos3_mem)
+  · exact sat3_not_or (h _ neg3_mem)
+  · exact sat3_not_maj (h _ pos3_mem)
+  · exact sat3_not_min (h _ pos3_mem)
+
+/-- (4) DRAFT gate (not wired): the second compression is a task only when the target's constraint language has none
+  of Schaefer's six closure properties. -/
+def SecondCompressionTaskS (L : Lang) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  ¬ SchaeferTractable L ∧ SecondCompressionTask xa kb
+
+theorem gateS_off_of_tractable (L : Lang) (h : SchaeferTractable L) (xa kb : (ℕ → ℕ) → ℕ) :
+    ¬ SecondCompressionTaskS L xa kb := fun g => g.1 h
+
+theorem gateS_off_twoSAT (xa kb) : ¬ SecondCompressionTaskS twoSATLang xa kb := gateS_off_of_tractable _ schaefer_twoSAT xa kb
+theorem gateS_off_horn (xa kb) : ¬ SecondCompressionTaskS hornLang xa kb := gateS_off_of_tractable _ schaefer_horn xa kb
+theorem gateS_off_dualHorn (xa kb) : ¬ SecondCompressionTaskS dualHornLang xa kb :=
+  gateS_off_of_tractable _ schaefer_dualHorn xa kb
+theorem gateS_off_xor (xa kb) : ¬ SecondCompressionTaskS xorLang xa kb := gateS_off_of_tractable _ schaefer_xor xa kb
+
+/-- on for 3-SAT: there the gate is exactly the (iii) task; decided by finite closure checks, no ClayPVersusNP. -/
+theorem gateS_threeSAT_iff (xa kb : (ℕ → ℕ) → ℕ) :
+    SecondCompressionTaskS threeSATLang xa kb ↔ SecondCompressionTask xa kb :=
+  ⟨fun h => h.2, fun h => ⟨not_schaefer_threeSAT, h⟩⟩
+
+
+/-! ## (6) expressiveness. Not wired. -/
+
+/-- every Boolean relation of arity w is the conjunction of the clauses excluding its non-members:
+  for w = 3 these are 3-clauses (one per excluded tuple u, sign pattern ¬u). -/
+theorem rel_eq_conj_clauses {w : ℕ} (R : (Fin w → Bool) → Bool) (t : Fin w → Bool) :
+    R t = true ↔ ∀ u : Fin w → Bool, R u = false → clauseRel (fun j => !u j) t = true := by
+  constructor
+  · intro ht u hu
+    have hne : t ≠ u := by rintro rfl; rw [ht] at hu; exact absurd hu (by simp)
+    obtain ⟨j, hj⟩ : ∃ j, t j ≠ u j := by
+      by_contra h; push_neg at h; exact hne (funext h)
+    simp only [clauseRel, List.any_eq_true, List.mem_finRange, true_and, beq_iff_eq]
+    exact ⟨j, by cases htj : t j <;> cases huj : u j <;> simp_all⟩
+  · intro h
+    by_contra hR
+    have := h t (by simpa using hR)
+    simp [clauseRel] at this
+
+/-- a constraint atom over n variables: a relation of arity w and its scope. -/
+structure Atom (n : ℕ) where
+  w : ℕ
+  rel : (Fin w → Bool) → Bool
+  scope : Fin w → Fin n
+
+/-- primitive-positive definition: ∃ auxiliaries, conjunction of atoms. -/
+def ppRel {n a : ℕ} (atoms : List (Atom (n + a))) (t : Fin n → Bool) : Prop :=
+  ∃ aux : Fin a → Bool, ∀ A ∈ atoms, A.rel (fun j => Fin.append t aux (A.scope j)) = true
+
+def ClosedP {n m : ℕ} (R : (Fin n → Bool) → Prop) (f : (Fin m → Bool) → Bool) : Prop :=
+  ∀ ts : Fin m → Fin n → Bool, (∀ i, R (ts i)) → R (fun j => f (fun i => ts i j))
+
+lemma append_coord {n a m : ℕ} (f : (Fin m → Bool) → Bool) (ts : Fin m → Fin n → Bool)
+    (auxs : Fin m → Fin a → Bool) (x : Fin (n + a)) :
+    Fin.append (fun j => f (fun i => ts i j)) (fun k => f (fun i => auxs i k)) x =
+      f (fun i => Fin.append (ts i) (auxs i) x) := by
+  refine Fin.addCases (fun j => ?_) (fun k => ?_) x <;> simp
+
+/-- polymorphisms are preserved by conjunction and existential projection (pp-definitions). -/
+theorem pp_closed {n a m : ℕ} (atoms : List (Atom (n + a))) (f : (Fin m → Bool) → Bool)
+    (h : ∀ A ∈ atoms, Closed A.rel f) : ClosedP (ppRel atoms) f := by
+  intro ts hts
+  choose auxs hauxs using hts
+  refine ⟨fun k => f (fun i => auxs i k), fun A hA => ?_⟩
+  have := h A hA (fun i j => Fin.append (ts i) (auxs i) (A.scope j)) (fun i => hauxs i A hA)
+  simpa only [append_coord] using this
+
+/-- R is pp-definable from language L. -/
+def PPDefinable {w : ℕ} (L : Lang) (R : (Fin w → Bool) → Bool) : Prop :=
+  ∃ (a : ℕ) (atoms : List (Atom (w + a))),
+    (∀ A ∈ atoms, (⟨A.w, A.rel⟩ : Σ v : ℕ, (Fin v → Bool) → Bool) ∈ L) ∧ ∀ t, R t = true ↔ ppRel atoms t
+
+/-- if every relation of L is closed under f and R is not, R is not pp-definable from L. -/
+theorem not_ppDefinable_of_closed {w m : ℕ} (L : Lang) (f : (Fin m → Bool) → Bool) (hL : ClosedL L f)
+    (R : (Fin w → Bool) → Bool) (hR : ¬ Closed R f) : ¬ PPDefinable L R := by
+  rintro ⟨a, atoms, hmem, hiff⟩
+  apply hR
+  intro ts hts
+  have hc := pp_closed atoms f (fun A hA => hL _ (hmem A hA)) ts (fun i => (hiff (ts i)).1 (hts i))
+  exact (hiff _).2 hc
+
+theorem twoSAT_closedL_maj : ClosedL twoSATLang opMaj := by
+  intro R hR; simp only [twoSATLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact twoClause_maj _
+theorem horn_closedL_and : ClosedL hornLang opAnd := by
+  intro R hR; simp only [hornLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact horn3_and _ (by decide)
+theorem dualHorn_closedL_or : ClosedL dualHornLang opOr := by
+  intro R hR; simp only [dualHornLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact dualHorn3_or _ (by decide)
+theorem xor_closedL_min : ClosedL xorLang opMin := by
+  intro R hR; simp only [xorLang, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl <;> exact xor_min _
+
+/-- (a ∨ b ∨ c) is not pp-definable (any auxiliaries) from 2-clauses, Horn clauses, or XOR equations;
+  (¬a ∨ ¬b ∨ ¬c) is not pp-definable from dual-Horn clauses. -/
+theorem sat3_not_pp_twoSAT : ¬ PPDefinable twoSATLang (clauseRel pos3) :=
+  not_ppDefinable_of_closed _ _ twoSAT_closedL_maj _ sat3_not_maj
+theorem sat3_not_pp_horn : ¬ PPDefinable hornLang (clauseRel pos3) :=
+  not_ppDefinable_of_closed _ _ horn_closedL_and _ sat3_not_and
+theorem sat3_not_pp_xor : ¬ PPDefinable xorLang (clauseRel pos3) :=
+  not_ppDefinable_of_closed _ _ xor_closedL_min _ sat3_not_min
+theorem sat3neg_not_pp_dualHorn : ¬ PPDefinable dualHornLang (clauseRel neg3) :=
+  not_ppDefinable_of_closed _ _ dualHorn_closedL_or _ sat3_not_or
+
+lemma clause_mem_threeSAT (s : Fin 3 → Bool) :
+    (⟨3, clauseRel s⟩ : Σ v : ℕ, (Fin v → Bool) → Bool) ∈ threeSATLang := by
+  obtain ⟨i, hi⟩ : ∃ i : Fin 8, (![i.val.testBit 0, i.val.testBit 1, i.val.testBit 2] : Fin 3 → Bool) = s := by
+    revert s; decide
+  simp only [threeSATLang, List.mem_map]
+  exact ⟨i, List.mem_finRange _, by rw [hi]⟩
+
+/-- every ternary Boolean relation is pp-definable from the 3-SAT language (no auxiliaries needed). -/
+theorem every_ternary_pp_threeSAT (R : (Fin 3 → Bool) → Bool) : PPDefinable threeSATLang R := by
+  classical
+  let us := ((Finset.univ : Finset (Fin 3 → Bool)).filter (fun u => R u = false)).toList
+  refine ⟨0, us.map (fun u => (⟨3, clauseRel (fun j => !u j), fun j => Fin.castAdd 0 j⟩ : Atom (3 + 0))),
+    ?_, fun t => ?_⟩
+  · intro A hA
+    simp only [List.mem_map] at hA
+    obtain ⟨u, -, rfl⟩ := hA
+    exact clause_mem_threeSAT _
+  · rw [rel_eq_conj_clauses]
+    constructor
+    · intro h
+      refine ⟨Fin.elim0, fun A hA => ?_⟩
+      simp only [List.mem_map] at hA
+      obtain ⟨u, hu, rfl⟩ := hA
+      have hu' : R u = false := by simpa [us] using hu
+      simpa [Fin.append_left] using h u hu'
+    · rintro ⟨aux, h⟩ u hu
+      have := h ⟨3, clauseRel (fun j => !u j), fun j => Fin.castAdd 0 j⟩
+        (List.mem_map.2 ⟨u, by simp [us, hu], rfl⟩)
+      have e : ∀ j : Fin 3, Fin.append t aux (Fin.castAdd 0 j) = t j := fun j => Fin.append_left t aux j
+      simp only [e] at this
+      exact this
+
+/-! ## (7) STATEMENT DRAFT ONLY (comment; not code, not proved, not wired).
+
+  Replace `SecondCompressionTask xa kb` by `SecondCompressionTaskS (langOf ρ0) xa kb` inside `MeetRound.again`
+  (and hence inside lastMeetAt / tCellDoneExs / tCellDoneAll / targetNegDone) to get `ClayDerivesTS (Λ : Lang)`.
+  Intended statements:
+
+    theorem clay_eq_end_S (ρ0 : ArithmeticSemisentence 4) (Λ : Lang) (hΛ : ¬ SchaeferTractable Λ)
+        (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesTS Λ (σL ρ0)
+    theorem clay_eq_end_S_SAT (hCon) : ¬ ClayDerivesTS threeSATLang σ_SAT
+    theorem clayDerivesTS_tractable (Λ) (hΛ : SchaeferTractable Λ) (ρ0) (p : 𝗣𝗔.Proof (σL ρ0)) :
+        ClayDerivesTS Λ (σL ρ0)      -- 2-SAT / Horn / dual-Horn / XOR: not blocked (gate off ⇒ no further round)
+
+  To re-prove: secondCompressionTask_exs (now needs hΛ), clay_eq_end / clay_eq_end_any / clay_eq_endT,
+  secondCompressionTask_target, not_targetNegDone, clay_ne_endT, clay_coreT, lastMeetAt_of_bounded,
+  tCellDoneAll_closed / _n_one, clayDerivesT_verum (unchanged shape); descent lemmas are untouched (syntactic).
+  Missing for wiring: (i) `langOf : (target predicate / ρ0) → Lang` — the repo has no such map; σ_SAT's predicate is
+  `SatNat` = `satBits` = general CNF-SAT of any width (`isEncCNF w ∧ (decCNF.decode w).Satisfiable`), whose
+  language contains threeSATLang; (ii) `SATΓ (Λ : Lang) : ℕ → Prop` on encoded instances and a proof
+  `SatNat = SATΓ (all clauses)`; (iii) a 2-SAT instance of σL (a 2-CNF satisfiability formula) — and for the
+  non-blocking direction a PA proof of it (Krom / Aspvall–Plass–Tarjan), not formalised.
+  NOT rule-derived: “no Schaefer closure ⇒ the second compression is unavoidable”. Schaefer gives NP-completeness
+  of SAT(Λ), not SAT(Λ) ∉ P; asserting that every machine for such Λ needs the second compression is P ≠ NP. -/
+
+
+/-! ## Part B: Pol(threeSATLang) = projections, at every arity. Not wired.
+  Wording: a shortcut keeps working and what it saves stays saved; on 3-SAT, as n grows without bound,
+  its remaining computation only exceeds the finite observation window n^k + k. -/
+
+/-- a polymorphism of L preserves every relation pp-definable from L. -/
+theorem closed_of_pp {w m : ℕ} (L : Lang) (f : (Fin m → Bool) → Bool) (hL : ClosedL L f)
+    (R : (Fin w → Bool) → Bool) (hR : PPDefinable L R) : Closed R f := by
+  obtain ⟨a, atoms, hmem, hiff⟩ := hR
+  intro ts hts
+  exact (hiff _).2 (pp_closed atoms f (fun A hA => hL _ (hmem A hA)) ts (fun i => (hiff (ts i)).1 (hts i)))
+
+/-- so a polymorphism of the 3-SAT language preserves EVERY ternary relation. -/
+theorem threeSAT_pol_all_ternary {m : ℕ} (f : (Fin m → Bool) → Bool) (hf : ClosedL threeSATLang f)
+    (R : (Fin 3 → Bool) → Bool) : Closed R f :=
+  closed_of_pp _ f hf R (every_ternary_pp_threeSAT R)
+
+def relZero : (Fin 3 → Bool) → Bool := fun t => !t 0
+def relOne : (Fin 3 → Bool) → Bool := fun t => t 0
+def relAnd : (Fin 3 → Bool) → Bool := fun t => t 2 == (t 0 && t 1)
+def relOr : (Fin 3 → Bool) → Bool := fun t => t 2 == (t 0 || t 1)
+
+lemma pol_zero {m} (f : (Fin m → Bool) → Bool) (h : Closed relZero f) : f (fun _ => false) = false := by
+  have := h (fun _ _ => false) (fun _ => rfl); simpa [relZero] using this
+
+lemma pol_one {m} (f : (Fin m → Bool) → Bool) (h : Closed relOne f) : f (fun _ => true) = true := by
+  have := h (fun _ _ => true) (fun _ => rfl); simpa [relOne] using this
+
+lemma pol_and {m} (f : (Fin m → Bool) → Bool) (h : Closed relAnd f) (x y : Fin m → Bool) :
+    f (fun i => x i && y i) = (f x && f y) := by
+  have := h (fun i => ![x i, y i, x i && y i]) (fun i => by simp [relAnd])
+  simpa [relAnd] using this
+
+lemma pol_or {m} (f : (Fin m → Bool) → Bool) (h : Closed relOr f) (x y : Fin m → Bool) :
+    f (fun i => x i || y i) = (f x || f y) := by
+  have := h (fun i => ![x i, y i, x i || y i]) (fun i => by simp [relOr])
+  simpa [relOr] using this
+
+/-- unit vector. -/
+def unitV {m : ℕ} (i : Fin m) : Fin m → Bool := fun j => decide (j = i)
+
+/-- every polymorphism of the full 3-SAT clause language is a projection (every arity m). -/
+theorem pol_threeSAT_proj {m : ℕ} (f : (Fin m → Bool) → Bool) (hf : ClosedL threeSATLang f) :
+    ∃ i : Fin m, ∀ x, f x = x i := by
+  have h0 := pol_zero f (threeSAT_pol_all_ternary f hf _)
+  have h1 := pol_one f (threeSAT_pol_all_ternary f hf _)
+  have hA := pol_and f (threeSAT_pol_all_ternary f hf _)
+  have hO := pol_or f (threeSAT_pol_all_ternary f hf _)
+  -- f ⊤ = sup of f on unit vectors
+  have hsup : ∀ s : Finset (Fin m), f (fun j => decide (j ∈ s)) = s.sup (fun i => f (unitV i)) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simpa using h0
+    | insert a s ha ih =>
+      rw [Finset.sup_insert, ← ih]
+      have : (fun j => decide (j ∈ insert a s)) = (fun j => unitV a j || decide (j ∈ s)) := by
+        funext j; simp [unitV, Finset.mem_insert]
+      rw [this, hO]; rfl
+  have htop := hsup Finset.univ
+  simp only [Finset.mem_univ, decide_true] at htop
+  rw [h1] at htop
+  obtain ⟨i, hi⟩ : ∃ i, f (unitV i) = true := by
+    by_contra hno; push_neg at hno
+    have : Finset.univ.sup (fun i => f (unitV i)) = false :=
+      (Finset.sup_eq_bot_iff _ _).2 (fun i _ => by simpa using hno i)
+    rw [this] at htop; exact absurd htop (by simp)
+  refine ⟨i, fun x => ?_⟩
+  cases hx : x i
+  · have e : (fun j => x j && unitV i j) = fun _ => false := by
+      funext j; by_cases hj : j = i
+      · subst hj; simp [hx, unitV]
+      · simp [unitV, hj]
+    have := hA x (unitV i); rw [e, h0, hi] at this; simpa using this.symm
+  · have e : (fun j => x j || unitV i j) = x := by
+      funext j; by_cases hj : j = i
+      · subst hj; simp [hx, unitV]
+      · simp [unitV, hj]
+    have := hO x (unitV i); rw [e, hi] at this; simpa using this
+
+/-- conversely every projection is a polymorphism of every relation. -/
+theorem proj_closed {w m : ℕ} (R : (Fin w → Bool) → Bool) (i : Fin m) : Closed R (fun x => x i) :=
+  fun ts hts => hts i
+
+/-- rule-level reading: combining any m solutions of 3-clause constraints coordinatewise by a polymorphism
+  returns one of the inputs — the 3-SAT language gives no structure to build a new solution from old ones. -/
+theorem threeSAT_combination_is_input {m w : ℕ} (f : (Fin m → Bool) → Bool) (hf : ClosedL threeSATLang f) :
+    ∃ i : Fin m, ∀ ts : Fin m → Fin w → Bool, (fun j => f (fun i' => ts i' j)) = ts i := by
+  obtain ⟨i, hi⟩ := pol_threeSAT_proj f hf
+  exact ⟨i, fun ts => funext fun j => hi _⟩
+
+/-- weak near-unanimity (arity m ≥ 2, idempotent). -/
+def WNU {m : ℕ} (f : (Fin m → Bool) → Bool) : Prop :=
+  (∀ b, f (fun _ => b) = b) ∧
+  ∀ (x y : Bool) (j j' : Fin m), f (Function.update (fun _ => y) j x) = f (Function.update (fun _ => y) j' x)
+
+/-- 4-ary Siggers identity s(a,r,e,a) = s(r,a,r,e) (Kearnes–Marković–McKenzie form), idempotent. -/
+def Siggers (f : (Fin 4 → Bool) → Bool) : Prop :=
+  (∀ b, f (fun _ => b) = b) ∧ ∀ a r e : Bool, f ![a, r, e, a] = f ![r, a, r, e]
+
+theorem no_WNU_threeSAT {m : ℕ} (hm : 2 ≤ m) :
+    ¬ ∃ f : (Fin m → Bool) → Bool, ClosedL threeSATLang f ∧ WNU f := by
+  rintro ⟨f, hf, -, hw⟩
+  obtain ⟨i, hi⟩ := pol_threeSAT_proj f hf
+  obtain ⟨j, hj⟩ : ∃ j : Fin m, j ≠ i := by
+    by_cases h0 : i.val = 0
+    · exact ⟨⟨1, by omega⟩, fun e => by have := congrArg Fin.val e; simp at this; omega⟩
+    · exact ⟨⟨0, by omega⟩, fun e => by have := congrArg Fin.val e; simp at this; omega⟩
+  have := hw true false i j
+  rw [hi, hi] at this
+  simp [Function.update, hj.symm] at this
+
+theorem no_Siggers_threeSAT : ¬ ∃ f, ClosedL threeSATLang f ∧ Siggers f := by
+  rintro ⟨f, hf, -, hs⟩
+  obtain ⟨i, hi⟩ := pol_threeSAT_proj f hf
+  fin_cases i
+  · have := hs true false false; rw [hi, hi] at this; simp at this
+  · have := hs true false false; rw [hi, hi] at this; simp at this
+  · have := hs false false true; rw [hi, hi] at this; simp at this
+  · have := hs true false false; rw [hi, hi] at this; simp at this
+
+/-- contrast: 2-SAT has a majority (a ternary WNU), Horn a binary WNU (AND), XOR a ternary WNU (minority). -/
+theorem maj_WNU : WNU opMaj := by unfold WNU opMaj; decide
+theorem and_WNU : WNU opAnd := by unfold WNU opAnd; decide
+theorem min_WNU : WNU opMin := by unfold WNU opMin; decide
+
+
+/-! ## Part C draft: the requirement on the shortcut's OWN process (“must be done”, not “can't be done”).
+  By 1.2 the candidate's own process is computation that is not skipped; by 1.3 its steps count within n^k + k.
+  Three readings of “the requirement applies to the candidate e” as a trigger. Not wired. -/
+
+/-- the requirement on candidate e at the fixed k: its own run reads L within n^k + k. -/
+def FitsWith (L : ℕ → Prop) (e k : ℕ) : Prop := ∀ x, acceptsWithin e x (polyBound x k) ↔ L x
+
+theorem exists_fitsWith_iff (L : ℕ → Prop) (k : ℕ) : (∃ e, FitsWith L e k) ↔ FirstStepFits L k := Iff.rfl
+
+/-- the requirement is literally the matrix of the target: ℕ ⊧ σ_SAT ↔ some candidate meets it at some k. -/
+theorem requirement_is_target : ℕ↓[ℒₒᵣ] ⊧ σ_SAT ↔ ∃ e k, FitsWith SatNat e k := nat_models_σ_SAT_iff_exists
+
+/-- reading (ii): trigger at the delivered candidate = “its process is not yet inside the window”. At a delivery
+  step the delivered content IS FitsWith (the matrix), so the trigger is off there: it blocks nothing (2-SAT or 3-SAT). -/
+def TrigDelivered (L : ℕ → Prop) (e k : ℕ) : Prop := ¬ FitsWith L e k
+
+theorem trigDelivered_off (L : ℕ → Prop) (e k : ℕ) (h : FitsWith L e k) : ¬ TrigDelivered L e k := fun t => t h
+
+/-- reading (iii): trigger = “no candidate meets the requirement” at k. For 3-SAT at every k this is ¬ ClayPVersusNP. -/
+def TrigAll (L : ℕ → Prop) (k : ℕ) : Prop := ∀ e, ¬ FitsWith L e k
+
+theorem trigAll_SAT_iff : (∀ k, TrigAll SatNat k) ↔ ¬ Millennium.ClayPVersusNP := by
+  rw [← firstStep_never_fits_SAT_iff]
+  exact forall_congr' fun k => ⟨fun h ⟨e, he⟩ => h e he, fun h e he => h ⟨e, he⟩⟩
+
+/-- 2-SAT under reading (iii): if some candidate (APT) meets the requirement at k, the trigger is off at k. -/
+theorem trigAll_off_of_fit (L : ℕ → Prop) (k e : ℕ) (h : FitsWith L e k) : ¬ TrigAll L k := fun t => t e h
+
+
+/-! ## on any bounded n-range the computation falls inside the window (+k alone suffices);
+  beyond some N_k it exceeds n^k + k. Matches 34c1dc8 `lastMeetAt_of_bounded` / `targetNegDoneUpTo_holds`
+  (bounded n-range: 算完 holds) versus the unbounded range of the target. -/
+
+theorem boundedRange_fits (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) (N : ℕ) :
+    ∃ k : ℕ, ∀ n : ℕ, n ≤ N → r * (2:ℝ) ^ ((n:ℝ) / c) ≤ (n:ℝ) ^ k + k := by
+  refine ⟨⌈r * (2:ℝ) ^ ((N:ℝ) / c)⌉₊, fun n hn => ?_⟩
+  have h1 : r * (2:ℝ) ^ ((n:ℝ) / c) ≤ r * (2:ℝ) ^ ((N:ℝ) / c) := by
+    gcongr
+    norm_num
+  have h2 := Nat.le_ceil (r * (2:ℝ) ^ ((N:ℝ) / c))
+  have h3 : (0:ℝ) ≤ (n:ℝ) ^ ⌈r * (2:ℝ) ^ ((N:ℝ) / c)⌉₊ := by positivity
+  linarith
+
+theorem boundedRange_fits_input (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) (N : ℕ) :
+    ∃ k : ℕ, ∀ x : ℕ, inputLen x ≤ N → r * (2:ℝ) ^ ((inputLen x : ℝ) / c) ≤ (polyBound x k : ℝ) := by
+  obtain ⟨k, hk⟩ := boundedRange_fits c hc r hr N
+  exact ⟨k, fun x hx => by simpa [polyBound] using hk (inputLen x) hx⟩
+
+/-- the observation window: every bounded range fits some k; every fixed k is exceeded beyond some N_k. -/
+theorem observationWindow (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) :
+    (∀ N : ℕ, ∃ k : ℕ, ∀ n : ℕ, n ≤ N → r * (2:ℝ) ^ ((n:ℝ) / c) ≤ (n:ℝ) ^ k + k) ∧
+    (∀ k : ℕ, ∃ Nk : ℕ, ∀ n : ℕ, Nk ≤ n → ((n:ℝ) ^ k + k) < r * (2:ℝ) ^ ((n:ℝ) / c)) :=
+  ⟨boundedRange_fits c hc r hr, fun k => fixedRatio_exceeds k c hc r hr⟩
+
+/-- optional: solution sets of XOR systems (any auxiliaries) are affine: closed under minority. -/
+theorem xorSystem_closed_min {n a : ℕ} (atoms : List (Atom (n + a)))
+    (h : ∀ A ∈ atoms, (⟨A.w, A.rel⟩ : Σ v : ℕ, (Fin v → Bool) → Bool) ∈ xorLang) :
+    ClosedP (ppRel atoms) opMin :=
+  pp_closed atoms opMin (fun A hA => xor_closedL_min _ (h A hA))
+
+
+/-! ## ONE step vs TWO steps. Gate = “the language's polymorphisms are only projections”.
+  Tractable languages supply a fixed bounded-arity combining operation (majority, AND, OR, minority): the
+  shortcut's own process is given by the structure, so fitting n into n^k + k and fitting the process are the
+  same act (one step). Under 3-SAT, Pol = projections (`pol_threeSAT_proj`): the structure supplies no rule for the
+  shortcut's own process, which by 1.2 (not skipped) and 1.3 (counted within n^k + k) must itself be fitted — the
+  second compression arises as a TASK (must be done), not as “cannot be done”. Not wired into MeetRound or any
+  endpoint. -/
+
+/-- the constraint language admits only projections as polymorphisms (every arity m). -/
+def OnlyProjections (L : Lang) : Prop :=
+  ∀ (m : ℕ) (f : (Fin m → Bool) → Bool), ClosedL L f → ∃ i : Fin m, f = fun t => t i
+
+/-- the gated task: the language is projection-only, and the (iii) task holds at the step's data. -/
+def SecondCompressionTaskP (L : Lang) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  OnlyProjections L ∧ SecondCompressionTask xa kb
+
+theorem onlyProjections_threeSAT : OnlyProjections threeSATLang := fun _ f hf =>
+  let ⟨i, hi⟩ := pol_threeSAT_proj f hf; ⟨i, funext hi⟩
+
+/-- a non-projection polymorphism switches the gate off (one step). -/
+theorem not_onlyProjections_of {m : ℕ} (L : Lang) (f : (Fin m → Bool) → Bool) (hf : ClosedL L f)
+    (hnp : ∀ i : Fin m, ∃ t, f t ≠ t i) : ¬ OnlyProjections L := by
+  intro h
+  obtain ⟨i, hi⟩ := h m f hf
+  obtain ⟨t, ht⟩ := hnp i
+  exact ht (congrFun hi t)
+
+theorem opMaj_not_proj : ∀ i : Fin 3, ∃ t, opMaj t ≠ t i := by unfold opMaj; decide
+theorem opAnd_not_proj : ∀ i : Fin 2, ∃ t, opAnd t ≠ t i := by unfold opAnd; decide
+theorem opOr_not_proj : ∀ i : Fin 2, ∃ t, opOr t ≠ t i := by unfold opOr; decide
+theorem opMin_not_proj : ∀ i : Fin 3, ∃ t, opMin t ≠ t i := by unfold opMin; decide
+
+theorem not_onlyProjections_twoSAT : ¬ OnlyProjections twoSATLang :=
+  not_onlyProjections_of _ _ twoSAT_closedL_maj opMaj_not_proj
+theorem not_onlyProjections_horn : ¬ OnlyProjections hornLang :=
+  not_onlyProjections_of _ _ horn_closedL_and opAnd_not_proj
+theorem not_onlyProjections_dualHorn : ¬ OnlyProjections dualHornLang :=
+  not_onlyProjections_of _ _ dualHorn_closedL_or opOr_not_proj
+theorem not_onlyProjections_xor : ¬ OnlyProjections xorLang :=
+  not_onlyProjections_of _ _ xor_closedL_min opMin_not_proj
+
+theorem gateP_off_twoSAT (xa kb : (ℕ → ℕ) → ℕ) : ¬ SecondCompressionTaskP twoSATLang xa kb :=
+  fun h => not_onlyProjections_twoSAT h.1
+theorem gateP_off_horn (xa kb : (ℕ → ℕ) → ℕ) : ¬ SecondCompressionTaskP hornLang xa kb :=
+  fun h => not_onlyProjections_horn h.1
+theorem gateP_off_dualHorn (xa kb : (ℕ → ℕ) → ℕ) : ¬ SecondCompressionTaskP dualHornLang xa kb :=
+  fun h => not_onlyProjections_dualHorn h.1
+theorem gateP_off_xor (xa kb : (ℕ → ℕ) → ℕ) : ¬ SecondCompressionTaskP xorLang xa kb :=
+  fun h => not_onlyProjections_xor h.1
+
+/-- on for 3-SAT: exactly the (iii) task. Decided by a finite polymorphism computation; ClayPVersusNP never occurs. -/
+theorem gateP_threeSAT_iff (xa kb : (ℕ → ℕ) → ℕ) :
+    SecondCompressionTaskP threeSATLang xa kb ↔ SecondCompressionTask xa kb :=
+  ⟨fun h => h.2, fun h => ⟨onlyProjections_threeSAT, h⟩⟩
+
+/-- not empty, on side: at the free instance n with k fixed once, the gate holds for 3-SAT (命题 A (iii)). -/
+theorem gateP_threeSAT_on (k : ℕ) :
+    SecondCompressionTaskP threeSATLang (fun f => f 0) (fun _ => k) :=
+  ⟨onlyProjections_threeSAT, secondCompressionTask_of_propA k⟩
+
+/-- not empty, off side: on a bounded n-range (one closed instance) the gate is off even for 3-SAT,
+  so “算完” holds there (as `lastMeetAt_closed` / `lastMeetAt_of_bounded`). -/
+theorem gateP_off_closed (L : Lang) (x k : ℕ) :
+    ¬ SecondCompressionTaskP L (fun _ => x) (fun _ => k) :=
+  fun h => not_secondCompressionTask_closed x k h.2
+
+theorem gateP_bounded_finishes (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    ¬ SecondCompressionTaskP threeSATLang (fun _ => x) (fun _ => k) ∧
+      lastMeetAt (fun _ => x) (fun _ => k) (fun _ => t) :=
+  ⟨gateP_off_closed _ x k, lastMeetAt_closed x k t ht⟩
+
+/- Comment-only draft (NOT proved, NOT wired). With a map `langOf : (target predicate) → Lang` and
+  `SecondCompressionTaskP (langOf φ)` in place of `SecondCompressionTask` inside MeetRound / the t-cell clauses,
+  giving `ClayDerivesTP`:
+
+    theorem clay_eq_end_P (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesTP σ_SAT
+      -- langOf σ_SAT = threeSATLang; gateP_threeSAT_iff reduces it to the present clay_eq_endT.
+    theorem clay_ne_end_P (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesTP (∼σ_SAT)
+      -- same reduction to clay_ne_endT.
+    theorem clayDerivesTP_twoSAT (p : 𝗣𝗔.Proof σ2) : ClayDerivesTP σ2
+      -- σ2 = σL ρ2 for a 2-SAT predicate; gateP_off_twoSAT makes every t-cell clause hold (one step).
+
+  Wiring still missing:
+  (a) `langOf`: a map from the target predicate (the ρ0 inside σL ρ0) to its constraint language; at present Lang
+      lives only on the meta level, no PA formula carries it.
+  (b) `SatNat` as SAT(threeSATLang): a proof that the arithmetised SatNat is the CSP of threeSATLang under the
+      Encodable coding (the CNF decoding must match `clauseRel`).
+  (c) a 2-SAT instance `σ2 = σL ρ2`, its predicate `Sat2Nat` as SAT(twoSATLang), and an actual PA proof of σ2
+      (a formalised linear-time 2-SAT machine, its `acceptsWithin` run bound, and its correctness, all inside PA).
+  (d) re-proving the t-cell lemmas (`tCellDoneExs`, `tCellDoneAll`, `targetNegDone_iff`, the endpoint lemmas)
+      with the gated task.
+  Honest limit: “OnlyProjections ⇒ the second compression cannot be escaped by any machine” is NOT derived; for
+  all machines it is P ≠ NP. The gate says only that the task is required (must be done). -/
+
+
+/-! ## the OnlyProjections gate WIRED into the endpoint (new copy; 34c1dc8 objects untouched).
+
+   Rebuttal to “can some unknown shortcut use 3-SAT's structure to compress in one step?”:
+  3-SAT is completely free — its constraint language has only projections as polymorphisms
+  (`pol_threeSAT_proj`). The gate below reads ONLY the environment (the target's constraint language) and the
+  target's own n-range at fixed k (命题 A (iii)); it never quantifies over machines, codes e, or unknown shortcuts.
+  In tractable environments the language supplies a fixed bounded-arity combining operation (majority, AND, OR,
+  minority), so fitting n into n^k + k and fitting the shortcut's own process are one act (one step). Under 3-SAT
+  the environment supplies no closure operation, so the shortcut's own process is itself computation (1.2, not
+  skipped) counted within n^k + k (1.3): the second compression arises as a TARGET REQUIREMENT (it must be done).
+  It is not a lower bound, it does not say the computation exceeds polynomial time, and no shortcut stops working:
+  shortcuts keep working and what they save stays saved. -/
+
+section GateP
+open Encodable
+open scoped FFL.FirstOrder.Arithmetic
+open FFL.FirstOrder.Arithmetic FFL.FirstOrder.Semiformula
+open Cslib.Logic.PL
+open Cslib.Complexity
+
+/-! ### Step 1: languages as sets, SAT(Γ), SatNat = SAT(all clause relations) ⊇ threeSATLang, monotonicity. -/
+
+abbrev LangS := Set (Σ w : ℕ, (Fin w → Bool) → Bool)
+
+def ofLang (L : Lang) : LangS := {R | R ∈ L}
+
+def ClosedS {m : ℕ} (Γ : LangS) (f : (Fin m → Bool) → Bool) : Prop := ∀ R ∈ Γ, Closed R.2 f
+
+/-- the environment supplies no combining operation: every polymorphism (any arity) is a projection. -/
+def OnlyProjectionsS (Γ : LangS) : Prop :=
+  ∀ (m : ℕ) (f : (Fin m → Bool) → Bool), ClosedS Γ f → ∃ i : Fin m, f = fun t => t i
+
+/-- monotone: a larger language has fewer polymorphisms. -/
+theorem onlyProjectionsS_mono {Γ Δ : LangS} (h : Γ ⊆ Δ) (hΓ : OnlyProjectionsS Γ) : OnlyProjectionsS Δ :=
+  fun m f hf => hΓ m f (fun R hR => hf R (h hR))
+
+theorem onlyProjectionsS_ofLang (L : Lang) : OnlyProjectionsS (ofLang L) ↔ OnlyProjections L := Iff.rfl
+
+/-- the relation of a CNF clause (literal (v, b) reads σ v = b; sign b). -/
+def clauseSign (c : Clause ℕ) : Fin c.length → Bool := fun j => (c.get j).2
+def clauseRelOf (c : Clause ℕ) : Σ w : ℕ, (Fin w → Bool) → Bool := ⟨c.length, clauseRel (clauseSign c)⟩
+
+/-- faithfulness: a clause holds exactly when its relation holds on the values of its variables. -/
+theorem clause_eval_eq (σ : ℕ → Bool) (c : Clause ℕ) :
+    Clause.eval σ c = clauseRel (clauseSign c) (fun j => σ (c.get j).1) := by
+  simp only [Clause.eval, clauseRel, clauseSign]
+  rw [Bool.eq_iff_iff]
+  simp only [List.any_eq_true, List.mem_finRange, true_and]
+  constructor
+  · rintro ⟨l, hl, h⟩
+    obtain ⟨j, rfl⟩ := List.get_of_mem hl
+    exact ⟨j, by simpa [Literal.eval] using h⟩
+  · rintro ⟨j, h⟩
+    exact ⟨c.get j, List.get_mem c j, by simpa [Literal.eval] using h⟩
+
+def InLangS (Γ : LangS) (φ : CNF ℕ) : Prop := ∀ c ∈ φ, clauseRelOf c ∈ Γ
+
+/-- SAT(Γ) on encoded inputs: x decodes to the encoding of a satisfiable CNF all of whose clause relations lie in Γ. -/
+def SATΓ (Γ : LangS) (x : ℕ) : Prop :=
+  ∃ w : List Bool, decode (α := List Bool) x = some w ∧
+    ∃ φ : CNF ℕ, encCNF φ = w ∧ InLangS Γ φ ∧ φ.Satisfiable
+
+/-- the language of general CNF-SAT: every clause relation of every width. -/
+def cnfLangS : LangS := {R | ∃ (w : ℕ) (s : Fin w → Bool), R = ⟨w, clauseRel s⟩}
+
+theorem satNat_iff_SATΓ (x : ℕ) : SatNat x ↔ SATΓ cnfLangS x := by
+  unfold SatNat SATΓ
+  cases h : decode (α := List Bool) x with
+  | none => simp
+  | some w =>
+    simp only [satBits_iff]
+    constructor
+    · rintro ⟨φ, h1, h2⟩; exact ⟨w, rfl, φ, h1, fun c _ => ⟨_, _, rfl⟩, h2⟩
+    · rintro ⟨w', hw', φ, h1, -, h2⟩
+      cases Option.some.inj hw'
+      exact ⟨φ, h1, h2⟩
+
+theorem threeSAT_sub_cnf : ofLang threeSATLang ⊆ cnfLangS := by
+  intro R hR
+  simp only [ofLang, threeSATLang, Set.mem_ofPred_eq, List.mem_map] at hR
+  obtain ⟨i, -, rfl⟩ := hR
+  exact ⟨3, _, rfl⟩
+
+/-- SatNat's language is projection-only (from `pol_threeSAT_proj` by monotonicity). -/
+theorem onlyProjections_cnf : OnlyProjectionsS cnfLangS :=
+  onlyProjectionsS_mono threeSAT_sub_cnf ((onlyProjectionsS_ofLang _).2 onlyProjections_threeSAT)
+
+/-- the 2-SAT language: every 2-clause relation. -/
+def twoLangS : LangS := {R | ∃ s : Fin 2 → Bool, R = ⟨2, clauseRel s⟩}
+
+theorem ofLang_twoSAT_sub : ofLang twoSATLang ⊆ twoLangS := by
+  intro R hR
+  simp only [ofLang, twoSATLang, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with rfl | rfl | rfl | rfl <;> exact ⟨_, rfl⟩
+
+theorem not_onlyProjections_two : ¬ OnlyProjectionsS twoLangS := by
+  intro h
+  obtain ⟨i, hi⟩ := h 3 opMaj (fun R hR => by obtain ⟨s, rfl⟩ := hR; exact twoClause_maj s)
+  obtain ⟨t, ht⟩ := opMaj_not_proj i
+  exact ht (congrFun hi t)
+
+theorem not_onlyProjections_horn_S : ¬ OnlyProjectionsS (ofLang hornLang) :=
+  fun h => not_onlyProjections_horn ((onlyProjectionsS_ofLang _).1 h)
+theorem not_onlyProjections_dualHorn_S : ¬ OnlyProjectionsS (ofLang dualHornLang) :=
+  fun h => not_onlyProjections_dualHorn ((onlyProjectionsS_ofLang _).1 h)
+theorem not_onlyProjections_xor_S : ¬ OnlyProjectionsS (ofLang xorLang) :=
+  fun h => not_onlyProjections_xor ((onlyProjectionsS_ofLang _).1 h)
+
+lemma sigma_two {w : ℕ} (hw : w = 2) (s : Fin w → Bool) :
+    ∃ s' : Fin 2 → Bool, (⟨w, clauseRel s⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) = ⟨2, clauseRel s'⟩ := by
+  subst hw; exact ⟨s, rfl⟩
+
+theorem clauseRelOf_mem_two (c : Clause ℕ) : clauseRelOf c ∈ twoLangS ↔ c.length = 2 := by
+  constructor
+  · rintro ⟨s, hs⟩; exact congrArg Sigma.fst hs
+  · intro h; exact sigma_two h _
+
+/-! ### the 2-SAT predicate as an arithmetic formula (primitive recursive, via `codeOfPartrec'`). -/
+
+def width2Check (φ : CNF ℕ) : Bool := φ.all (fun c => c.length == 2)
+
+def sat2CheckBits (w : List Bool) : Bool :=
+  decide (isEncCNF w) && satCheck (decodeCNFWord w) && width2Check (decodeCNFWord w)
+
+def sat2Check (x : ℕ) : Bool := Option.casesOn (decode (α := List Bool) x) false sat2CheckBits
+
+lemma primrec_width2Check : Primrec width2Check := by
+  have hp : Primrec₂ (fun (_ : CNF ℕ) (c : Clause ℕ) => c.length == 2) :=
+    (Primrec.beq.comp (Primrec.list_length.comp Primrec.snd) (Primrec.const 2))
+  exact (Primrec.list_all Primrec.id hp).of_eq fun _ => rfl
+
+lemma primrec_sat2CheckBits : Primrec sat2CheckBits :=
+  (Primrec.and.comp (Primrec.and.comp primrec_isEncCNF.decide (primrec_satCheck.comp primrec_decodeCNFWord))
+    (primrec_width2Check.comp primrec_decodeCNFWord)).of_eq fun _ => rfl
+
+lemma primrec_sat2Check : Primrec sat2Check :=
+  (Primrec.option_casesOn (Primrec.decode (α := List Bool)) (Primrec.const false)
+    (show Primrec₂ (fun _ : ℕ => sat2CheckBits) from primrec_sat2CheckBits.comp Primrec.snd)).of_eq fun _ => rfl
+
+theorem sat2Check_eq_true_iff (x : ℕ) : sat2Check x = true ↔ SATΓ twoLangS x := by
+  unfold sat2Check SATΓ
+  cases h : decode (α := List Bool) x with
+  | none => simp
+  | some w =>
+    simp only [sat2CheckBits, Bool.and_eq_true, decide_eq_true_eq, satCheck_eq_true_iff, decodeCNFWord_eq,
+      width2Check, List.all_eq_true, beq_iff_eq, InLangS, clauseRelOf_mem_two]
+    constructor
+    · rintro ⟨⟨hw, hs⟩, h2⟩; exact ⟨w, rfl, _, hw, h2, hs⟩
+    · rintro ⟨w', hw', φ, rfl, h2, hs⟩
+      cases Option.some.inj hw'
+      rw [decCNF.decode_enc]
+      exact ⟨⟨isEncCNF_encCNF φ, hs⟩, h2⟩
+
+def sat2Char (v : List.Vector ℕ 1) : ℕ := cond (sat2Check (v.get 0)) 1 0
+
+lemma partrec'_sat2Char : Nat.Partrec' (fun v : List.Vector ℕ 1 => Part.some (sat2Char v)) :=
+  Nat.Partrec'.of_part <| (Primrec.to_comp
+    ((Primrec.cond (primrec_sat2Check.comp (Primrec.vector_get.comp Primrec.id (Primrec.const 0)))
+      (Primrec.const 1) (Primrec.const 0)).of_eq fun _ => rfl)).partrec.of_eq fun _ => rfl
+
+noncomputable def sat2Graph : ArithmeticSemisentence 2 := codeOfPartrec' (fun v => Part.some (sat2Char v))
+noncomputable def sat2Formula : ArithmeticSemisentence 1 := sat2Graph /[‘1’, #0]
+
+theorem sat2Formula_spec (x : ℕ) : sat2Formula.Evalb ![x] ↔ SATΓ twoLangS x := by
+  have hgraph : sat2Formula.Evalb ![x] ↔ sat2Graph.Evalb (1 :> ![x]) := by
+    simp [sat2Formula, Semiformula.eval_substs]
+  refine hgraph.trans ?_
+  have hs : sat2Graph.Evalb (1 :> ![x]) ↔ 1 = sat2Char (List.Vector.ofFn ![x]) := by
+    simpa [sat2Graph] using codeOfPartrec'_spec partrec'_sat2Char (y := 1) (v := ![x])
+  have hc : sat2Char (List.Vector.ofFn ![x]) = cond (sat2Check x) 1 0 := by simp [sat2Char]
+  rw [hs, hc, ← sat2Check_eq_true_iff]
+  cases sat2Check x <;> simp
+
+/-- the environment's own rules supply a closure operation that builds the first step: constants (the all-0 / all-1
+  assignment), AND (minimal model), OR (maximal model), majority (2-decomposition), minority (affine span).
+  This speaks only about the environment Γ; it quantifies over no machine. -/
+def EnvSupplies (Γ : LangS) : Prop :=
+  ClosedS Γ op0 ∨ ClosedS Γ op1 ∨ ClosedS Γ opAnd ∨ ClosedS Γ opOr ∨ ClosedS Γ opMaj ∨ ClosedS Γ opMin
+
+theorem op0_not_proj : ∀ i : Fin 1, ∃ t, op0 t ≠ t i := by unfold op0; decide
+theorem op1_not_proj : ∀ i : Fin 1, ∃ t, op1 t ≠ t i := by unfold op1; decide
+theorem opOr_not_proj' : ∀ i : Fin 2, ∃ t, opOr t ≠ t i := by unfold opOr; decide
+theorem opMin_not_proj' : ∀ i : Fin 3, ∃ t, opMin t ≠ t i := by unfold opMin; decide
+
+lemma not_closed_of_only {Γ : LangS} (h : OnlyProjectionsS Γ) {m : ℕ} (f : (Fin m → Bool) → Bool)
+    (hnp : ∀ i : Fin m, ∃ t, f t ≠ t i) : ¬ ClosedS Γ f := by
+  intro hf
+  obtain ⟨i, hi⟩ := h m f hf
+  obtain ⟨t, ht⟩ := hnp i
+  exact ht (congrFun hi t)
+
+/-- 2-SAT: the environment supplies majority. -/
+theorem envSupplies_2SAT : EnvSupplies twoLangS :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (fun R hR => by obtain ⟨s, rfl⟩ := hR; exact twoClause_maj s)))))
+
+/-- SatNat's environment (all clause relations, ⊇ 3-SAT) supplies none of them: from `pol_threeSAT_proj`
+  via `onlyProjections_cnf`. No machine is mentioned. -/
+theorem not_envSupplies_cnf : ¬ EnvSupplies cnfLangS := by
+  have h := onlyProjections_cnf
+  rintro (h0 | h1 | hA | hO | hM | hN)
+  · exact not_closed_of_only h _ op0_not_proj h0
+  · exact not_closed_of_only h _ op1_not_proj h1
+  · exact not_closed_of_only h _ opAnd_not_proj hA
+  · exact not_closed_of_only h _ opOr_not_proj' hO
+  · exact not_closed_of_only h _ opMaj_not_proj hM
+  · exact not_closed_of_only h _ opMin_not_proj' hN
+
+theorem envSupplies_horn_S : EnvSupplies (ofLang hornLang) := Or.inr (Or.inr (Or.inl horn_closedL_and))
+theorem envSupplies_dualHorn_S : EnvSupplies (ofLang dualHornLang) := Or.inr (Or.inr (Or.inr (Or.inl dualHorn_closedL_or)))
+theorem envSupplies_xor_S : EnvSupplies (ofLang xorLang) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr xor_closedL_min))))
+
+/-! ### Targets: a decision formula together with its constraint language (the map target ↦ language). -/
+
+structure ClayTarget where
+  formula : ArithmeticSemisentence 1
+  lang : LangS
+  spec : ∀ x, formula.Evalb ![x] ↔ SATΓ lang x
+
+noncomputable def ClayTarget.sentence (T : ClayTarget) : ArithmeticSentence :=
+  σL ((acceptsWithinFormula /[#3, #1, #0]) 🡘 (T.formula /[#1]))
+
+/-- the original Clay target: σ_SAT, language of general CNF-SAT. -/
+noncomputable def satTarget : ClayTarget := ⟨satFormula, cnfLangS, fun x => (satFormula_spec x).trans (satNat_iff_SATΓ x)⟩
+
+theorem satTarget_sentence : satTarget.sentence = σ_SAT := rfl
+
+/-- the 2-SAT target. -/
+noncomputable def twoSATTarget : ClayTarget := ⟨sat2Formula, twoLangS, sat2Formula_spec⟩
+
+/-! ### Step 2: the gate inside MeetRound. -/
+
+/-- the gate. Reads only the environment Γ (¬EnvSupplies,: switched from OnlyProjectionsS after the NAE finding) and the target's n-range at fixed k (the (iii)
+  task, 命题 A). No machine, no code e, no shortcut is quantified. The second compression is a target requirement
+  arising because the environment supplies no closure operation; it is not a lower bound, not “exceeds polynomial
+  time”, and no shortcut stops working. -/
+def SecondCompressionTaskG (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  ¬ EnvSupplies Γ ∧ SecondCompressionTask xa kb
+
+inductive MeetRoundP (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
+  | start : MeetRoundP Γ xa kb t0 0 t0
+  | again {i : ℕ} {W : (ℕ → ℕ) → ℕ} (j : (ℕ → ℕ) → ℕ) :
+      MeetRoundP Γ xa kb t0 i W → meets xa kb W → SecondCompressionTaskG Γ xa kb → (∀ f, j f < stepU xa kb f) →
+      MeetRoundP Γ xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
+
+def lastMeetAtP (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
+  ∃ i W, MeetRoundP Γ xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRoundP Γ xa kb t0 (i + 1) W'
+
+theorem meetRoundP_residual {Γ : LangS} {xa kb t0 : (ℕ → ℕ) → ℕ} {i : ℕ} {W : (ℕ → ℕ) → ℕ}
+    (h : MeetRoundP Γ xa kb t0 (i + 1) W) : ∀ f, 0 < W f ∧ W f ≤ stepU xa kb f := by
+  cases h with
+  | again j _ _ _ hj =>
+    intro f
+    have := (step_t_not_written_out (kb f) 0).2.1 (xa f) (j f) (hj f)
+    exact ⟨this.1, this.2.1⟩
+
+theorem meetRoundP_loop {Γ : LangS} {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressionTaskG Γ xa kb) {i : ℕ}
+    {W : (ℕ → ℕ) → ℕ} (h : MeetRoundP Γ xa kb t0 i W) (hm : meets xa kb W) :
+    ∃ W', MeetRoundP Γ xa kb t0 (i + 1) W' ∧ meets xa kb W' :=
+  have h' := MeetRoundP.again (fun _ => 0) h hm hR (fun f => polyBound_pos _ _)
+  ⟨_, h', fun f => (meetRoundP_residual h' f).2⟩
+
+/-- no last round when the gate is on (loop + residual). -/
+theorem no_lastMeetAtP_of_range {Γ : LangS} {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressionTaskG Γ xa kb) :
+    ¬ lastMeetAtP Γ xa kb t0 := by
+  rintro ⟨i, W, h, hm, hlast⟩
+  obtain ⟨W', h', _⟩ := meetRoundP_loop hR h hm
+  exact hlast W' h'
+
+/-- the clause exactly: 算完 iff the gate is off at the step's data and the handed t meets U. -/
+theorem lastMeetAtP_iff (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAtP Γ xa kb t0 ↔ ¬ SecondCompressionTaskG Γ xa kb ∧ meets xa kb t0 := by
+  constructor
+  · rintro ⟨i, W, h, hm, hlast⟩
+    have hR : ¬ SecondCompressionTaskG Γ xa kb := fun hR => no_lastMeetAtP_of_range hR ⟨i, W, h, hm, hlast⟩
+    refine ⟨hR, ?_⟩
+    cases h with
+    | start => exact hm
+    | again _ _ _ hR' _ => exact (hR hR').elim
+  · rintro ⟨hR, hm⟩
+    refine ⟨0, t0, .start, hm, fun W' h => ?_⟩
+    cases h with
+    | again _ _ _ hR' _ => exact hR hR'
+
+/-- in a projection-only environment the gated clause is the 34c1dc8 clause. -/
+theorem lastMeetAtP_iff_of_only {Γ : LangS} (hΓ : ¬ EnvSupplies Γ) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAtP Γ xa kb t0 ↔ lastMeetAt xa kb t0 := by
+  rw [lastMeetAtP_iff, lastMeetAt_iff, SecondCompressionTaskG]
+  exact ⟨fun ⟨h1, h2⟩ => ⟨fun h => h1 ⟨hΓ, h⟩, h2⟩, fun ⟨h1, h2⟩ => ⟨fun h => h1 h.2, h2⟩⟩
+
+/-- in an environment with a combining operation the second compression never arises: 算完 = one step
+  (the handed t meets U, rule 1.3's own count). -/
+theorem lastMeetAtP_iff_of_not_only {Γ : LangS} (hΓ : EnvSupplies Γ) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAtP Γ xa kb t0 ↔ meets xa kb t0 := by
+  rw [lastMeetAtP_iff]
+  exact ⟨fun h => h.2, fun h => ⟨fun g => g.1 hΓ, h⟩⟩
+
+theorem lastMeetAtP_of_lastMeetAt (Γ : LangS) {xa kb t0 : (ℕ → ℕ) → ℕ} (h : lastMeetAt xa kb t0) :
+    lastMeetAtP Γ xa kb t0 := by
+  obtain ⟨h1, h2⟩ := (lastMeetAt_iff _ _ _).1 h
+  exact (lastMeetAtP_iff _ _ _ _).2 ⟨fun g => h1 g.2, h2⟩
+
+/-- bounded n-range: 算完 holds in EVERY environment, including the projection-only one. -/
+theorem lastMeetAtP_of_bounded (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) (hB : ∃ B, ∀ f, inputLen (xa f) ≤ B)
+    (hm : meets xa kb t0) : lastMeetAtP Γ xa kb t0 :=
+  lastMeetAtP_of_lastMeetAt Γ (lastMeetAt_of_bounded xa kb t0 hB hm)
+
+def tCellDoneExsP (Γ : LangS) (a b : SyntacticSemiterm ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ) : Prop :=
+  lastMeetAtP Γ (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2
+
+def tCellDoneAllP (Γ : LangS) (a b : SyntacticSemiterm ℒₒᵣ 1) : Prop :=
+  lastMeetAtP Γ (allData a b).1 (allData a b).2.1 (allData a b).2.2
+
+def targetNegDoneP (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) : Prop :=
+  lastMeetAtP Γ (targetData k0).1 (targetData k0).2.1 (targetData k0).2.2
+
+theorem targetNegDoneP_iff (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) :
+    targetNegDoneP Γ k0 ↔ ¬ SecondCompressionTaskG Γ (targetData k0).1 (targetData k0).2.1 :=
+  (lastMeetAtP_iff _ _ _ _).trans ⟨fun h => h.1, fun h => ⟨h, fun _ => le_rfl⟩⟩
+
+/-- the step negating the target cannot stop in a projection-only environment (命题 A (iii) at fixed k + loop). -/
+theorem not_targetNegDoneP {Γ : LangS} (hΓ : ¬ EnvSupplies Γ) (k0 : SyntacticTerm ℒₒᵣ) :
+    ¬ targetNegDoneP Γ k0 :=
+  fun h => (targetNegDoneP_iff Γ k0).1 h ⟨hΓ, secondCompressionTask_target k0⟩
+
+def targetNegDoneUpToP (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : Prop :=
+  lastMeetAtP Γ (targetDataUpTo k0 B).1 (targetDataUpTo k0 B).2.1 (targetDataUpTo k0 B).2.2
+
+/-- bounded-range satisfiability of the ∼ clause in every environment (incl. SatNat's). -/
+theorem targetNegDoneUpToP_holds (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : targetNegDoneUpToP Γ k0 B :=
+  lastMeetAtP_of_lastMeetAt Γ (targetNegDoneUpTo_holds k0 B)
+
+theorem tCellDoneAllP_closed (Γ : LangS) (a0 b0 : SyntacticTerm ℒₒᵣ) (ha : a0.freeVariables = ∅) :
+    tCellDoneAllP Γ (Rew.bShift a0) (Rew.bShift b0) :=
+  lastMeetAtP_of_lastMeetAt Γ (tCellDoneAll_closed a0 b0 ha)
+
+/-- the step requirements with the gate (language Γ of the target). -/
+def ClayStepsP (Γ : LangS) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → tCellDoneExsP Γ a b τ) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation → tCellDoneAllP Γ a b) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation → targetNegDoneP Γ (w 0))
+
+/-- endpoint on plain PA proofs, requirements read on a cut-free normal form (hauptsatz), language Γ. -/
+def ClayDerivesTPat (Γ : LangS) (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsP Γ q.val
+
+/-- the = end / ∼ end of a target: the language is read off the target. -/
+def ClayDerivesTP (T : ClayTarget) : Prop := ClayDerivesTPat T.lang T.sentence
+def ClayDerivesTPneg (T : ClayTarget) : Prop := ClayDerivesTPat T.lang (∼T.sentence)
+
+/-! ### Step 3: both ends for the original Clay target (premise hCon only). -/
+
+theorem clay_eq_endTP (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesTPat cnfLangS σ_SAT := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ρ, τ, hk, d, hd⟩ := descent_eq_dataK hCon q.val q.property.1
+  exact no_lastMeetAtP_of_range ⟨not_envSupplies_cnf, secondCompressionTask_exs m k0 τ hk⟩
+    (hE Δ &m (Rew.bShift k0) ρ τ d hd)
+
+theorem clay_ne_endTP (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesTPat cnfLangS (∼σ_SAT) := by
+  rintro ⟨p, q, -, -, hT⟩
+  obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+  exact not_targetNegDoneP not_envSupplies_cnf (w 0) (hT Δ w x d hd)
+
+theorem clay_coreTP (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesTP satTarget ∧ ¬ ClayDerivesTPneg satTarget :=
+  ⟨clay_eq_endTP hCon, clay_ne_endTP hCon⟩
+
+/-! ### Step 4: environments with a combining operation are not blocked. -/
+
+/-- rule 1.3's own count at a delivery step: the handed t meets U (the one step). -/
+def HandsWithin {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+  ∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ)
+    (d : ⊢ᴸᴷ¹ Δ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+          ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+    StepOf (LK.Derivation.exs d) p.derivation → meets (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2
+
+/-- exact characterization when the environment supplies a combining operation: the gated steps are exactly
+  the one-step count; the second compression never arises (all, ∼ clauses hold outright). -/
+theorem clayStepsP_iff_of_not_only {Γ : LangS} (hΓ : EnvSupplies Γ) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) :
+    ClayStepsP Γ p ↔ HandsWithin p := by
+  constructor
+  · intro h Δ a b ρ τ d hd; exact (lastMeetAtP_iff_of_not_only hΓ _ _ _).1 (h.1 Δ a b ρ τ d hd)
+  · intro h
+    refine ⟨fun Δ a b ρ τ d hd => (lastMeetAtP_iff_of_not_only hΓ _ _ _).2 (h Δ a b ρ τ d hd),
+      fun Δ a b ρ s _ => (lastMeetAtP_iff_of_not_only hΓ _ _ _).2 (fun _ => le_rfl),
+      fun Δ w x d _ => (lastMeetAtP_iff_of_not_only hΓ _ _ _).2 (fun _ => le_rfl)⟩
+
+theorem gate_off_derives {Γ : LangS} (hΓ : EnvSupplies Γ) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ)
+    (h : HandsWithin (hauptsatzForm p).val) : ClayDerivesTPat Γ φ :=
+  ⟨p, hauptsatzForm p, (clayStepsP_iff_of_not_only hΓ _).2 h⟩
+
+/-- 2-SAT is not blocked: any PA proof of the 2-SAT target whose delivery steps hand t within U (one step)
+  gives ClayDerivesTP. The PA proof is an INPUT, not an axiom. -/
+theorem twoSAT_not_blocked (p : 𝗣𝗔.Proof twoSATTarget.sentence) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesTP twoSATTarget :=
+  gate_off_derives envSupplies_2SAT p h
+
+theorem horn_not_blocked {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesTPat (ofLang hornLang) φ := gate_off_derives envSupplies_horn_S p h
+theorem dualHorn_not_blocked {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesTPat (ofLang dualHornLang) φ := gate_off_derives envSupplies_dualHorn_S p h
+theorem xor_not_blocked {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesTPat (ofLang xorLang) φ := gate_off_derives envSupplies_xor_S p h
+
+/-- contrast (be5ab56 check, = end): under SatNat's language the SAME one-step count does not suffice: every PA
+  proof of σ_SAT, even one whose delivery steps all hand t within U, has a delivery step where the gate is on
+  (命题 A (iii) at fixed k) — the block comes from the trigger, not from HandsWithin or the shape. -/
+theorem sat_blocked_even_if_handsWithin (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.Proof σ_SAT)
+    (q : CutFreeForm p) (_h : HandsWithin q.val) : ¬ ClayStepsP cnfLangS q.val :=
+  fun hs => clay_eq_endTP hCon ⟨p, q, hs⟩
+
+/-! ### Step 5: non-emptiness. -/
+
+theorem clayDerivesTPat_verum (Γ : LangS) : ClayDerivesTPat Γ ⊤ := by
+  refine ⟨verumProof, ⟨verumProof, LK.Derivation.IsCutFree.verum, rfl⟩, ?_, ?_, ?_⟩
+  · intro Δ a b ρ τ d h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+  · intro Δ a b ρ s h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+  · intro Δ w x d h
+    have := isVerumStep_of_stepOf h rfl
+    simp [isVerumStep] at this
+
+theorem clayDerivesTPat_verum_cnf : ClayDerivesTPat cnfLangS ⊤ := clayDerivesTPat_verum _
+
+theorem handsWithin_verum : HandsWithin verumProof := by
+  intro Δ a b ρ τ d h
+  have := isVerumStep_of_stepOf h rfl
+  simp [isVerumStep] at this
+
+/-- be5ab56 check: in SatNat's projection-only environment, at a single white-box n (bounded range) with the handed
+  t within U, the gate is OFF and 算完 HOLDS; no round 1 exists. So the clause is not empty by shape. -/
+theorem be5ab56_check (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    ¬ EnvSupplies cnfLangS ∧ ¬ SecondCompressionTaskG cnfLangS (fun _ => x) (fun _ => k) ∧
+      lastMeetAtP cnfLangS (fun _ => x) (fun _ => k) (fun _ => t) ∧
+      ∀ W', ¬ MeetRoundP cnfLangS (fun _ => x) (fun _ => k) (fun _ => t) 1 W' := by
+  have hoff : ¬ SecondCompressionTaskG cnfLangS (fun _ => x) (fun _ => k) :=
+    fun h => not_secondCompressionTask_closed x k h.2
+  refine ⟨not_envSupplies_cnf, hoff, (lastMeetAtP_iff _ _ _ _).2 ⟨hoff, fun _ => ht⟩, fun W' h => ?_⟩
+  cases h with
+  | again _ _ _ hR _ => exact hoff hR
+
+/-- the gate is on under SatNat's language exactly where the (iii) task is (命题 A at fixed k). -/
+theorem gateG_cnf_iff (xa kb : (ℕ → ℕ) → ℕ) :
+    SecondCompressionTaskG cnfLangS xa kb ↔ SecondCompressionTask xa kb :=
+  ⟨fun h => h.2, fun h => ⟨not_envSupplies_cnf, h⟩⟩
+
+theorem gateG_cnf_on (k : ℕ) : SecondCompressionTaskG cnfLangS (fun f => f 0) (fun _ => k) :=
+  ⟨not_envSupplies_cnf, secondCompressionTask_of_propA k⟩
+
+end GateP
+
+/-! ## every Boolean relation of every arity m is pp-definable from 3-clauses.
+
+  Doc. An environment's structure is fully captured by its pp-closure: polymorphisms are preserved by
+  pp-definitions (`pp_closed`), so whatever structure an environment offers is a property shared by every relation
+  pp-definable in it. The pp-closure of the 3-SAT language is EVERY Boolean relation of every arity
+  (`every_relation_pp_threeSAT`, CNF + splitting each long clause with auxiliary existential variables). So there is
+  no hidden environment structure for any procedure to draw on beyond what every relation has (and the common
+  polymorphisms of all relations are the projections). An unknown machine's speedup is therefore its own process:
+  by 1.2 it is computation (not skipped), and by 1.3 its steps count within n^k + k — that requirement is the second
+  compression itself. This is a statement about the environment and the target's requirement; it is not a machine
+  lower bound and does not say any computation exceeds polynomial time. -/
+
+section PPAll
+
+/-- pp-definability of a Prop-valued relation (same notion as `PPDefinable`). -/
+def PPDefP {w : ℕ} (L : Lang) (P : (Fin w → Bool) → Prop) : Prop :=
+  ∃ (a : ℕ) (atoms : List (Atom (w + a))),
+    (∀ A ∈ atoms, (⟨A.w, A.rel⟩ : Σ v : ℕ, (Fin v → Bool) → Bool) ∈ L) ∧ ∀ t, P t ↔ ppRel atoms t
+
+theorem ppDefinable_iff_P {w : ℕ} (L : Lang) (R : (Fin w → Bool) → Bool) :
+    PPDefinable L R ↔ PPDefP L (fun t => R t = true) := Iff.rfl
+
+theorem ppDefP_congr {w : ℕ} {L : Lang} {P Q : (Fin w → Bool) → Prop} (h : ∀ t, P t ↔ Q t)
+    (hP : PPDefP L P) : PPDefP L Q := by
+  obtain ⟨a, atoms, hm, hi⟩ := hP
+  exact ⟨a, atoms, hm, fun t => (h t).symm.trans (hi t)⟩
+
+theorem ppDefP_true {w : ℕ} (L : Lang) : PPDefP L (fun _ : Fin w → Bool => True) :=
+  ⟨0, [], by simp, fun t => by simp [ppRel]⟩
+
+/-- re-index an atom along a map of variables. -/
+def Atom.remap {N M : ℕ} (g : Fin N → Fin M) (A : Atom N) : Atom M := ⟨A.w, A.rel, g ∘ A.scope⟩
+
+def emb1 (w a1 a2 : ℕ) : Fin (w + a1) → Fin (w + (a1 + a2)) :=
+  Fin.addCases (fun j => Fin.castAdd _ j) (fun k => Fin.natAdd w (Fin.castAdd a2 k))
+def emb2 (w a1 a2 : ℕ) : Fin (w + a2) → Fin (w + (a1 + a2)) :=
+  Fin.addCases (fun j => Fin.castAdd _ j) (fun k => Fin.natAdd w (Fin.natAdd a1 k))
+
+lemma append_emb1 {w a1 a2 : ℕ} (t : Fin w → Bool) (aux : Fin (a1 + a2) → Bool) (x : Fin (w + a1)) :
+    Fin.append t aux (emb1 w a1 a2 x) = Fin.append t (fun k => aux (Fin.castAdd a2 k)) x := by
+  refine Fin.addCases (fun j => ?_) (fun k => ?_) x <;> simp [emb1]
+
+lemma append_emb2 {w a1 a2 : ℕ} (t : Fin w → Bool) (aux : Fin (a1 + a2) → Bool) (x : Fin (w + a2)) :
+    Fin.append t aux (emb2 w a1 a2 x) = Fin.append t (fun k => aux (Fin.natAdd a1 k)) x := by
+  refine Fin.addCases (fun j => ?_) (fun k => ?_) x <;> simp [emb2]
+
+theorem ppDefP_and {w : ℕ} {L : Lang} {P Q : (Fin w → Bool) → Prop} (hP : PPDefP L P) (hQ : PPDefP L Q) :
+    PPDefP L (fun t => P t ∧ Q t) := by
+  obtain ⟨a1, at1, hm1, hi1⟩ := hP
+  obtain ⟨a2, at2, hm2, hi2⟩ := hQ
+  refine ⟨a1 + a2, at1.map (Atom.remap (emb1 w a1 a2)) ++ at2.map (Atom.remap (emb2 w a1 a2)), ?_, fun t => ?_⟩
+  · intro A hA
+    simp only [List.mem_append, List.mem_map] at hA
+    rcases hA with ⟨B, hB, rfl⟩ | ⟨B, hB, rfl⟩
+    · exact hm1 B hB
+    · exact hm2 B hB
+  · show P t ∧ Q t ↔ _
+    rw [hi1, hi2]
+    simp only [ppRel, List.mem_append, List.mem_map]
+    constructor
+    · rintro ⟨⟨x1, h1⟩, ⟨x2, h2⟩⟩
+      refine ⟨Fin.append x1 x2, fun A hA => ?_⟩
+      rcases hA with ⟨B, hB, rfl⟩ | ⟨B, hB, rfl⟩
+      · simpa [Atom.remap, append_emb1] using h1 B hB
+      · simpa [Atom.remap, append_emb2] using h2 B hB
+    · rintro ⟨x, h⟩
+      refine ⟨⟨fun k => x (Fin.castAdd a2 k), fun B hB => ?_⟩, ⟨fun k => x (Fin.natAdd a1 k), fun B hB => ?_⟩⟩
+      · simpa [Atom.remap, append_emb1] using h _ (Or.inl ⟨B, hB, rfl⟩)
+      · simpa [Atom.remap, append_emb2] using h _ (Or.inr ⟨B, hB, rfl⟩)
+
+theorem ppDefP_forall_list {w : ℕ} {L : Lang} {ι : Type} (l : List ι) (C : ι → (Fin w → Bool) → Prop)
+    (hC : ∀ i, PPDefP L (C i)) : PPDefP L (fun t => ∀ i ∈ l, C i t) := by
+  induction l with
+  | nil => exact ppDefP_congr (fun t => by simp) (ppDefP_true L)
+  | cons i l ih => exact ppDefP_congr (fun t => by simp) (ppDefP_and (hC i) ih)
+
+lemma clauseRel_true_iff {w : ℕ} (s t : Fin w → Bool) : clauseRel s t = true ↔ ∃ j, t j = s j := by
+  simp [clauseRel, List.any_eq_true]
+
+/-- a 3-clause atom with scope (x, y, z) (variables may repeat). -/
+def atom3 {N : ℕ} (s : Fin 3 → Bool) (x y z : Fin N) : Atom N := ⟨3, clauseRel s, ![x, y, z]⟩
+
+lemma atom3_eval {N : ℕ} (s : Fin 3 → Bool) (x y z : Fin N) (g : Fin N → Bool) :
+    (atom3 s x y z).rel (fun j => g ((atom3 s x y z).scope j)) = true ↔ g x = s 0 ∨ g y = s 1 ∨ g z = s 2 := by
+  simp [atom3, clauseRel_true_iff, Fin.exists_fin_succ]
+
+/-- splitting one clause of any width m with m + 1 auxiliaries z_0 … z_m:
+  ¬z_0, z_m, and (¬z_{i+1} ∨ z_i ∨ ℓ_i) for each i — all 3-clauses. -/
+theorem ppDefP_clause {m : ℕ} (s : Fin m → Bool) : PPDefP threeSATLang (fun t => ∃ j, t j = s j) := by
+  let z : Fin (m + 1) → Fin (m + (m + 1)) := fun i => Fin.natAdd m i
+  let v : Fin m → Fin (m + (m + 1)) := fun j => Fin.castAdd (m + 1) j
+  refine ⟨m + 1, atom3 ![false, false, false] (z 0) (z 0) (z 0) :: atom3 ![true, true, true]
+      (z (Fin.last m)) (z (Fin.last m)) (z (Fin.last m)) ::
+      (List.finRange m).map (fun i => atom3 ![false, true, s i] (z i.succ) (z i.castSucc) (v i)), ?_, fun t => ?_⟩
+  · intro A hA
+    simp only [List.mem_cons, List.mem_map] at hA
+    rcases hA with rfl | rfl | ⟨i, -, rfl⟩ <;> exact clause_mem_threeSAT _
+  · simp only [ppRel, List.forall_mem_cons, List.forall_mem_map, List.mem_finRange, true_implies]
+    simp only [atom3_eval, z, v, Fin.append_right, Fin.append_left, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, or_self]
+    constructor
+    · rintro ⟨j, hj⟩
+      refine ⟨fun i => decide (∃ j : Fin m, j.val < i.val ∧ t j = s j), ?_, ?_, fun i => ?_⟩
+      · simp
+      · simp only [decide_eq_true_eq, Fin.val_last]; exact ⟨j, j.isLt, hj⟩
+      · by_cases h : ∃ j : Fin m, j.val < i.val + 1 ∧ t j = s j
+        · obtain ⟨j', hj'1, hj'2⟩ := h
+          rcases Nat.lt_succ_iff_lt_or_eq.1 hj'1 with hlt | heq
+          · right; left; simp only [Fin.coe_castSucc, decide_eq_true_eq]; exact ⟨j', hlt, hj'2⟩
+          · right; right; have : j' = i := Fin.ext heq; subst this; exact hj'2
+        · left; simp only [Fin.val_succ, decide_eq_false_iff_not]; exact h
+    · rintro ⟨aux, h0, hm, hstep⟩
+      by_contra hno
+      push_neg at hno
+      have key : ∀ i (hi : i < m + 1), aux ⟨i, hi⟩ = false := by
+        intro i
+        induction i with
+        | zero => intro hi; exact h0
+        | succ i ih =>
+          intro hi
+          have hs := hstep ⟨i, by omega⟩
+          have e1 : (⟨i, by omega⟩ : Fin m).succ = ⟨i + 1, hi⟩ := rfl
+          have e2 : (⟨i, by omega⟩ : Fin m).castSucc = ⟨i, by omega⟩ := rfl
+          rw [e1, e2, ih (by omega)] at hs
+          rcases hs with hs | hs | hs
+          · exact hs
+          · exact absurd hs (by simp)
+          · exact absurd hs (hno _)
+      have := key m (by omega)
+      rw [show (⟨m, _⟩ : Fin (m + 1)) = Fin.last m from rfl] at this
+      rw [this] at hm; exact absurd hm (by simp)
+
+/-- every Boolean relation of every arity m is pp-definable from the 3-SAT language
+  (CNF over the excluded tuples, each long clause split with auxiliary existential variables). -/
+theorem every_relation_pp_threeSAT {m : ℕ} (R : (Fin m → Bool) → Bool) : PPDefinable threeSATLang R := by
+  classical
+  let us := ((Finset.univ : Finset (Fin m → Bool)).filter (fun u => R u = false)).toList
+  refine (ppDefinable_iff_P _ _).2 (ppDefP_congr (fun t => ?_)
+    (ppDefP_forall_list us (fun u t => ∃ j, t j = !u j) (fun u => ppDefP_clause _)))
+  rw [rel_eq_conj_clauses]
+  simp only [us, Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and, clauseRel_true_iff]
+
+/-- the 3-SAT pp-closure is every relation: any polymorphism of threeSATLang preserves every relation of every arity. -/
+theorem threeSAT_pol_preserves_all {w m : ℕ} (f : (Fin m → Bool) → Bool) (hf : ClosedL threeSATLang f)
+    (R : (Fin w → Bool) → Bool) : Closed R f := by
+  obtain ⟨a, atoms, hmem, hiff⟩ := every_relation_pp_threeSAT R
+  intro ts hts
+  have hc := pp_closed atoms f (fun A hA => hf _ (hmem A hA)) ts (fun i => (hiff (ts i)).1 (hts i))
+  exact (hiff _).2 hc
+
+end PPAll
+
+
+/-! ## DRAFT (scratch): first-step judgment, proved on both sides; step two as clause.
+  Copy of checks/clay_gateP.lean (7aeb45f) + this section. Not for the paper until . -/
+
+section Judgment
+
+/-! ### (1) The judgment: the environment supplies one of the six closure operations. -/
+
+/-- one direction: supplying a closure operation gives a non-projection polymorphism. -/
+theorem not_only_of_envSupplies {Γ : LangS} (h : EnvSupplies Γ) : ¬ OnlyProjectionsS Γ := by
+  intro hO
+  rcases h with h | h | h | h | h | h
+  · exact not_closed_of_only hO _ op0_not_proj h
+  · exact not_closed_of_only hO _ op1_not_proj h
+  · exact not_closed_of_only hO _ opAnd_not_proj h
+  · exact not_closed_of_only hO _ opOr_not_proj' h
+  · exact not_closed_of_only hO _ opMaj_not_proj h
+  · exact not_closed_of_only hO _ opMin_not_proj' h
+
+/-- the plain negation of the gate, for comparison: some non-projection polymorphism. -/
+def SomeNonProj (Γ : LangS) : Prop := ∃ (m : ℕ) (f : (Fin m → Bool) → Bool), ClosedS Γ f ∧ ∀ i : Fin m, ∃ t, f t ≠ t i
+
+/-- SomeNonProj IS ¬OnlyProjectionsS (the gate under another name). -/
+theorem someNonProj_iff (Γ : LangS) : SomeNonProj Γ ↔ ¬ OnlyProjectionsS Γ := by
+  constructor
+  · rintro ⟨m, f, hf, hnp⟩ hO; exact not_closed_of_only hO f hnp hf
+  · intro h
+    by_contra hc
+    apply h
+    intro m f hf
+    by_contra hni
+    push_neg at hni
+    exact hc ⟨m, f, hf, fun i => by
+      have := hni i
+      by_contra hx; push_neg at hx; exact this (funext hx)⟩
+
+/-! NAE-3SAT: closed under negation (a non-projection polymorphism) but none of the six; NP-complete (Schaefer).
+  So ¬OnlyProjections does NOT mean "the environment supplies the first step": EnvSupplies is a separate notion. -/
+
+def naeRel : (Fin 3 → Bool) → Bool := fun t => !((t 0 == t 1) && (t 1 == t 2))
+def naeLangS : LangS := {R | R = ⟨3, naeRel⟩}
+def opNeg : (Fin 1 → Bool) → Bool := fun t => !t 0
+
+theorem nae_closed_neg : Closed naeRel opNeg := by unfold Closed naeRel opNeg; decide
+theorem opNeg_not_proj : ∀ i : Fin 1, ∃ t, opNeg t ≠ t i := by unfold opNeg; decide
+
+theorem not_onlyProjections_nae : ¬ OnlyProjectionsS naeLangS := fun h =>
+  not_closed_of_only h _ opNeg_not_proj (fun R hR => by rw [hR]; exact nae_closed_neg)
+
+theorem not_envSupplies_nae : ¬ EnvSupplies naeLangS := by
+  have mem : (⟨3, naeRel⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ naeLangS := rfl
+  rintro (h | h | h | h | h | h) <;> have := h _ mem <;> revert this <;>
+    simp only [Closed, naeRel, op0, op1, opAnd, opOr, opMaj, opMin] <;> decide
+
+/-- EnvSupplies is strictly stronger than ¬OnlyProjections (NAE separates them). -/
+theorem envSupplies_ne_someNonProj : ¬ (∀ Γ : LangS, EnvSupplies Γ ↔ ¬ OnlyProjectionsS Γ) :=
+  fun h => not_envSupplies_nae ((h naeLangS).2 not_onlyProjections_nae)
+
+/-! ### (2) Can “task ⇔ ¬EnvSupplies” be a theorem? The rule-level task is language-blind. -/
+
+/-- at the free instance with k fixed the rule-level task (命题 A (iii)) holds, whatever the environment. -/
+theorem task_language_blind (k : ℕ) :
+    EnvSupplies twoLangS ∧ SecondCompressionTask (fun f => f 0) (fun _ => k) :=
+  ⟨envSupplies_2SAT, secondCompressionTask_of_propA k⟩
+
+/-- hence the bridge cannot be a theorem with the rule-level task: it would make 2-SAT both supplied and tasked. -/
+theorem bridge_not_theorem (k : ℕ) :
+    ¬ (∀ Γ : LangS, SecondCompressionTask (fun f => f 0) (fun _ => k) ↔ ¬ EnvSupplies Γ) :=
+  fun h => ((h twoLangS).1 (secondCompressionTask_of_propA k)) envSupplies_2SAT
+
+/-! ### (3) Endpoint with an abstract environment switch E (E := ¬EnvSupplies Γ): the clause is explicit. -/
+
+def TaskE (E : Prop) (xa kb : (ℕ → ℕ) → ℕ) : Prop := E ∧ SecondCompressionTask xa kb
+
+inductive MeetRoundE (E : Prop) (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
+  | start : MeetRoundE E xa kb t0 0 t0
+  | again {i : ℕ} {W : (ℕ → ℕ) → ℕ} (j : (ℕ → ℕ) → ℕ) :
+      MeetRoundE E xa kb t0 i W → meets xa kb W → TaskE E xa kb → (∀ f, j f < stepU xa kb f) →
+      MeetRoundE E xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
+
+def lastMeetAtE (E : Prop) (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
+  ∃ i W, MeetRoundE E xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRoundE E xa kb t0 (i + 1) W'
+
+theorem meetRoundE_residual {E : Prop} {xa kb t0 : (ℕ → ℕ) → ℕ} {i : ℕ} {W : (ℕ → ℕ) → ℕ}
+    (h : MeetRoundE E xa kb t0 (i + 1) W) : ∀ f, 0 < W f ∧ W f ≤ stepU xa kb f := by
+  cases h with
+  | again j _ _ _ hj =>
+    intro f
+    have := (step_t_not_written_out (kb f) 0).2.1 (xa f) (j f) (hj f)
+    exact ⟨this.1, this.2.1⟩
+
+theorem no_lastMeetAtE {E : Prop} {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : TaskE E xa kb) : ¬ lastMeetAtE E xa kb t0 := by
+  rintro ⟨i, W, h, hm, hlast⟩
+  have h' := MeetRoundE.again (fun _ => 0) h hm hR (fun f => polyBound_pos _ _)
+  exact hlast _ h'
+
+theorem lastMeetAtE_iff (E : Prop) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAtE E xa kb t0 ↔ ¬ TaskE E xa kb ∧ meets xa kb t0 := by
+  constructor
+  · rintro ⟨i, W, h, hm, hlast⟩
+    have hR : ¬ TaskE E xa kb := fun hR => no_lastMeetAtE hR ⟨i, W, h, hm, hlast⟩
+    refine ⟨hR, ?_⟩
+    cases h with
+    | start => exact hm
+    | again _ _ _ hR' _ => exact (hR hR').elim
+  · rintro ⟨hR, hm⟩
+    refine ⟨0, t0, .start, hm, fun W' h => ?_⟩
+    cases h with
+    | again _ _ _ hR' _ => exact hR hR'
+
+def ClayStepsE (E : Prop) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ρ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          lastMeetAtE E (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ρ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation →
+          lastMeetAtE E (allData a b).1 (allData a b).2.1 (allData a b).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          lastMeetAtE E (targetData (w 0)).1 (targetData (w 0)).2.1 (targetData (w 0)).2.2)
+
+/-- the judgment's output enters step two through E; the switch is a clause of the definition (see report). -/
+def ClayDerivesJ (Γ : LangS) (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsE (¬ EnvSupplies Γ) q.val
+
+theorem clay_eq_endJ (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesJ cnfLangS σ_SAT := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ρ, τ, hk, d, hd⟩ := descent_eq_dataK hCon q.val q.property.1
+  exact no_lastMeetAtE ⟨not_envSupplies_cnf, secondCompressionTask_exs m k0 τ hk⟩
+    (hE Δ &m (Rew.bShift k0) ρ τ d hd)
+
+theorem clay_ne_endJ (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesJ cnfLangS (∼σ_SAT) := by
+  rintro ⟨p, q, -, -, hT⟩
+  obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+  exact (lastMeetAtE_iff _ _ _ _).1 (hT Δ w x d hd) |>.1 ⟨not_envSupplies_cnf, secondCompressionTask_target (w 0)⟩
+
+theorem clay_coreJ (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesJ satTarget.lang satTarget.sentence ∧ ¬ ClayDerivesJ satTarget.lang (∼satTarget.sentence) :=
+  ⟨clay_eq_endJ hCon, clay_ne_endJ hCon⟩
+
+/-- 2-SAT: the judgment says supplied, so step two never arises; what remains is rule 1.3's one-step count. -/
+theorem clayStepsE_off_iff {E : Prop} (hE : ¬ E) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) :
+    ClayStepsE E p ↔ HandsWithin p := by
+  have key : ∀ xa kb t0, lastMeetAtE E xa kb t0 ↔ meets xa kb t0 := fun xa kb t0 =>
+    (lastMeetAtE_iff _ _ _ _).trans ⟨fun h => h.2, fun h => ⟨fun g => hE g.1, h⟩⟩
+  constructor
+  · intro h Δ a b ρ τ d hd; exact (key _ _ _).1 (h.1 Δ a b ρ τ d hd)
+  · intro h
+    exact ⟨fun Δ a b ρ τ d hd => (key _ _ _).2 (h Δ a b ρ τ d hd),
+      fun _ _ _ _ _ _ => (key _ _ _).2 (fun _ => le_rfl), fun _ _ _ _ _ => (key _ _ _).2 (fun _ => le_rfl)⟩
+
+theorem twoSAT_not_blockedJ (p : 𝗣𝗔.Proof twoSATTarget.sentence) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesJ twoSATTarget.lang twoSATTarget.sentence :=
+  ⟨p, hauptsatzForm p, (clayStepsE_off_iff (not_not.2 envSupplies_2SAT) _).2 h⟩
+
+theorem clayDerivesJ_verum (Γ : LangS) : ClayDerivesJ Γ ⊤ := by
+  refine ⟨verumProof, ⟨verumProof, LK.Derivation.IsCutFree.verum, rfl⟩, ?_, ?_, ?_⟩
+  · intro Δ a b ρ τ d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ a b ρ s h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ w x d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+
+/-- be5ab56 check: SatNat's environment (judgment: not supplied), single white-box n, handed t within U:
+  step two does not arise and 算完 holds. -/
+theorem be5ab56_checkJ (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    ¬ EnvSupplies cnfLangS ∧ lastMeetAtE (¬ EnvSupplies cnfLangS) (fun _ => x) (fun _ => k) (fun _ => t) :=
+  ⟨not_envSupplies_cnf, (lastMeetAtE_iff _ _ _ _).2 ⟨fun h => not_secondCompressionTask_closed x k h.2, fun _ => ht⟩⟩
+
+/-! ### derivation-layer switch. U classifies the given cut-free proof ("uses an environment-supplied
+  construction"); step two is switched by ¬U q. Whatever U is, the 3-SAT side only needs U false on every
+  cut-free proof of σ_SAT; the 2-SAT side needs U true on the proof at hand. -/
+
+def ClayDerivesU (U : ∀ {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ), Prop) (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsE (¬ U q.val) q.val
+
+theorem clay_eq_endU (U : ∀ {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ), Prop)
+    (hU : ∀ (p : 𝗣𝗔.Proof σ_SAT), LK.Derivation.IsCutFree p.derivation → ¬ U p) (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesU U σ_SAT := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ρ, τ, hk, d, hd⟩ := descent_eq_dataK hCon q.val q.property.1
+  exact no_lastMeetAtE ⟨hU q.val q.property.1, secondCompressionTask_exs m k0 τ hk⟩
+    (hE Δ &m (Rew.bShift k0) ρ τ d hd)
+
+theorem derivesU_of_uses (U : ∀ {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ), Prop) {φ : Sentence ℒₒᵣ}
+    (p : 𝗣𝗔.Proof φ) (hu : U (hauptsatzForm p).val) (h : HandsWithin (hauptsatzForm p).val) :
+    ClayDerivesU U φ :=
+  ⟨p, hauptsatzForm p, (clayStepsE_off_iff (not_not.2 hu) _).2 h⟩
+
+end Judgment
+
+
+/-! ## DRAFT: same goal, two discharge sources; language-free ClayDerivesF. -/
+
+section Necessity
+open Cslib.Logic.PL Cslib.Complexity
+
+/-- (1) the first-step goal is universal: at the free instance with k fixed, 命题 A (iii) holds; no language. -/
+theorem goal_universal (k : ℕ) : SecondCompressionTask (fun f => f 0) (fun _ => k) :=
+  secondCompressionTask_of_propA k
+
+/-- (2) source 1, the environment: the target's decision predicate IS SAT(Γ) for some Γ whose own rules
+  supply a closure operation. Read off the target's semantics; no machine is quantified. -/
+def DischargedEnv (ρ : ArithmeticSemisentence 1) : Prop :=
+  ∃ Γ : LangS, (∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x) ∧ EnvSupplies Γ
+
+/-- any environment presenting the general SAT predicate contains every 3-clause relation. -/
+lemma clause3_mem {Γ : LangS} (h : ∀ x, SATΓ cnfLangS x ↔ SATΓ Γ x) (s : Fin 3 → Bool) :
+    (⟨3, clauseRel s⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ Γ := by
+  let c : Clause ℕ := [(0, s 0), (1, s 1), (2, s 2)]
+  let φ : CNF ℕ := [c]
+  have hsat : SATΓ cnfLangS (Encodable.encode (encCNF φ)) := by
+    refine ⟨_, Encodable.encodek _, φ, rfl, fun c' _ => ⟨_, _, rfl⟩, fun _ => s 0, ?_⟩
+    simp [φ, c, CNF.eval, Clause.eval, Literal.eval]
+  obtain ⟨w, hw, φ', he, hin, -⟩ := (h _).1 hsat
+  rw [Encodable.encodek] at hw
+  cases Option.some.inj hw
+  cases encCNF.injective he
+  have hm := hin c (by simp [φ])
+  have hc : clauseRelOf c = ⟨3, clauseRel s⟩ := by
+    unfold clauseRelOf clauseSign
+    show (⟨3, clauseRel (fun j : Fin 3 => (c.get j).2)⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) = ⟨3, clauseRel s⟩
+    congr 2; funext j; fin_cases j <;> rfl
+  rwa [hc] at hm
+
+/-- whatever Γ presents σ_SAT's predicate is projection-only (Γ ⊇ 3-SAT, `pol_threeSAT_proj`). -/
+theorem envOf_sat_only (Γ : LangS) (h : ∀ x, satFormula.Evalb ![x] ↔ SATΓ Γ x) : OnlyProjectionsS Γ := by
+  have h' : ∀ x, SATΓ cnfLangS x ↔ SATΓ Γ x := fun x => (satTarget.spec x).symm.trans (h x)
+  refine onlyProjectionsS_mono ?_ ((onlyProjectionsS_ofLang _).2 onlyProjections_threeSAT)
+  intro R hR
+  simp only [ofLang, threeSATLang, Set.mem_ofPred_eq, List.mem_map] at hR
+  obtain ⟨i, -, rfl⟩ := hR
+  exact clause3_mem h' _
+
+theorem not_dischargedEnv_sat : ¬ DischargedEnv satFormula :=
+  fun ⟨Γ, h, hE⟩ => not_only_of_envSupplies hE (envOf_sat_only Γ h)
+
+theorem dischargedEnv_2sat : DischargedEnv sat2Formula := ⟨twoLangS, sat2Formula_spec, envSupplies_2SAT⟩
+
+/-- source 2, the shortcut's own process: the SAME goal, delivered by the shortcut's own counted rounds
+  (1.2: its process is computation; 1.1/1.3: counted within U). A round follows while the goal is open. -/
+def OwnProcessDelivers (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop := lastMeetAtE True xa kb t0
+
+/-- the goal is delivered: by the environment, or by the shortcut's own counted process. -/
+def GoalDelivered (ρ : ArithmeticSemisentence 1) (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
+  DischargedEnv ρ ∨ OwnProcessDelivers xa kb t0
+
+/-- (3) judgment negative ⇒ the same goal must be delivered by the shortcut's own counted process. -/
+theorem secondStep_necessary {ρ : ArithmeticSemisentence 1} (hn : ¬ DischargedEnv ρ) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    GoalDelivered ρ xa kb t0 ↔ OwnProcessDelivers xa kb t0 :=
+  ⟨fun h => h.resolve_left hn, Or.inr⟩
+
+/-- while the goal is open (n free, 命题 A (iii)), the own process has no last round. -/
+theorem ownProcess_no_last {xa kb t0 : (ℕ → ℕ) → ℕ} (hg : SecondCompressionTask xa kb) :
+    ¬ OwnProcessDelivers xa kb t0 :=
+  no_lastMeetAtE ⟨trivial, hg⟩
+
+/-- no shortcut is denied: on a single white-box n with t within U the own process delivers. -/
+theorem ownProcess_bounded (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    OwnProcessDelivers (fun _ => x) (fun _ => k) (fun _ => t) :=
+  (lastMeetAtE_iff _ _ _ _).2 ⟨fun h => not_secondCompressionTask_closed x k h.2, fun _ => ht⟩
+
+/-- (4) language-free steps: every arising goal is delivered (no Γ parameter, no gate). -/
+def ClayStepsF (ρ : ArithmeticSemisentence 1) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ψ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ψ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          GoalDelivered ρ (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ψ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ψ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation →
+          GoalDelivered ρ (allData a b).1 (allData a b).2.1 (allData a b).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          GoalDelivered ρ (targetData (w 0)).1 (targetData (w 0)).2.1 (targetData (w 0)).2.2)
+
+/-- ρ is the target's decision formula (part of the sentence), not a language. -/
+def ClayDerivesF (ρ : ArithmeticSemisentence 1) (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsF ρ q.val
+
+theorem clay_eq_endF (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesF satFormula σ_SAT := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ψ, τ, hk, d, hd⟩ := descent_eq_dataK hCon q.val q.property.1
+  exact ownProcess_no_last (secondCompressionTask_exs m k0 τ hk)
+    ((secondStep_necessary not_dischargedEnv_sat _ _ _).1 (hE Δ &m (Rew.bShift k0) ψ τ d hd))
+
+theorem clay_ne_endF (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesF satFormula (∼σ_SAT) := by
+  rintro ⟨p, q, -, -, hT⟩
+  obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+  exact ownProcess_no_last (secondCompressionTask_target (w 0))
+    ((secondStep_necessary not_dischargedEnv_sat _ _ _).1 (hT Δ w x d hd))
+
+theorem clay_coreF (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesF satFormula σ_SAT ∧ ¬ ClayDerivesF satFormula (∼σ_SAT) :=
+  ⟨clay_eq_endF hCon, clay_ne_endF hCon⟩
+
+/-- environment-discharged targets: derivable from any PA proof (no HandsWithin needed). -/
+theorem derivesF_of_discharged {ρ : ArithmeticSemisentence 1} (hD : DischargedEnv ρ) {φ : Sentence ℒₒᵣ}
+    (p : 𝗣𝗔.Proof φ) : ClayDerivesF ρ φ :=
+  ⟨p, hauptsatzForm p, fun _ _ _ _ _ _ _ => Or.inl hD, fun _ _ _ _ _ _ => Or.inl hD, fun _ _ _ _ _ => Or.inl hD⟩
+
+theorem twoSAT_derivesF (p : 𝗣𝗔.Proof twoSATTarget.sentence) : ClayDerivesF sat2Formula twoSATTarget.sentence :=
+  derivesF_of_discharged dischargedEnv_2sat p
+
+/-- collapse check: on the environment-discharged side, ClayDerivesF IS PA provability. -/
+theorem clayDerivesF_iff_of_discharged {ρ : ArithmeticSemisentence 1} (hD : DischargedEnv ρ) (φ : Sentence ℒₒᵣ) :
+    ClayDerivesF ρ φ ↔ Nonempty (𝗣𝗔.Proof φ) :=
+  ⟨fun ⟨p, _⟩ => ⟨p⟩, fun ⟨p⟩ => derivesF_of_discharged hD p⟩
+
+theorem clayDerivesF_verum (ρ : ArithmeticSemisentence 1) : ClayDerivesF ρ ⊤ := by
+  refine ⟨verumProof, ⟨verumProof, LK.Derivation.IsCutFree.verum, rfl⟩, ?_, ?_, ?_⟩
+  · intro Δ a b ψ τ d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ a b ψ s h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ w x d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+
+/-- be5ab56 check: σ_SAT's environment does not discharge, yet on a single white-box n the own process delivers. -/
+theorem be5ab56_checkF (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    ¬ DischargedEnv satFormula ∧ GoalDelivered satFormula (fun _ => x) (fun _ => k) (fun _ => t) :=
+  ⟨not_dischargedEnv_sat, Or.inr (ownProcess_bounded x k t ht)⟩
+
+end Necessity
+
+
+/-! ## DRAFT: all-ones target; one-step discharge (finite scan); σ_SAT side. -/
+
+section OneStep
+open Encodable
+open scoped FFL.FirstOrder.Arithmetic
+open FFL.FirstOrder.Arithmetic FFL.FirstOrder.Semiformula
+open Cslib.Logic.PL Cslib.Complexity
+
+/-- the target sentence of a decision formula ρ (σ_SAT = targetSentence satFormula). -/
+noncomputable def targetSentence (ρ : ArithmeticSemisentence 1) : ArithmeticSentence :=
+  σL ((acceptsWithinFormula /[#3, #1, #0]) 🡘 (ρ /[#1]))
+
+theorem targetSentence_sat : targetSentence satFormula = σ_SAT := rfl
+
+/-! ### (1) all-ones target. -/
+
+def AllOnes (x : ℕ) : Prop := ∃ w : List Bool, decode (α := List Bool) x = some w ∧ ∀ b ∈ w, b = true
+
+def onesCheck (x : ℕ) : Bool := Option.casesOn (decode (α := List Bool) x) false (fun w => w.all id)
+
+lemma primrec_onesCheck : Primrec onesCheck := by
+  have hp : Primrec₂ (fun (_ : List Bool) (b : Bool) => id b) := Primrec.snd
+  have hall : Primrec (fun w : List Bool => w.all id) := (Primrec.list_all Primrec.id hp).of_eq fun _ => rfl
+  exact (Primrec.option_casesOn (Primrec.decode (α := List Bool)) (Primrec.const false)
+    (show Primrec₂ (fun (_ : ℕ) (w : List Bool) => w.all id) from hall.comp Primrec.snd)).of_eq fun _ => rfl
+
+theorem onesCheck_eq_true_iff (x : ℕ) : onesCheck x = true ↔ AllOnes x := by
+  unfold onesCheck AllOnes
+  cases decode (α := List Bool) x with
+  | none => simp
+  | some w => simp
+
+def onesChar (v : List.Vector ℕ 1) : ℕ := cond (onesCheck (v.get 0)) 1 0
+
+lemma partrec'_onesChar : Nat.Partrec' (fun v : List.Vector ℕ 1 => Part.some (onesChar v)) :=
+  Nat.Partrec'.of_part <| (Primrec.to_comp
+    ((Primrec.cond (primrec_onesCheck.comp (Primrec.vector_get.comp Primrec.id (Primrec.const 0)))
+      (Primrec.const 1) (Primrec.const 0)).of_eq fun _ => rfl)).partrec.of_eq fun _ => rfl
+
+noncomputable def onesGraph : ArithmeticSemisentence 2 := codeOfPartrec' (fun v => Part.some (onesChar v))
+noncomputable def onesFormula : ArithmeticSemisentence 1 := onesGraph /[‘1’, #0]
+
+theorem onesFormula_spec (x : ℕ) : onesFormula.Evalb ![x] ↔ AllOnes x := by
+  have hgraph : onesFormula.Evalb ![x] ↔ onesGraph.Evalb (1 :> ![x]) := by
+    simp [onesFormula, Semiformula.eval_substs]
+  refine hgraph.trans ?_
+  have hs : onesGraph.Evalb (1 :> ![x]) ↔ 1 = onesChar (List.Vector.ofFn ![x]) := by
+    simpa [onesGraph] using codeOfPartrec'_spec partrec'_onesChar (y := 1) (v := ![x])
+  have hc : onesChar (List.Vector.ofFn ![x]) = cond (onesCheck x) 1 0 := by simp [onesChar]
+  rw [hs, hc, ← onesCheck_eq_true_iff]
+  cases onesCheck x <;> simp
+
+/-- all-ones is not presented as SAT(Γ) for any Γ: the word [true] is all ones but no CNF encoding. -/
+theorem not_dischargedEnv_ones : ¬ DischargedEnv onesFormula := by
+  rintro ⟨Γ, h, -⟩
+  have h1 : AllOnes (Encodable.encode [true]) := ⟨[true], Encodable.encodek _, by simp⟩
+  obtain ⟨w, hw, φ, he, -, -⟩ := (h _).1 ((onesFormula_spec _).2 h1)
+  rw [Encodable.encodek] at hw
+  cases Option.some.inj hw
+  have := isEncCNF_encCNF φ
+  rw [he] at this
+  revert this; decide +kernel
+
+/-- generic = end under the 1485 definition: any target the environment does not discharge is blocked. -/
+theorem blockedF_of_not_discharged (ρ : ArithmeticSemisentence 1) (hD : ¬ DischargedEnv ρ)
+    (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesF ρ (targetSentence ρ) := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ψ, τ, hk, d, hd⟩ := descent_eq_dataL _ hCon q.val q.property.1
+  exact ownProcess_no_last (secondCompressionTask_exs m k0 τ hk)
+    ((secondStep_necessary hD _ _ _).1 (hE Δ &m (Rew.bShift k0) ψ τ d hd))
+
+/-- (1) CONFIRMED: under ClayDerivesF (27c5a13) the all-ones target is blocked, whatever PA proof. -/
+theorem ones_blockedF (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesF onesFormula (targetSentence onesFormula) :=
+  blockedF_of_not_discharged _ not_dischargedEnv_ones hCon
+
+/-! ### (2) one-step discharge: a finite-state scan, one bounded update per input cell (the n → n+1 step adds one
+  cell and a bounded amount of counted work). Existential (an upper bound), target-side. -/
+
+def FiniteScan (P : ℕ → Prop) : Prop :=
+  ∃ (q : ℕ) (s0 : Fin q) (δ : Fin q → Bool → Fin q) (acc : Fin q → Bool),
+    ∀ x, P x ↔ ∃ w : List Bool, decode (α := List Bool) x = some w ∧ acc (w.foldl δ s0) = true
+
+def onesδ : Fin 2 → Bool → Fin 2 := fun s b => if b then s else 0
+
+lemma onesδ_zero (w : List Bool) : w.foldl onesδ 0 = 0 := by
+  induction w with
+  | nil => rfl
+  | cons b w ih => cases b <;> simpa [List.foldl, onesδ] using ih
+
+lemma onesδ_one (w : List Bool) : w.foldl onesδ 1 = 1 ↔ ∀ b ∈ w, b = true := by
+  induction w with
+  | nil => simp
+  | cons b w ih =>
+    cases b
+    · simp [List.foldl, onesδ, onesδ_zero]
+    · simpa [List.foldl, onesδ] using ih
+
+theorem finiteScan_ones : FiniteScan AllOnes := by
+  refine ⟨2, 1, onesδ, fun s => decide (s = 1), fun x => ?_⟩
+  unfold AllOnes
+  constructor
+  · rintro ⟨w, hw, h⟩; exact ⟨w, hw, by simpa using (onesδ_one w).2 h⟩
+  · rintro ⟨w, hw, h⟩; exact ⟨w, hw, (onesδ_one w).1 (by simpa using h)⟩
+
+/-- the generalized first-step judgment: discharged in one step by the environment's closure operation OR by
+  the target's own finite-scan rule. -/
+def OneStep (ρ : ArithmeticSemisentence 1) : Prop :=
+  DischargedEnv ρ ∨ FiniteScan (fun x => ρ.Evalb ![x])
+
+theorem oneStep_ones : OneStep onesFormula :=
+  Or.inr (by
+    obtain ⟨q, s0, δ, acc, h⟩ := finiteScan_ones
+    exact ⟨q, s0, δ, acc, fun x => (onesFormula_spec x).trans (h x)⟩)
+
+theorem oneStep_2sat : OneStep sat2Formula := Or.inl dischargedEnv_2sat
+
+/-- steps with an abstract discharge source D (D := OneStep ρ). -/
+def ClayStepsG (D : Prop) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) : Prop :=
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ψ : Semiproposition ℒₒᵣ 1)
+        (τ : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) : Semiproposition ℒₒᵣ 3)
+              ⇜ ![#0, a, b]) ⋏ ψ)/[τ]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          D ∨ OwnProcessDelivers (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ψ : Semiproposition ℒₒᵣ 1)
+        (s : ⊢ᴸᴷ¹ Δ⁺ + ⦃Rewriting.free (∼(((Rewriting.emb (polyBoundGraph : ArithmeticSemisentence 3) :
+              Semiproposition ℒₒᵣ 3) ⇜ ![#0, a, b]) ⋏ ψ))⦄),
+        StepOf (LK.Derivation.all s) p.derivation →
+          D ∨ OwnProcessDelivers (allData a b).1 (allData a b).2.1 (allData a b).2.2) ∧
+    (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ)
+        (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBody w)/[x]⦄),
+        StepOf (LK.Derivation.exs d) p.derivation →
+          D ∨ OwnProcessDelivers (targetData (w 0)).1 (targetData (w 0)).2.1 (targetData (w 0)).2.2)
+
+def ClayDerives1 (ρ : ArithmeticSemisentence 1) (φ : Sentence ℒₒᵣ) : Prop :=
+  ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsG (OneStep ρ) q.val
+
+theorem derives1_of_oneStep {ρ : ArithmeticSemisentence 1} (h : OneStep ρ) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) :
+    ClayDerives1 ρ φ :=
+  ⟨p, hauptsatzForm p, fun _ _ _ _ _ _ _ => Or.inl h, fun _ _ _ _ _ _ => Or.inl h, fun _ _ _ _ _ => Or.inl h⟩
+
+/-- all-ones: not blocked under the generalized judgment, from any PA proof. -/
+theorem ones_derives1 (p : 𝗣𝗔.Proof (targetSentence onesFormula)) : ClayDerives1 onesFormula (targetSentence onesFormula) :=
+  derives1_of_oneStep oneStep_ones p
+
+theorem twoSAT_derives1 (p : 𝗣𝗔.Proof twoSATTarget.sentence) : ClayDerives1 sat2Formula twoSATTarget.sentence :=
+  derives1_of_oneStep oneStep_2sat p
+
+theorem clayDerives1_iff_of_oneStep {ρ : ArithmeticSemisentence 1} (h : OneStep ρ) (φ : Sentence ℒₒᵣ) :
+    ClayDerives1 ρ φ ↔ Nonempty (𝗣𝗔.Proof φ) :=
+  ⟨fun ⟨p, _⟩ => ⟨p⟩, fun ⟨p⟩ => derives1_of_oneStep h p⟩
+
+/-- generic: any target with no one-step discharge is blocked at the = end (hCon only). -/
+theorem blocked1_of_not (ρ : ArithmeticSemisentence 1) (h : ¬ OneStep ρ) (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerives1 ρ (targetSentence ρ) := by
+  rintro ⟨p, q, hE, -, -⟩
+  obtain ⟨Δ, m, k0, ψ, τ, hk, d, hd⟩ := descent_eq_dataL _ hCon q.val q.property.1
+  exact ownProcess_no_last (secondCompressionTask_exs m k0 τ hk)
+    ((hE Δ &m (Rew.bShift k0) ψ τ d hd).resolve_left h)
+
+/-! ### (3) σ_SAT: the environment half is a theorem; the scan half is an extra premise. -/
+
+theorem not_oneStep_sat_iff : ¬ OneStep satFormula ↔ ¬ FiniteScan (fun x => satFormula.Evalb ![x]) :=
+  ⟨fun h hs => h (Or.inr hs), fun h hs => hs.elim not_dischargedEnv_sat h⟩
+
+theorem clay_core1 (hScan : ¬ FiniteScan (fun x => satFormula.Evalb ![x])) (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerives1 satFormula σ_SAT ∧ ¬ ClayDerives1 satFormula (∼σ_SAT) := by
+  have h : ¬ OneStep satFormula := not_oneStep_sat_iff.2 hScan
+  refine ⟨blocked1_of_not _ h hCon, ?_⟩
+  rintro ⟨p, q, -, -, hT⟩
+  obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+  exact ownProcess_no_last (secondCompressionTask_target (w 0)) ((hT Δ w x d hd).resolve_left h)
+
+theorem clayDerives1_verum (ρ : ArithmeticSemisentence 1) : ClayDerives1 ρ ⊤ := by
+  refine ⟨verumProof, ⟨verumProof, LK.Derivation.IsCutFree.verum, rfl⟩, ?_, ?_, ?_⟩
+  · intro Δ a b ψ τ d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ a b ψ s h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+  · intro Δ w x d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
+
+theorem be5ab56_check1 (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    ¬ DischargedEnv satFormula ∧ (OneStep satFormula ∨ OwnProcessDelivers (fun _ => x) (fun _ => k) (fun _ => t)) :=
+  ⟨not_dischargedEnv_sat, Or.inr (ownProcess_bounded x k t ht)⟩
+
+/-! ### stability. OneStep is predicate-level: rewriting the defining formula cannot switch it. -/
+
+theorem dischargedEnv_congr {ρ ρ' : ArithmeticSemisentence 1} (h : ∀ x : ℕ, ρ.Evalb (![x] : Fin 1 → ℕ) ↔ ρ'.Evalb (![x] : Fin 1 → ℕ)) :
+    DischargedEnv ρ ↔ DischargedEnv ρ' :=
+  ⟨fun ⟨Γ, hΓ, hE⟩ => ⟨Γ, fun x => (h x).symm.trans (hΓ x), hE⟩,
+   fun ⟨Γ, hΓ, hE⟩ => ⟨Γ, fun x => (h x).trans (hΓ x), hE⟩⟩
+
+theorem oneStep_congr {ρ ρ' : ArithmeticSemisentence 1} (h : ∀ x : ℕ, ρ.Evalb (![x] : Fin 1 → ℕ) ↔ ρ'.Evalb (![x] : Fin 1 → ℕ)) :
+    OneStep ρ ↔ OneStep ρ' := by
+  unfold OneStep FiniteScan
+  rw [dischargedEnv_congr h]
+  constructor
+  · rintro (hD | ⟨q, s0, δ, acc, hs⟩)
+    · exact Or.inl hD
+    · exact Or.inr ⟨q, s0, δ, acc, fun x => (h x).symm.trans (hs x)⟩
+  · rintro (hD | ⟨q, s0, δ, acc, hs⟩)
+    · exact Or.inl hD
+    · exact Or.inr ⟨q, s0, δ, acc, fun x => (h x).trans (hs x)⟩
+
+/-- any formula presenting SatNat is not environment-discharged (formula-invariant SAT side, environment half). -/
+theorem not_dischargedEnv_of_presents_sat {ρ : ArithmeticSemisentence 1} (h : ∀ x : ℕ, ρ.Evalb (![x] : Fin 1 → ℕ) ↔ SatNat x) :
+    ¬ DischargedEnv ρ :=
+  fun hD => not_dischargedEnv_sat ((dischargedEnv_congr fun x => (h x).trans (satFormula_spec x).symm).1 hD)
+
+end OneStep
+
+
+/-! ## DRAFT: J7 link 2 (B4) as a theorem. The round's task is built from the solution-side state. -/
+
+section Bridge
+
+variable {n : ℕ}
+
+/-- one round of round maps (link 1, CLASSIFICATION only: a step-2 fit for a target in environment Γ is read as
+  combining candidates by Γ's polymorphisms; this is not claimed for all algorithms). -/
+def roundStep (Γ : LangS) (S : Set (Fin n → Bool)) : Set (Fin n → Bool) :=
+  {t | t ∈ S ∨ ∃ (m : ℕ) (f : (Fin m → Bool) → Bool) (ts : Fin m → Fin n → Bool),
+      ClosedS Γ f ∧ (∀ i, ts i ∈ S) ∧ t = fun j => f (fun i => ts i j)}
+
+def roundSet (Γ : LangS) (S : Set (Fin n → Bool)) : ℕ → Set (Fin n → Bool)
+  | 0 => S
+  | i + 1 => roundStep Γ (roundSet Γ S i)
+
+/-- B2 (one round): in SAT's environment a round generates nothing new. -/
+theorem roundStep_cnf (S : Set (Fin n → Bool)) : roundStep cnfLangS S = S := by
+  ext t
+  constructor
+  · rintro (h | ⟨m, f, ts, hf, hts, rfl⟩)
+    · exact h
+    · obtain ⟨i, rfl⟩ := onlyProjections_cnf m f hf
+      exact hts i
+  · exact Or.inl
+
+theorem roundSet_cnf (S : Set (Fin n → Bool)) (i : ℕ) : roundSet cnfLangS S i = S := by
+  induction i with
+  | zero => rfl
+  | succ i ih => simp only [roundSet, ih, roundStep_cnf]
+
+/-- B3: in 2-SAT's environment a round can generate something new (majority of 100, 010, 001 is 000). -/
+def candS : Set (Fin 3 → Bool) := {![true, false, false], ![false, true, false], ![false, false, true]}
+def goalG : Set (Fin 3 → Bool) := {![false, false, false]}
+
+theorem maj_mem_round_two : ![false, false, false] ∈ roundSet twoLangS candS 1 := by
+  refine Or.inr ⟨3, opMaj, ![![true, false, false], ![false, true, false], ![false, false, true]],
+    fun R hR => by obtain ⟨s, rfl⟩ := hR; exact twoClause_maj s, ?_, ?_⟩
+  · intro i; fin_cases i <;> simp [roundSet, candS]
+  · funext j; fin_cases j <;> rfl
+
+theorem not_mem_candS : ![false, false, false] ∉ candS := by
+  simp only [candS, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+  refine ⟨?_, ?_, ?_⟩ <;> intro h <;> have := congrFun h 0 <;> have := congrFun h 1 <;> simp_all
+
+/-- the round's task content: the part of the goal not yet produced (built from the solution-side state). -/
+def residual (G S : Set (Fin n → Bool)) : Set (Fin n → Bool) := G \ S
+
+/-- the round's time task: open while the residual is nonempty and the window task (命题 A (iii)) holds. -/
+def RoundTaskOpen (Γ : LangS) (G S : Set (Fin n → Bool)) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) : Prop :=
+  (residual G (roundSet Γ S i)).Nonempty ∧ SecondCompressionTask xa kb
+
+/-- equal round state ⇒ equal task (congruence). -/
+theorem roundTask_congr {Γ Γ' : LangS} {G S S' : Set (Fin n → Bool)} {xa kb : (ℕ → ℕ) → ℕ} {i i' : ℕ}
+    (h : roundSet Γ S i = roundSet Γ' S' i') : RoundTaskOpen Γ G S xa kb i ↔ RoundTaskOpen Γ' G S' xa kb i' := by
+  unfold RoundTaskOpen; rw [h]
+
+/-- B4 AS A THEOREM: in SAT's environment every round carries the same task as round 0. -/
+theorem roundTask_same_cnf (G S : Set (Fin n → Bool)) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) :
+    RoundTaskOpen cnfLangS G S xa kb (i + 1) ↔ RoundTaskOpen cnfLangS G S xa kb i :=
+  roundTask_congr (by rw [roundSet_cnf, roundSet_cnf])
+
+/-- not constant by definition: in 2-SAT's environment the task is open at round 0 and closed at round 1. -/
+theorem roundTask_changes_two (xa kb : (ℕ → ℕ) → ℕ) (hT : SecondCompressionTask xa kb) :
+    RoundTaskOpen twoLangS goalG candS xa kb 0 ∧ ¬ RoundTaskOpen twoLangS goalG candS xa kb 1 := by
+  refine ⟨⟨⟨![false, false, false], rfl, not_mem_candS⟩, hT⟩, ?_⟩
+  rintro ⟨⟨t, ht, hn⟩, -⟩
+  simp only [goalG, Set.mem_singleton_iff] at ht
+  subst ht
+  exact hn maj_mem_round_two
+
+/-- the round loop with the round-indexed task. -/
+inductive MeetRoundS (Γ : LangS) (G S : Set (Fin n → Bool)) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    ℕ → ((ℕ → ℕ) → ℕ) → Prop
+  | start : MeetRoundS Γ G S xa kb t0 0 t0
+  | again {i : ℕ} {W : (ℕ → ℕ) → ℕ} (j : (ℕ → ℕ) → ℕ) :
+      MeetRoundS Γ G S xa kb t0 i W → meets xa kb W → RoundTaskOpen Γ G S xa kb i →
+      (∀ f, j f < stepU xa kb f) → MeetRoundS Γ G S xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
+
+def lastMeetAtS (Γ : LangS) (G S : Set (Fin n → Bool)) (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
+  ∃ i W, MeetRoundS Γ G S xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRoundS Γ G S xa kb t0 (i + 1) W'
+
+/-- in SAT's environment the round-indexed loop IS the existing gated loop (E := residual nonempty), so the
+  existing lemmas apply. -/
+theorem meetRoundS_cnf_iff (G S : Set (Fin n → Bool)) (xa kb t0 : (ℕ → ℕ) → ℕ) (i : ℕ) (W : (ℕ → ℕ) → ℕ) :
+    MeetRoundS cnfLangS G S xa kb t0 i W ↔ MeetRoundE (residual G S).Nonempty xa kb t0 i W := by
+  have key : ∀ i, RoundTaskOpen cnfLangS G S xa kb i ↔ TaskE (residual G S).Nonempty xa kb := fun i => by
+    unfold RoundTaskOpen TaskE; rw [roundSet_cnf]
+  constructor
+  · intro h
+    induction h with
+    | start => exact .start
+    | again j _ hm hR hj ih => exact .again j ih hm ((key _).1 hR) hj
+  · intro h
+    induction h with
+    | start => exact .start
+    | again j _ hm hR hj ih => exact .again j ih hm ((key _).2 hR) hj
+
+theorem lastMeetAtS_cnf_iff (G S : Set (Fin n → Bool)) (xa kb t0 : (ℕ → ℕ) → ℕ) :
+    lastMeetAtS cnfLangS G S xa kb t0 ↔ lastMeetAtE (residual G S).Nonempty xa kb t0 := by
+  unfold lastMeetAtS lastMeetAtE
+  simp only [meetRoundS_cnf_iff]
+
+/-- SAT side: goal not yet produced + window task open (命题 A (iii)) ⇒ no last round (existing lemma). -/
+theorem no_lastMeetAtS_cnf {G S : Set (Fin n → Bool)} {xa kb t0 : (ℕ → ℕ) → ℕ}
+    (hG : (residual G S).Nonempty) (hT : SecondCompressionTask xa kb) : ¬ lastMeetAtS cnfLangS G S xa kb t0 := by
+  rw [lastMeetAtS_cnf_iff]; exact no_lastMeetAtE ⟨hG, hT⟩
+
+/-- at the free instance with k fixed (命题 A (iii)). -/
+theorem no_lastMeetAtS_cnf_free (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) :
+    ¬ lastMeetAtS cnfLangS goalG candS (fun f => f 0) (fun _ => k) t0 :=
+  no_lastMeetAtS_cnf ⟨![false, false, false], rfl, not_mem_candS⟩ (secondCompressionTask_of_propA k)
+
+/-- 2-SAT side, SAME data, SAME window task open: the round closes the residual and the loop has a last round. -/
+theorem lastMeetAtS_two (xa kb t0 : (ℕ → ℕ) → ℕ) (hT : SecondCompressionTask xa kb) (ht0 : meets xa kb t0) :
+    lastMeetAtS twoLangS goalG candS xa kb t0 := by
+  obtain ⟨h0, h1⟩ := roundTask_changes_two xa kb hT
+  have hr : MeetRoundS twoLangS goalG candS xa kb t0 1 (fun f => stepU xa kb f - 0) :=
+    .again (fun _ => 0) .start ht0 h0 (fun f => polyBound_pos _ _)
+  refine ⟨1, _, hr, fun f => Nat.sub_le _ _, fun W' h => ?_⟩
+  cases h with
+  | again _ _ _ hR _ => exact h1 hR
+
+theorem two_vs_cnf_free (k : ℕ) :
+    lastMeetAtS twoLangS goalG candS (fun f => f 0) (fun _ => k) (fun f => stepU (fun f => f 0) (fun _ => k) f) ∧
+    ¬ lastMeetAtS cnfLangS goalG candS (fun f => f 0) (fun _ => k) (fun f => stepU (fun f => f 0) (fun _ => k) f) :=
+  ⟨lastMeetAtS_two _ _ _ (secondCompressionTask_of_propA k) (fun _ => le_rfl), no_lastMeetAtS_cnf_free k _⟩
+
+/-- be5ab56-type: a single white-box n (window task closed) gives a last round in SAT's environment too. -/
+theorem lastMeetAtS_cnf_bounded (G S : Set (Fin n → Bool)) (x k t : ℕ) (ht : t ≤ polyBound x k) :
+    lastMeetAtS cnfLangS G S (fun _ => x) (fun _ => k) (fun _ => t) := by
+  rw [lastMeetAtS_cnf_iff]
+  exact (lastMeetAtE_iff _ _ _ _).2 ⟨fun h => not_secondCompressionTask_closed x k h.2, fun _ => ht⟩
+
+/-- goal already produced: a last round in SAT's environment too (the solution-side state matters). -/
+theorem lastMeetAtS_cnf_done (G S : Set (Fin n → Bool)) (hGS : G ⊆ S) (xa kb t0 : (ℕ → ℕ) → ℕ)
+    (ht0 : meets xa kb t0) : lastMeetAtS cnfLangS G S xa kb t0 := by
+  rw [lastMeetAtS_cnf_iff]
+  exact (lastMeetAtE_iff _ _ _ _).2 ⟨fun h => by obtain ⟨⟨t, htG, htS⟩, -⟩ := h; exact htS (hGS htG), ht0⟩
+
+end Bridge
+
+end PCNPStep2
+#print axioms PCNPStep2.roundStep_cnf
+#print axioms PCNPStep2.roundSet_cnf
+#print axioms PCNPStep2.maj_mem_round_two
+#print axioms PCNPStep2.roundTask_congr
+#print axioms PCNPStep2.roundTask_same_cnf
+#print axioms PCNPStep2.roundTask_changes_two
+#print axioms PCNPStep2.meetRoundS_cnf_iff
+#print axioms PCNPStep2.lastMeetAtS_cnf_iff
+#print axioms PCNPStep2.no_lastMeetAtS_cnf
+#print axioms PCNPStep2.no_lastMeetAtS_cnf_free
+#print axioms PCNPStep2.lastMeetAtS_two
+#print axioms PCNPStep2.two_vs_cnf_free
+#print axioms PCNPStep2.lastMeetAtS_cnf_bounded
+#print axioms PCNPStep2.lastMeetAtS_cnf_done

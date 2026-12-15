@@ -1,0 +1,15 @@
+-- Audit/Challenge.lean
+theorem x_loss_zero_of_run : ∀ {σ : Type} [DecidableEq σ] [Fintype σ], ∀ {Γ : LangS} (x k : ℕ) (f : ℕ → ℕ) (M : Env.TuringMachine σ) (w : List σ) (hT : Env.tM M w ≤ (polyBound x k : ℕ∞)) (hW : ∃ n, tapeLen (Env.init M w) + firstSteps Γ x ≤ tapeLen (Env.run M w n)), lossD Γ (fun _ => x) (fun _ => k) f = 0 := by
+  sorry
+
+-- Audit/Challenge.lean
+theorem x_no_run_fits_envOfSat : ∀ {σ : Type} [DecidableEq σ] [Fintype σ], ∀ (k M0 : ℕ), ∃ x, M0 ≤ varCount x ∧ ∀ (M : Env.TuringMachine σ) (w : List σ), (∃ n, tapeLen (Env.init M w) + firstSteps envOfSat x ≤ tapeLen (Env.run M w n)) → ¬ Env.tM M w ≤ (polyBound x k : ℕ∞) := by
+  sorry
+
+-- Audit/Solution.lean
+theorem x_loss_zero_of_run : ∀ {σ : Type} [DecidableEq σ] [Fintype σ], ∀ {Γ : LangS} (x k : ℕ) (f : ℕ → ℕ) (M : Env.TuringMachine σ) (w : List σ) (hT : Env.tM M w ≤ (polyBound x k : ℕ∞)) (hW : ∃ n, tapeLen (Env.init M w) + firstSteps Γ x ≤ tapeLen (Env.run M w n)), lossD Γ (fun _ => x) (fun _ => k) f = 0 :=
+  @loss_zero_of_run
+
+-- Audit/Solution.lean
+theorem x_no_run_fits_envOfSat : ∀ {σ : Type} [DecidableEq σ] [Fintype σ], ∀ (k M0 : ℕ), ∃ x, M0 ≤ varCount x ∧ ∀ (M : Env.TuringMachine σ) (w : List σ), (∃ n, tapeLen (Env.init M w) + firstSteps envOfSat x ≤ tapeLen (Env.run M w n)) → ¬ Env.tM M w ≤ (polyBound x k : ℕ∞) :=
+  @no_run_fits_envOfSat

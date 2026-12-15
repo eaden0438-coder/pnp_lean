@@ -1,0 +1,92 @@
+/- presence property P(Δ) := ∃ θ ∈ Δ, Q θ — draft, not in the build. Elaborates, no sorry, axioms propext/Classical.choice/Quot.sound. Shows obligations (1)+(2) force Q θ ∨ Q (∼θ) for every θ, so (3) cannot hold at both ends. -/
+import PCNPStep2.BounceSymbols
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+
+/--：存在型属性 P(Δ) := ∃ θ ∈ Δ, Q θ，义务 (1)(2) 按本库 LK 的规则逐条写成对 P 的假设。
+结论：任意满足 (1)(2) 的 Q，在每个公式 θ 或其否定 ∼θ 上成立。 -/
+theorem presence_dichotomy (Q : Proposition ℒₛₑₜ → Prop)
+    (h_verum : ∃ θ ∈ (⦃⊤⦄ : LK.Sequent ℒₛₑₜ), Q θ)
+    (h_id : ∀ {k} (r : Language.Rel ℒₛₑₜ k) v,
+      ∃ θ ∈ (⦃Semiformula.rel r v, Semiformula.nrel r v⦄ : LK.Sequent ℒₛₑₜ), Q θ)
+    (h_or : ∀ (Γ : LK.Sequent ℒₛₑₜ) φ ψ, (∃ θ ∈ Γ + ⦃φ, ψ⦄, Q θ) → ∃ θ ∈ Γ + ⦃φ ⋎ ψ⦄, Q θ)
+    (h_and : ∀ (Γ : LK.Sequent ℒₛₑₜ) φ ψ, (∃ θ ∈ Γ + ⦃φ⦄, Q θ) → (∃ θ ∈ Γ + ⦃ψ⦄, Q θ) →
+      ∃ θ ∈ Γ + ⦃φ ⋏ ψ⦄, Q θ)
+    (h_all : ∀ (Γ : LK.Sequent ℒₛₑₜ) (φ : Semiproposition ℒₛₑₜ 1),
+      (∃ θ ∈ Γ⁺ + ⦃Rewriting.free φ⦄, Q θ) → ∃ θ ∈ Γ + ⦃∀¹ φ⦄, Q θ)
+    (h_exs : ∀ (Γ : LK.Sequent ℒₛₑₜ) (φ : Semiproposition ℒₛₑₜ 1) t,
+      (∃ θ ∈ Γ + ⦃φ/[t]⦄, Q θ) → ∃ θ ∈ Γ + ⦃∃¹ φ⦄, Q θ) :
+    ∀ θ : Proposition ℒₛₑₜ, Q θ ∨ Q (∼θ) := by
+  have hor0 : ∀ φ ψ, Q φ ∨ Q ψ → Q (φ ⋎ ψ) := fun φ ψ h ↦ by
+    have := h_or 0 φ ψ (by rcases h with h | h <;> simp [h])
+    simpa using this
+  have hand0 : ∀ φ ψ, Q φ → Q ψ → Q (φ ⋏ ψ) := fun φ ψ h₁ h₂ ↦ by
+    have := h_and 0 φ ψ ⟨φ, by simp, h₁⟩ ⟨ψ, by simp, h₂⟩
+    simpa using this
+  intro θ
+  induction θ using Semiformula.formulaRec with
+  | verum => obtain ⟨θ, hθ, hq⟩ := h_verum; simp at hθ; subst hθ; exact Or.inl hq
+  | falsum => obtain ⟨θ, hθ, hq⟩ := h_verum; simp at hθ; subst hθ; exact Or.inr (by simpa using hq)
+  | rel r v => obtain ⟨θ, hθ, hq⟩ := h_id r v; simp at hθ; rcases hθ with rfl | rfl <;> simp [hq]
+  | nrel r v => obtain ⟨θ, hθ, hq⟩ := h_id r v; simp at hθ; rcases hθ with rfl | rfl <;> simp [hq]
+  | and φ ψ ihφ ihψ =>
+    rcases ihφ with hφ | hφ
+    · rcases ihψ with hψ | hψ
+      · exact Or.inl (hand0 _ _ hφ hψ)
+      · exact Or.inr (by simpa using hor0 _ _ (Or.inr hψ))
+    · exact Or.inr (by simpa using hor0 _ _ (Or.inl hφ))
+  | or φ ψ ihφ ihψ =>
+    rcases ihφ with hφ | hφ
+    · exact Or.inl (hor0 _ _ (Or.inl hφ))
+    · rcases ihψ with hψ | hψ
+      · exact Or.inl (hor0 _ _ (Or.inr hψ))
+      · exact Or.inr (by simpa using hand0 _ _ hφ hψ)
+  | all φ ih =>
+    have hpre : ∃ θ ∈ (⦃∃¹ ∼φ⦄ : LK.Sequent ℒₛₑₜ)⁺ + ⦃Rewriting.free φ⦄, Q θ := by
+      rcases ih with h | h
+      · exact ⟨_, by simp, h⟩
+      · have := h_exs 0 (Rewriting.shift (∼φ)) &0 ⟨(Rewriting.shift (∼φ))/[&0], by simp, by simpa using h⟩
+        obtain ⟨θ, hθ, hq⟩ := this
+        refine ⟨θ, ?_, hq⟩
+        simp [Rewriting.shifts, Rewriting.shift] at hθ ⊢
+        exact Or.inl hθ
+    obtain ⟨θ, hθ, hq⟩ := h_all _ φ hpre
+    simp at hθ; rcases hθ with rfl | rfl
+    · exact Or.inr (by simpa using hq)
+    · exact Or.inl hq
+  | ex φ ih =>
+    have hpre : ∃ θ ∈ (⦃∃¹ φ⦄ : LK.Sequent ℒₛₑₜ)⁺ + ⦃Rewriting.free (∼φ)⦄, Q θ := by
+      rcases ih with h | h
+      · have := h_exs 0 (Rewriting.shift φ) &0 ⟨(Rewriting.shift φ)/[&0], by simp, by simpa using h⟩
+        obtain ⟨θ, hθ, hq⟩ := this
+        refine ⟨θ, ?_, hq⟩
+        simp [Rewriting.shifts, Rewriting.shift] at hθ ⊢
+        exact Or.inl hθ
+      · exact ⟨Rewriting.free (∼φ), by simp, by simpa using h⟩
+    obtain ⟨θ, hθ, hq⟩ := h_all _ (∼φ) hpre
+    simp at hθ; rcases hθ with rfl | rfl
+    · exact Or.inl hq
+    · exact Or.inr (by simpa using hq)
+
+/-- 义务 (1)(2) 成立的任何存在型 Q，都在 emb φ_Clay 或 emb ∼φ_Clay 上成立；
+于是 P 至少在一个端点相继式上成立，义务 (3) 不能两端同时成立。 -/
+theorem presence_obligation3_incompatible (Q : Proposition ℒₛₑₜ → Prop)
+    (h_verum : ∃ θ ∈ (⦃⊤⦄ : LK.Sequent ℒₛₑₜ), Q θ)
+    (h_id : ∀ {k} (r : Language.Rel ℒₛₑₜ k) v,
+      ∃ θ ∈ (⦃Semiformula.rel r v, Semiformula.nrel r v⦄ : LK.Sequent ℒₛₑₜ), Q θ)
+    (h_or : ∀ (Γ : LK.Sequent ℒₛₑₜ) φ ψ, (∃ θ ∈ Γ + ⦃φ, ψ⦄, Q θ) → ∃ θ ∈ Γ + ⦃φ ⋎ ψ⦄, Q θ)
+    (h_and : ∀ (Γ : LK.Sequent ℒₛₑₜ) φ ψ, (∃ θ ∈ Γ + ⦃φ⦄, Q θ) → (∃ θ ∈ Γ + ⦃ψ⦄, Q θ) →
+      ∃ θ ∈ Γ + ⦃φ ⋏ ψ⦄, Q θ)
+    (h_all : ∀ (Γ : LK.Sequent ℒₛₑₜ) (φ : Semiproposition ℒₛₑₜ 1),
+      (∃ θ ∈ Γ⁺ + ⦃Rewriting.free φ⦄, Q θ) → ∃ θ ∈ Γ + ⦃∀¹ φ⦄, Q θ)
+    (h_exs : ∀ (Γ : LK.Sequent ℒₛₑₜ) (φ : Semiproposition ℒₛₑₜ 1) t,
+      (∃ θ ∈ Γ + ⦃φ/[t]⦄, Q θ) → ∃ θ ∈ Γ + ⦃∃¹ φ⦄, Q θ) :
+    ¬ (¬ Q (Rewriting.emb φ_Clay) ∧ ¬ Q (Rewriting.emb (∼φ_Clay))) := by
+  rintro ⟨h₁, h₂⟩
+  rcases presence_dichotomy Q h_verum h_id h_or h_and h_all h_exs (Rewriting.emb φ_Clay) with h | h
+  · exact h₁ h
+  · exact h₂ (by simpa using h)
+
+end PCNPStep2
+#print axioms PCNPStep2.presence_dichotomy
+#print axioms PCNPStep2.presence_obligation3_incompatible

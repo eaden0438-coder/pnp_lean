@@ -1,0 +1,30 @@
+import Audit.SecondCompression
+open Lean Meta
+partial def fullClosure (env : Environment) (roots : List Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.head!; todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    match env.find? n with
+    | none => pure ()
+    | some ci =>
+      let mut cs := ci.type.getUsedConstants.toList
+      match ci.value? (allowOpaque := true) with
+      | some v => cs := cs ++ v.getUsedConstants.toList
+      | none => pure ()
+      match ci with
+      | .inductInfo i => cs := cs ++ i.ctors
+      | _ => pure ()
+      todo := cs ++ todo
+  return seen
+#eval show MetaM Unit from do
+  let env ← getEnv
+  for r in [``PCNPStep2.handed_onlyProj, ``PCNPStep2.secondCompressionR_free, ``PCNPStep2.handed_every_machine_term] do
+    let s := fullClosure env [r]
+    let mods := s.toList.filterMap fun n => (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
+    let bad := s.toList.filter fun n => let t := n.toString; (t.splitOn "ClayPVersusNP").length > 1 || (t.splitOn "SAT_mem_P").length > 1 || (t.splitOn "InPolynomialTime").length > 1 || (t.splitOn "acceptsWithin").length > 1 || (t.splitOn "Complexity.P").length > 1 || (t.splitOn "universal").length > 1
+    let ms := (mods.map toString).eraseDups.filter fun m => !(m.startsWith "Mathlib" || m.startsWith "Init" || m.startsWith "Std" || m.startsWith "Batteries" || m.startsWith "Lean")
+    IO.println s!"{r}: closure {s.size} consts; non-core modules: {ms}"
+    IO.println s!"  P/NP/SAT-in-P/machine constants used: {bad}"

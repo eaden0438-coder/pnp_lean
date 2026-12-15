@@ -1,0 +1,8 @@
+con-ron: reading checks/pcnpbridge.ndjson
+con-ron: parse done: 437365 fold records — the file's 437365, 0 built-in prelude records synthesised; store 46275066 expression, 16273 level, 2566481 name nodes t=24.420s (parse 24.420s)
+con-ron: checking: 437365 declarations on 8 workers t=24.420s
+con-ron: check 219428 (50%) t=34.420s
+con-ron: check 404305 (92%) t=44.420s
+con-ron: check done: 437365 declarations t=47.672s (check 23.252s)
+con-ron: done: parse 24.420s, check 23.252s, 8 workers t=47.672s
+con-ron: accepted 437365 declarations (--verified)

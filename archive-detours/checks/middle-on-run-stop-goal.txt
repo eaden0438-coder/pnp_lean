@@ -1,0 +1,27 @@
+# 中段（8b54e7e 的 RoundsOfDelivery，Rounds/PropF_own 展开为 run 上的段）停点，2026-12-02 13:45 Asia/Shanghai
+# 已证（PCNPStep2/SegmentsAssembly.lean，只 propext/Classical.choice/Quot.sound）：
+#   run_halt_persist（1.2）, propA_run（命题 A L540–544：每个 w 在 ≤U 步停机）,
+#   bounce_segments（后段 = 59c05f9 同一脚本）, bounce_8_2_of_middle（组装）, middle_iff_bounce_8_2
+# 试过的形式：
+# (a) w=[], s=id → ⊢ ¬(run M [] i).IsHalting (同一停点）
+#  (b) w=encCNF [], s=id         → ⊢ ¬(run M (encCNF []) (id i)).IsHalting，同一上下文里 propA_run 给出 ∃ m ≤ U 停机
+#  (c) w=h_no_max 的长实例        → 同 (b)，propA_run 对每个 w 都成立
+#  (d) 第五步写成“停机之后还有一步” run M w (m+1) ≠ run M w m → 1.2 的 run 定义给出 run M w (m+1) = run M w m
+#  (e) 第五步写成逐步不停机 ¬halt m → ¬halt (m+1)  → 停点 ⊢ ¬(run M w (m+1)).IsHalting
+# 最后目标（形式 b）：
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+t : SyntacticTerm ℒₛₑₜ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf d.exs p.derivation
+M : TuringMachine Bool
+k : ℕ
+hdec : ∀ (φ : Cslib.Logic.PL.CNF ℕ), Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT
+hk : Delivered M k
+i : ℕ
+hA : ∃ m, (run M (Cslib.Complexity.encCNF []) m).IsHalting ∧ ↑m ≤ U k (Cslib.Complexity.encCNF []).length
+⊢ ¬(run M (Cslib.Complexity.encCNF []) (id i)).IsHalting
+# 原稿：2.3.2 第五步 L329、命题 F L590–611、第五环 L687；记录。

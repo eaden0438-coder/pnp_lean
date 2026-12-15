@@ -1,0 +1,23 @@
+hCon : Entailment.Consistent 𝗣𝗔
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₒᵣ
+ψ : Semiproposition ℒₒᵣ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼σ_SAT)
+hSub : StepOf s.all p.derivation
+h4 : ψ = Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hT : σ_SAT = ∃¹ ∃¹ ∀¹ ∃¹ σ_SAT_matrix
+⊢ ∃ q, StepOf s.all q.derivation
+checks/clay_target_env.lean:13:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+q : Theory.Proof 𝗣𝗔 σ_SAT
+hq : LK.Derivation.IsCutFree q.derivation
+Γ : LK.Sequent ℒₒᵣ
+ψ : Semiproposition ℒₒᵣ 1
+t : SyntacticTerm ℒₒᵣ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb σ_SAT
+hSub : StepOf d.exs q.derivation
+⊢ ∃ p, StepOf d.exs p.derivation
+checks/clay_target_env.lean:36:8: warning: declaration uses `sorry`

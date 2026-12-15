@@ -1,0 +1,218 @@
+section
+
+/-!: the computation amount 2^m read off the target; m against n; operations on candidates; the loss, the second compression and its rounds at each concrete datum; the chain (`Audit/CompositeChain.lean`). -/
+
+theorem pa_varC_def : ∀ φ : CNF ℕ, varC φ = φ.vars.dedup.length :=
+  fun _ => rfl
+
+theorem pa_varCount_def : ∀ x : ℕ, varCount x = (open Classical in match decode (α := List Bool) x with | some w => if isEncCNF w then varC (decCNF.decode w) else 0 | none => 0) :=
+  fun _ => rfl
+
+theorem pa_spaceAmount_def : ∀ x : ℕ, spaceAmount x = Fintype.card (Fin (varCount x) → Bool) :=
+  fun _ => rfl
+
+theorem pa_extendA_def : ∀ (φ : CNF ℕ) (t : Fin (varC φ) → Bool) (v : ℕ), extendA φ t v = if h : φ.vars.dedup.idxOf v < varC φ then t ⟨_, h⟩ else false :=
+  fun _ _ _ => rfl
+
+theorem pa_NoRepeat_def : ∀ φ : CNF ℕ, NoRepeat φ = (φ.Nodup ∧ ∀ c ∈ φ, c.Nodup) :=
+  fun _ => rfl
+
+theorem pa_CanonNames_def : ∀ φ : CNF ℕ, CanonNames φ = ∀ v ∈ φ.vars, v < varC φ :=
+  fun _ => rfl
+
+theorem pa_unitCNF_def : ∀ N : ℕ, unitCNF N = (List.range N).map fun i => [((i, true) : Literal ℕ)] :=
+  fun _ => rfl
+
+theorem pa_colApply_def : ∀ {r M : ℕ} (f : (Fin r → Bool) → Bool) (s : Fin r → Fin M → Bool), colApply f s = fun j => f (fun i => s i j) :=
+  fun _ _ => rfl
+
+theorem pa_CarriesOne_def : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), CarriesOne f = ∃ (i : Fin r) (g : Bool → Bool), g false ≠ g true ∧ ∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = fun j => g (s i j) :=
+  fun _ => rfl
+
+theorem pa_MergesCandidates_def : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), MergesCandidates f = ¬ CarriesOne f :=
+  fun _ => rfl
+
+theorem pa_SpaceMerges_def : ∀ Γ : LangS, SpaceMerges Γ = ∃ (r : ℕ) (f : (Fin r → Bool) → Bool), ClosedS Γ f ∧ MergesCandidates f :=
+  fun _ => rfl
+
+theorem pa_spaceKept_def : ∀ (Γ : LangS) (x : ℕ), spaceKept Γ x = (open Classical in (Finset.univ.filter fun _ : Fin (varCount x) → Bool => ¬ SpaceMerges Γ).card) :=
+  fun _ _ => rfl
+
+theorem pa_lossD_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), lossD Γ xa kb f = spaceKept Γ (xa f) - stepU xa kb f :=
+  fun _ _ _ _ => rfl
+
+theorem pa_lossRound_zero : ∀ (Γ : LangS) (L : ℕ), lossRound Γ L 0 = L :=
+  fun _ _ => rfl
+
+theorem pa_lossRound_succ : ∀ (Γ : LangS) (L i : ℕ), lossRound Γ L (i + 1) = (open Classical in (Finset.univ.filter fun _ : Fin (lossRound Γ L i) => ¬ SpaceMerges Γ).card) :=
+  fun _ _ _ => rfl
+
+theorem pa_roundStepsM_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) (i : ℕ), roundStepsM Γ xa kb f i = (open Classical in if (∀ j ≤ i, lossRound Γ (lossD Γ xa kb f) j ≠ 0) then lossRound Γ (lossD Γ xa kb f) (i + 1) else 0) :=
+  fun _ _ _ _ _ => rfl
+
+theorem pa_fitCountM_def : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), fitCountM Γ xa kb f = ((spaceKept Γ (xa f) - lossD Γ xa kb f : ℕ) : ℕ∞) + ⨆ M : ℕ, ((∑ i ∈ Finset.range M, roundStepsM Γ xa kb f i : ℕ) : ℕ∞) :=
+  fun _ _ _ _ => rfl
+
+theorem pa_FitRuleM_def : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRuleM Γ xa kb c = ∀ f, c f ≤ stepU xa kb f ∧ fitCountM Γ xa kb f ≤ (stepU xa kb f : ℕ∞) :=
+  fun _ _ _ _ => rfl
+
+theorem pa_FullRange_def : ∀ (xa kb : (ℕ → ℕ) → ℕ), FullRange xa kb = ∀ (g : ℕ → ℕ) (x : ℕ), ∃ f, kb f = kb g ∧ xa f = x :=
+  fun _ _ => rfl
+
+theorem pa_ClayStepsRuleM_def : ∀ (Γ : LangS) {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ), ClayStepsRuleM Γ p = ((∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 3 → SyntacticTerm ℒₒᵣ) (m : ℕ) (τ : SyntacticTerm ℒₒᵣ), w 0 = &m → ∀ (d : ⊢ᴸᴷ¹ Δ + ⦃accessForm polyBoundGraph acceptsWithinFormula satFormula w τ⦄), StepOf (LK.Derivation.exs d) p.derivation → FitRuleM Γ (exsData &m (Rew.bShift (w 1)) τ).1 (exsData &m (Rew.bShift (w 1)) τ).2.1 (exsData &m (Rew.bShift (w 1)) τ).2.2) ∧ (∀ (Δ : LK.Sequent ℒₒᵣ) (w : Fin 2 → SyntacticTerm ℒₒᵣ) (x : SyntacticTerm ℒₒᵣ) (d : ⊢ᴸᴷ¹ Δ + ⦃(negTargetBody w)/[x]⦄), StepOf (LK.Derivation.exs d) p.derivation → FitRuleM Γ (targetData (w 0)).1 (targetData (w 0)).2.1 (targetData (w 0)).2.2)) :=
+  fun _ _ _ => rfl
+
+theorem pa_ClayDerivesRuleM_def : ∀ φ : Sentence ℒₒᵣ, ClayDerivesRuleM φ = ∃ p : 𝗣𝗔.Proof φ, ∃ q : CutFreeForm p, ClayStepsRuleM envOfSat q.val :=
+  fun _ => rfl
+
+theorem m_satisfiable_iff_space : ∀ φ : CNF ℕ, φ.Satisfiable ↔ ∃ t : Fin (varC φ) → Bool, φ.eval (extendA φ t) = true :=
+  satisfiable_iff_space
+
+theorem m_spaceAmount_eq : ∀ x : ℕ, spaceAmount x = 2 ^ varCount x :=
+  spaceAmount_eq
+
+theorem m_varCount_encCNF : ∀ φ : CNF ℕ, varCount (encode (encCNF φ)) = varC φ :=
+  varCount_encCNF
+
+theorem m_varCount_le_inputLen : ∀ x : ℕ, varCount x ≤ inputLen x :=
+  varCount_le_inputLen
+
+theorem m_m_unbounded_n_unbounded : ∀ {D : ℕ → Prop}, (∀ N, ∃ x, D x ∧ N ≤ varCount x) → ∀ N, ∃ x, D x ∧ N ≤ inputLen x :=
+  fun h => m_unbounded_n_unbounded h
+
+theorem m_repeat_clause_n_grows : ∀ N : ℕ, varC (List.replicate N [((0, true) : Literal ℕ)]) ≤ 1 ∧ N ≤ (encCNF (List.replicate N [((0, true) : Literal ℕ)])).length :=
+  repeat_clause_n_grows
+
+theorem m_long_name_n_grows : ∀ N : ℕ, varC [[((2 ^ N, true) : Literal ℕ)]] = 1 ∧ N ≤ (encCNF [[((2 ^ N, true) : Literal ℕ)]]).length :=
+  long_name_n_grows
+
+theorem m_finite_canon : ∀ M : ℕ, {φ : CNF ℕ | NoRepeat φ ∧ ∀ v ∈ φ.vars, v < M}.Finite :=
+  finite_canon
+
+theorem m_n_unbounded_iff_m_unbounded : ∀ {P : CNF ℕ → Prop}, (∀ φ, P φ → NoRepeat φ ∧ CanonNames φ) → ((∀ N, ∃ φ, P φ ∧ N ≤ (encCNF φ).length) ↔ (∀ N, ∃ φ, P φ ∧ N ≤ varC φ)) :=
+  fun hP => n_unbounded_iff_m_unbounded hP
+
+theorem m_varC_unitCNF : ∀ N : ℕ, varC (unitCNF N) = N :=
+  varC_unitCNF
+
+theorem m_length_unitCNF : ∀ N : ℕ, (encCNF (unitCNF N)).length ≤ 8 * N * N + 11 * N :=
+  length_unitCNF
+
+theorem m_exists_datum_past : ∀ K M : ℕ, ∃ x, M ≤ varCount x ∧ polyBound x K < 2 ^ varCount x :=
+  exists_datum_past
+
+theorem m_carriesOne_iff : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), CarriesOne f ↔ ∃ (i : Fin r) (g : Bool → Bool), g false ≠ g true ∧ f = fun t => g (t i) :=
+  fun f => carriesOne_iff f
+
+theorem m_merges_iff_absorbsRound : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), MergesCandidates f ↔ AbsorbsRound f :=
+  fun f => merges_iff_absorbsRound f
+
+theorem m_spaceMerges_iff_foldsBack : ∀ Γ : LangS, SpaceMerges Γ ↔ FoldsBack Γ :=
+  spaceMerges_iff_foldsBack
+
+theorem m_threeSAT_image_among : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), ClosedL threeSATLang f → ∃ i : Fin r, ∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = s i :=
+  fun f hf => threeSAT_image_among f hf
+
+theorem m_envOfSat_image_among : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), ClosedS envOfSat f → ∃ i : Fin r, ∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = s i :=
+  fun f hf => envOfSat_image_among f hf
+
+theorem m_envOfSat_no_merge : ¬ SpaceMerges envOfSat :=
+  envOfSat_no_merge
+
+theorem m_nae_image_symm : ∀ {r : ℕ} (f : (Fin r → Bool) → Bool), ClosedS naeLangS f → ∃ i : Fin r, (∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = s i) ∨ (∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = fun j => !(s i j)) :=
+  fun f hf => nae_image_symm f hf
+
+theorem m_nae_two_levels : ¬ SpaceMerges naeLangS ∧ ¬ FoldsBack naeLangS :=
+  nae_two_levels
+
+theorem m_six_merge : SpaceMerges twoLangS ∧ SpaceMerges hornLangS ∧ SpaceMerges dualHornLangS ∧ SpaceMerges xorLangS ∧ SpaceMerges onesLangS ∧ SpaceMerges zerosLangS :=
+  six_merge
+
+theorem m_envOf2Sat_merge : SpaceMerges envOf2Sat :=
+  envOf2Sat_merge
+
+theorem m_spaceKept_no_merge : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ x : ℕ, spaceKept Γ x = 2 ^ varCount x :=
+  fun h x => spaceKept_no_merge h x
+
+theorem m_spaceKept_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ x : ℕ, spaceKept Γ x = 0 :=
+  fun h x => spaceKept_merge h x
+
+theorem m_lossD_eq_zero_iff : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), lossD Γ xa kb f = 0 ↔ spaceKept Γ (xa f) ≤ stepU xa kb f :=
+  lossD_eq_zero_iff
+
+theorem m_lossD_envOfSat : ∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), lossD envOfSat xa kb f = 2 ^ varCount (xa f) - stepU xa kb f :=
+  lossD_envOfSat
+
+theorem m_lossD_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), lossD Γ xa kb f = 0 :=
+  fun h => lossD_merge h
+
+theorem m_lossRound_same : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ L i : ℕ, lossRound Γ L i = L :=
+  fun h => lossRound_same h
+
+theorem m_lossRound_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ L i : ℕ, lossRound Γ L (i + 1) = 0 :=
+  fun h => lossRound_merge h
+
+theorem m_round_entered_iff : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), (∀ j ≤ 0, lossRound Γ (lossD Γ xa kb f) j ≠ 0) ↔ lossD Γ xa kb f ≠ 0 :=
+  round_entered_iff
+
+theorem m_fitCountM_loss_zero : ∀ {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ}, lossD Γ xa kb f = 0 → fitCountM Γ xa kb f = (spaceKept Γ (xa f) : ℕ∞) :=
+  fun h => fitCountM_loss_zero h
+
+theorem m_fitCountM_top : ∀ {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ}, ¬ SpaceMerges Γ → lossD Γ xa kb f ≠ 0 → fitCountM Γ xa kb f = ⊤ :=
+  fun hΓ h => fitCountM_top hΓ h
+
+theorem m_fitRuleM_iff : ∀ (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ), FitRuleM Γ xa kb c ↔ ∀ f, c f ≤ stepU xa kb f ∧ lossD Γ xa kb f = 0 :=
+  fitRuleM_iff
+
+theorem m_small_datum_done : ∀ (Γ : LangS) (x c : ℕ), ∃ k, FitRuleM Γ (fun _ => x) (fun _ => k) (fun _ => c) :=
+  small_datum_done
+
+theorem m_n_one_done : ∀ (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ), inputLen (xa f) = 1 → 1 ≤ kb f → lossD Γ xa kb f = 0 ∧ fitCountM Γ xa kb f ≠ ⊤ :=
+  n_one_done
+
+theorem m_fullRange_target : ∀ k0 : SyntacticTerm ℒₒᵣ, FullRange (targetData k0).1 (targetData k0).2.1 :=
+  fullRange_target
+
+theorem m_fullRange_exs : ∀ (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ), m ∉ k0.freeVariables → FullRange (exsData &m (Rew.bShift k0) τ).1 (exsData &m (Rew.bShift k0) τ).2.1 :=
+  fullRange_exs
+
+theorem m_loss_nonempty_at : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ {xa kb : (ℕ → ℕ) → ℕ}, FullRange xa kb → ∀ (g : ℕ → ℕ) (M : ℕ), ∃ f, kb f = kb g ∧ M ≤ varCount (xa f) ∧ lossD Γ xa kb f ≠ 0 :=
+  @fun _ hΓ _ _ h g M => loss_nonempty_at hΓ h g M
+
+theorem m_fitRuleM_none : ∀ {Γ : LangS}, ¬ SpaceMerges Γ → ∀ {xa kb : (ℕ → ℕ) → ℕ}, FullRange xa kb → ∀ c : (ℕ → ℕ) → ℕ, ¬ FitRuleM Γ xa kb c :=
+  @fun _ hΓ _ _ h c => fitRuleM_none hΓ h c
+
+theorem m_fitRuleM_merge : ∀ {Γ : LangS}, SpaceMerges Γ → ∀ (xa kb c : (ℕ → ℕ) → ℕ), FitRuleM Γ xa kb c ↔ meets xa kb c :=
+  fun h => fitRuleM_merge h
+
+theorem m_loss_requires_second : ∀ {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → ℕ}, lossD Γ xa kb f ≠ 0 → stepU xa kb f < spaceKept Γ (xa f) ∧ (∀ j ≤ 0, lossRound Γ (lossD Γ xa kb f) j ≠ 0) ∧ lossRound Γ (lossD Γ xa kb f) 0 = lossD Γ xa kb f :=
+  fun h => loss_requires_second h
+
+theorem m_loss_under_clay : Millennium.ClayPVersusNP → ∀ k M : ℕ, ¬ SpaceMerges envOfSat ∧ ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ lossD envOfSat (fun f => f 0) (fun _ => k) f ≠ 0 :=
+  loss_under_clay
+
+theorem m_no_last_round_target : ∀ k M : ℕ, ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ fitCountM envOfSat (fun f => f 0) (fun _ => k) f = ⊤ :=
+  no_last_round_target
+
+theorem m_chainM : ∀ (hCon : Entailment.Consistent 𝗣𝗔), ¬ ClayDerivesRuleM σ_SAT ∧ ¬ ClayDerivesRuleM (∼σ_SAT) :=
+  chainM
+
+theorem m_verumM : ClayDerivesRuleM ⊤ :=
+  verumM
+
+theorem m_nae_blockedM : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), ¬ FitRuleM naeLangS (fun f => f 0) (fun _ => k) c :=
+  nae_blockedM
+
+theorem m_threeSAT_blockedM : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), ¬ FitRuleM envOfSat (fun f => f 0) (fun _ => k) c :=
+  threeSAT_blockedM
+
+theorem m_six_freeM : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), meets (fun f => f 0) (fun _ => k) c → FitRuleM twoLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM hornLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM dualHornLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM xorLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM onesLangS (fun f => f 0) (fun _ => k) c ∧ FitRuleM zerosLangS (fun f => f 0) (fun _ => k) c :=
+  six_freeM
+
+theorem m_twoSAT_freeM : ∀ (k : ℕ) (c : (ℕ → ℕ) → ℕ), meets (fun f => f 0) (fun _ => k) c → FitRuleM envOf2Sat (fun f => f 0) (fun _ => k) c :=
+  twoSAT_freeM
+
+theorem m_chain_composite : ∀ (hCon : Entailment.Consistent 𝗣𝗔), (∀ φ : CNF ℕ, φ.Satisfiable ↔ ∃ t : Fin (varC φ) → Bool, φ.eval (extendA φ t) = true) ∧ (∀ x, spaceAmount x = 2 ^ varCount x) ∧ (∀ x, varCount x ≤ inputLen x) ∧ (∀ (r : ℕ) (f : (Fin r → Bool) → Bool), ClosedL threeSATLang f → ∃ i : Fin r, ∀ (M : ℕ) (s : Fin r → Fin M → Bool), colApply f s = s i) ∧ ¬ SpaceMerges envOfSat ∧ ¬ SpaceMerges naeLangS ∧ (∀ (xa kb : (ℕ → ℕ) → ℕ) f, lossD envOfSat xa kb f = 2 ^ varCount (xa f) - stepU xa kb f) ∧ (∀ (xa kb : (ℕ → ℕ) → ℕ) f, lossD envOfSat xa kb f ≠ 0 → stepU xa kb f < spaceKept envOfSat (xa f) ∧ (∀ j ≤ 0, lossRound envOfSat (lossD envOfSat xa kb f) j ≠ 0)) ∧ (Millennium.ClayPVersusNP → ∀ k M : ℕ, ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ lossD envOfSat (fun f => f 0) (fun _ => k) f ≠ 0) ∧ (∀ L i, lossRound envOfSat L i = L) ∧ (∀ (n : ℕ) (G S : Set (Fin n → Bool)) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ), RoundTaskOpen cnfLangS G S xa kb (i + 1) ↔ RoundTaskOpen cnfLangS G S xa kb i) ∧ (∀ k M : ℕ, ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ fitCountM envOfSat (fun f => f 0) (fun _ => k) f = ⊤) ∧ ¬ ClayDerivesRuleM σ_SAT ∧ ¬ ClayDerivesRuleM (∼σ_SAT) ∧ (SpaceMerges twoLangS ∧ SpaceMerges hornLangS ∧ SpaceMerges dualHornLangS ∧ SpaceMerges xorLangS ∧ SpaceMerges onesLangS ∧ SpaceMerges zerosLangS) ∧ SpaceMerges envOf2Sat ∧ (∀ Γ : LangS, SpaceMerges Γ → ∀ (xa kb : (ℕ → ℕ) → ℕ) f, lossD Γ xa kb f = 0) ∧ (∀ x c : ℕ, ∃ k, FitRuleM envOfSat (fun _ => x) (fun _ => k) (fun _ => c)) ∧ ClayDerivesRuleM ⊤ :=
+  chain_composite
+
+end

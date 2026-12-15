@@ -1,0 +1,80 @@
+name = "pnp_lean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["PCNP"]
+
+# Mathlib on v4.37 sets requiresModuleSystem; without this, Lake warns on
+# every non-module import of Mathlib and writes those warnings into `.trace`
+# files (PCNPStep2/Smoke.trace grew to ~1 GiB and `lake build` overflowed).
+allowNonModules = true
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+[[lean_lib]]
+name = "PCNP"
+
+# Names frontier `Cslib.Complexity.P` / `NP` and the official
+# `PolynomiallyBounded` wrapper. Kept off the default `PCNP` target so that
+# target stays small enough for `leanchecker` on a 15 GiB machine.
+[[lean_lib]]
+name = "PCNPBridge"
+
+# Port of LeanMillennium ClayPVersusNP (commit 603053dc), kept off the
+# default PCNP target. See PORT_EDITS.md and checks/port_diff.py.
+[[lean_lib]]
+name = "Millennium"
+
+# TM2 ↔ cslib simulations and the Clay ↔ CslibPeqNP iffs. Kept off the
+# default PCNP target. Imports Millennium and cslib; does not import
+# into PCNP, so the official Cook target stays small.
+[[lean_lib]]
+name = "MillenniumBridge"
+
+[[lean_lib]]
+name = "PnpLean"
+
+# Independent formalization of P / NP, pinned for later statement-correspondence
+# work. PCNP does not import this package: the polynomial-simulation lemmas
+# that would justify Env.PeqNP ↔ (Cslib.Complexity.P = Cslib.Complexity.NP)
+# are not yet proved, and a sorry-free fake of that iff is forbidden.
+# Frontier's lake-manifest at this commit uses the same Mathlib SHA as this
+# project (31ce06eaadf4a200c0e1407c5f10953cf606b8f8) and the same toolchain
+# leanprover/lean4:v4.37.0-rc1.
+[[require]]
+name = "cslib-frontier"
+git = "https://github.com/cslib-community/cslib-frontier"
+rev = "5744108d66f0e4b96c887599da2a5f6dfe430f2e"
+
+# LeanMillenniumPrizeProblems (https://github.com/lean-dojo/LeanMillenniumPrizeProblems)
+# cannot be a [[require]] of this lakefile. Its lean-toolchain is
+# leanprover/lean4:v4.31.0 and its Mathlib pin is v4.31.0 /
+# fabf563a7c95a166b8d7b6efca11c8b4dc9d911f, which cannot share this
+# Lake workspace with v4.37.0-rc1. The exact commit is recorded in
+# pins/LeanMillennium.rev and pins/pins.json, and its official
+# lake-manifest is copied at pins/lake-manifest.LeanMillennium.json.
+
+
+# Vendored FormalizedFormalLogic/Foundation, retargeted from 1e94c7e7
+# (Lean v4.36.0) to this workspace's pins. See pins/FOUNDATION_PORT_EDITS.md.
+# Kept off the default PCNP target.
+[[require]]
+name = "Foundation"
+path = "pins/Foundation"
+
+# Smoke target that imports Foundation and the Step-1 correspondence.
+# Must not be imported by default PCNP. No Step-2 theorems live here.
+[[lean_lib]]
+name = "PCNPStep2"
+
+# AUDIT: comparator challenge/solution, audit copy only.
+[[lean_lib]]
+name = "Audit"

@@ -1,0 +1,42 @@
+/- goal-set property P_goal — draft, NOT in the build (exs_case has sorry = verbatim stop at the ZFC-axiom branch). exs_forces_every_instance proved, axioms propext/Classical.choice/Quot.sound. -/
+import PCNPStep2.BounceSymbols
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+
+/-- (Geq) 或“宣告目标已终判的公式”(G≠) 加 ZFC 公理之否定构成时失败。
+Geq / G≠ = φ_Clay / ∼φ_Clay 各层展开子句（∃e、∃k、∀x、∃t 直到 toSet σ_SAT_matrix）。 -/
+def P_goal (Geq Gne : Set (Proposition ℒₛₑₜ)) (Δ : LK.Sequent ℒₛₑₜ) : Prop :=
+  ∀ A : Multiset (Sentence ℒₛₑₜ), (∀ ψ ∈ A, ψ ∈ 𝗭𝗙𝗖) →
+    (¬ ∀ θ ∈ Δ, θ ∈ Geq ∨ θ ∈ ∼LK.Sequent.embed A) ∧
+    (¬ ∀ θ ∈ Δ, θ ∈ Gne ∨ θ ∈ ∼LK.Sequent.embed A)
+
+/-- exs 情形必要条件：若 = 端终式在 Geq 中且 P_goal 被 exs（Γ = 0）保持，
+则每个见证项 t 的交付内容 ψ/[t] 都在 Geq 中或是某条 ZFC 公理之否定。 -/
+theorem exs_forces_every_instance (Geq Gne : Set (Proposition ℒₛₑₜ))
+    (hexs : ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) t,
+      P_goal Geq Gne (Γ + ⦃ψ/[t]⦄) → P_goal Geq Gne (Γ + ⦃∃¹ ψ⦄))
+    (ψ : Semiproposition ℒₛₑₜ 1) (hψ : ∃¹ ψ ∈ Geq) (t : SyntacticTerm ℒₛₑₜ) :
+    ¬ P_goal Geq Gne ⦃ψ/[t]⦄ := by
+  intro h
+  have := (hexs 0 ψ t (by simpa using h) 0 (by simp)).1
+  exact this (by simp [hψ])
+
+/-- exs 情形（主公式在 Geq/G≠ 中的分支）在 G 对 exs 反演封闭时成立。 -/
+theorem exs_case (Geq Gne : Set (Proposition ℒₛₑₜ))
+    (heq : ∀ (ψ : Semiproposition ℒₛₑₜ 1) t, ∃¹ ψ ∈ Geq → ψ/[t] ∈ Geq)
+    (hne : ∀ (ψ : Semiproposition ℒₛₑₜ 1) t, ∃¹ ψ ∈ Gne → ψ/[t] ∈ Gne)
+    (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
+    (hP : P_goal Geq Gne (Γ + ⦃ψ/[t]⦄)) : P_goal Geq Gne (Γ + ⦃∃¹ ψ⦄) := by
+  intro A hA
+  refine ⟨fun h' ↦ (hP A hA).1 fun θ hθ ↦ ?_, fun h' ↦ (hP A hA).2 fun θ hθ ↦ ?_⟩
+  · rcases Multiset.mem_add.mp hθ with hθ | hθ
+    · exact h' θ (by simp [hθ])
+    · simp at hθ; subst hθ
+      rcases h' (∃¹ ψ) (by simp) with hg | hax
+      · exact Or.inl (heq ψ t hg)
+      · trace_state
+        sorry
+  · sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.exs_forces_every_instance

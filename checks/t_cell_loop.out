@@ -1,0 +1,9 @@
+hCon : Entailment.Consistent 𝗣𝗔
+h : 𝗣𝗔 ⊢ ∼σ_SAT
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+⊢ ∃ k, geSuanWan k
+checks/t_cell_loop.lean:33:8: warning: declaration uses `sorry`
+'PCNPStep2.t_cell_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.geSuanWan_refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.t_cell_loop_bounce_ne' depends on axioms: [propext, Classical.choice, Quot.sound]

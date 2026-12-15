@@ -1,0 +1,81 @@
+/- executor draft (not in the build; the closing attempt keeps the verbatim stop as sorry).
+  命题 F 第二层，写在任务内容 ψ_task[t] 上（主语是我们式子里的这一步 t，不是机器）：
+  记录：、
+  论文 L590–611（命题 F）、L617–623（命题 G 第二层）这一处还没写完整，推导取自上面的记录。
+  不加定义、前提、公理；不用可靠性；不取机器；不改 φ_Clay / acceptsWithin。 -/
+import PCNPStep2.TaskFact
+import PCNPStep2.PropA
+import PCNPStep2.Steps24R
+import PCNPStep2.BounceAttempt
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+/-- (1) 我们式子的这一步 t 就是目标本身：任务内容的矩阵（σ_SAT_matrix，φ_Clay 经 toSet 的那一截）
+  在 (t, x, k, e) 上成立，当且仅当这一步 t 恰好就是 U = polyBound x k，并且在这同一个 t 上做完 3-SAT。
+  克莱 1.2“只记一次 t”：矩阵里只有这一个 t，它就是目标界 U 本身。 -/
+theorem formula_step_t_is_target (t x k e : ℕ) :
+    σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x) := by
+  rw [σ_SAT_matrix_spec]
+  constructor
+  · rintro ⟨rfl, h⟩; exact ⟨rfl, h⟩
+  · rintro ⟨rfl, h⟩; exact ⟨rfl, h⟩
+
+/-- (2) 命题 F 第二层在这同一个 t 上：这一步 t 要求的工作，在任何一个读到的位置 j 切开
+  （读取、压缩、读取压缩时间，都是这同一次 t 里一格一格走的），
+  读过的一段和剩下的一段都又落在同一个 ≤ U 的要求里，并且合起来仍是这一个 t = U（只记一次 t）。 -/
+theorem step_t_work_same_requirement (t x k e : ℕ)
+    (h : σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) :
+    ∀ j ≤ t, j ≤ polyBound x k ∧ t - j ≤ polyBound x k ∧ j + (t - j) = polyBound x k := by
+  obtain ⟨rfl, -⟩ := (formula_step_t_is_target t x k e).1 h
+  intro j hj
+  exact ⟨hj, Nat.sub_le _ _, Nat.add_sub_cancel' hj⟩
+
+/-- (3) “这一个 t 永远加载一半”写在同一个 t 上：k ≥ 1 时，没有一个已经写完的数 T
+  装得下所有 n 上的这一步 t（每个 n 上 t = U 有限，n 再大又超出）。 -/
+theorem step_t_half_loaded (k : ℕ) (hk : 1 ≤ k) (T : ℕ) :
+    ∃ x, T < polyBound x k := by
+  obtain ⟨x, hx⟩ := inputLen_unbounded (T + 1)
+  refine ⟨x, ?_⟩
+  unfold polyBound
+  have h1 : T + 1 ≤ inputLen x ^ k := hx.trans (Nat.le_self_pow (by omega) _)
+  omega
+
+
+/-- (4)：在同一步 t 上——交出时 k 只定一次（∃k 在 ∀x 外），
+  对一切 x 这一步 t 都是同一个 k 下的 U = |x|^k+k；n 没有最大，k ≥ 1 时没有一个写完的数装下所有 n 上的 t；
+  而这一个 t 里任何还没读完的那一段（j < t），1 bit 剩下的读数工作不为 0，并且又落在同一个定死的 k 的 U 之内。 -/
+theorem step_t_k_fixed_residual (k e : ℕ)
+    (h : ∀ x, ∃ t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) :
+    (∀ x t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) → t = polyBound x k) ∧
+    (∀ x, ∃ t, t = polyBound x k ∧ 0 < t) ∧
+    (∀ x j, j < polyBound x k → 0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k) ∧
+    (1 ≤ k → ∀ T : ℕ, ∃ x, T < polyBound x k) := by
+  refine ⟨fun x t ht => ((formula_step_t_is_target t x k e).1 ht).1,
+    fun x => ⟨polyBound x k, rfl, polyBound_pos x k⟩,
+    fun x j hj => ⟨Nat.sub_pos_of_lt hj, Nat.sub_le _ _⟩,
+    fun hk T => step_t_half_loaded k hk T⟩
+
+/-- 闭合尝试：formula_step_t_is_goal（桥）+ (1)(2)(3) + stmtF_task_holds + no_final_U → Bounce_8_2。 -/
+theorem bounce_8_2_closing_attempt : Bounce_8_2 := by
+  rw [bounce_8_2_iff_symbols]
+  intro p hp Γ t s hs
+  have hc := delivered_content t
+  have hT := formula_step_t_is_target
+  have hW := step_t_work_same_requirement
+  have hH := step_t_half_loaded
+  have hA := propA_compression
+  have hF := stmtF_task_holds
+  have hU := no_final_U
+  have hK := step_t_k_fixed_residual
+  obtain ⟨M, k, hdec, hk, -, hstep, -, -, h4⟩ := five_rings_on_delivered p hp Γ _ t s
+    (by rw [emb_φ_Clay_eq]) hs
+  trace_state
+  sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.formula_step_t_is_target
+#print axioms PCNPStep2.step_t_work_same_requirement
+#print axioms PCNPStep2.step_t_half_loaded
+#print axioms PCNPStep2.step_t_k_fixed_residual

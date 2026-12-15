@@ -1,0 +1,36 @@
+import Audit.Solution
+open Lean Meta
+partial def fullClosure (env : Environment) (roots : List Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.head!; todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    match env.find? n with
+    | none => pure ()
+    | some ci =>
+      let mut cs := ci.type.getUsedConstants.toList
+      match ci.value? (allowOpaque := true) with
+      | some v => cs := cs ++ v.getUsedConstants.toList
+      | none => pure ()
+      match ci with
+      | .inductInfo i => cs := cs ++ i.ctors
+      | _ => pure ()
+      todo := cs ++ todo
+  return seen
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let watch := [``PCNPStep2.FoldsLoss, ``PCNPStep2.AbsorbsLoss, ``PCNPStep2.NoSchaefer, ``PCNPStep2.clone_lemma,
+    ``PCNPStep2.folds_absorbs, ``PCNPStep2.absorbs_folds, ``PCNPStep2.foldsLoss_iff_absorbsLoss, ``PCNPStep2.six_fold,
+    ``PCNPStep2.only_not_folds, ``PCNPStep2.envOfSat_notFolds, ``PCNPStep2.naeLangS_notFolds, ``PCNPStep2.nae_pol,
+    ``PCNPStep2.op0, ``PCNPStep2.op1, ``PCNPStep2.opAnd, ``PCNPStep2.opOr, ``PCNPStep2.opMaj, ``PCNPStep2.opMin,
+    ``PCNPStep2.opNeg, ``PCNPStep2.absorbsRound_iff, ``PCNPStep2.foldsBack_iff_foldsLoss]
+  for r in [``PCNPStep2.CellFoldedBack, ``PCNPStep2.retainedCells, ``PCNPStep2.FoldsBack, ``PCNPStep2.AbsorbsRound,
+      ``PCNPStep2.FitRule, ``PCNPStep2.ClayStepsRule, ``PCNPStep2.lossCells,
+      ``PCNPStep2.envOfSat_not_foldsBack, ``PCNPStep2.nae_not_foldsBack, ``PCNPStep2.six_foldsBack,
+      ``PCNPStep2.envOf2Sat_foldsBack, ``PCNPStep2.negProj_not_absorbs, ``PCNPStep2.threeSAT_pol_reads_one,
+      ``PCNPStep2.cellFoldedBack_iff_foldsBack, ``PCNPStep2.loop_notFoldsBack, ``PCNPStep2.envOfSat_loop,
+      ``PCNPStep2.foldsBack_round_one, ``PCNPStep2.completion_requires_foldsBack] do
+    let s := fullClosure env [r]
+    IO.println s!"{r}: closure {s.size}; watched in closure: {watch.filter s.contains}"

@@ -1,0 +1,227 @@
+/-- official length: on an encoded CNF the count is the cslib input length. -/
+theorem readCount_encCNF (φ : CNF ℕ) : readCount (encode (encCNF φ)) = (encCNF φ).length := inputLen_encCNF φ
+
+/-- rule 1.1, all cells: written as 1-bit cells, the read-out count is exactly readCount, and reading fewer
+  cells leaves two different contents that read the same (so it has not been read out). -/
+theorem readCount_all (x : ℕ) :
+    bitsOf (List.replicate (readCount x) 1) = readCount x ∧
+    ∀ P : Finset (Fin (readCount x)), P.card < readCount x →
+      ∃ c c' : Fin (readCount x) → Bool, c ≠ c' ∧ ∀ i ∈ P, c i = c' i :=
+  ⟨by simp [bitsOf], fun P hP => readout_needs_all P hP⟩
+
+/-- the second compression task with the rule-fixed amount: at the step's fixed k (fixed first, g), along the
+  white-box n-range, the amount retained by the environment, retention97 Γ · readCount n, is not settled by any
+  fixed number M: every new n hands the reading again to be put into its own n^k+k. No existential W. -/
+def SecondCompressionTaskR (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
+  ∀ (g : ℕ → ℕ) (N M : ℕ), ∃ f, kb f = kb g ∧ N ≤ inputLen (xa f) ∧
+    (M : ℚ) < retention97 Γ * (readCount (xa f) : ℚ)
+
+/-- each single reading fits its own window (命题 C side; this theorem compares no other amount with n^k+k). -/
+theorem readCount_within (x k : ℕ) (hk : 1 ≤ k) : readCount x ≤ polyBound x k := by
+  unfold readCount polyBound
+  have : inputLen x ≤ inputLen x ^ k := by
+    rcases Nat.eq_zero_or_pos (inputLen x) with h | h
+    · simp [h]
+    · exact Nat.le_self_pow (by omega) _
+  omega
+
+/-- so with the rule-fixed amount the old same-datum comparison `polyBound < r·W` (r ≤ 1) is never met:
+  the existential W of SecondCompressionTask is not the reading amount. -/
+theorem old_form_not_reading (x k : ℕ) (hk : 1 ≤ k) {r : ℚ} (hr : r ≤ 1) :
+    ¬ ((polyBound x k : ℚ) < r * (readCount x : ℚ)) := by
+  intro h
+  have h1 : ((readCount x : ℕ) : ℚ) ≤ (polyBound x k : ℚ) := by exact_mod_cast readCount_within x k hk
+  have h0 : (0 : ℚ) ≤ (readCount x : ℚ) := by positivity
+  nlinarith
+
+/-- (2) rules 1.1–1.3, steps 3–4: in an only-projections environment (retention 1, theorem) the task is handed
+  exactly when the step's n-range is unbounded at the fixed k. -/
+theorem secondCompressionR_iff_fitOpen {Γ : LangS} (hΓ : OnlyProjectionsS Γ) (xa kb : (ℕ → ℕ) → ℕ) :
+    SecondCompressionTaskR Γ xa kb ↔ FitOpen xa kb := by
+  unfold SecondCompressionTaskR; rw [retention97_only hΓ]
+  constructor
+  · intro h g N
+    obtain ⟨f, hk, hN, -⟩ := h g N 0
+    exact ⟨f, hk, hN⟩
+  · intro h g N M
+    obtain ⟨f, hk, hN⟩ := h g (max N (M + 1))
+    refine ⟨f, hk, le_trans (le_max_left _ _) hN, ?_⟩
+    have : M + 1 ≤ readCount (xa f) := le_trans (le_max_right _ _) hN
+    rw [one_mul]; exact_mod_cast Nat.lt_of_succ_le this
+
+/-- (3) the rule-fixed task IS the handed task of the chain in an only-projections environment. -/
+theorem taskHanded_iff_R {Γ : LangS} (hΓ : OnlyProjectionsS Γ) (xa kb : (ℕ → ℕ) → ℕ) :
+    TaskHanded Γ xa kb ↔ SecondCompressionTaskR Γ xa kb := by
+  rw [taskHanded_iff, secondCompressionR_iff_fitOpen hΓ]
+  exact ⟨fun h => h.1, fun h => ⟨h, only_not_folds hΓ⟩⟩
+
+/-- and it agrees with the Defs encoding (whose W was existential) on every datum family. -/
+theorem secondCompressionR_iff_old {Γ : LangS} (hΓ : OnlyProjectionsS Γ) (xa kb : (ℕ → ℕ) → ℕ) :
+    SecondCompressionTaskR Γ xa kb ↔ SecondCompressionTask xa kb := by
+  rw [secondCompressionR_iff_fitOpen hΓ, fitOpen_iff_task]
+
+/-- the six fold the loss in: retention 0, the rule-fixed task is never handed. -/
+theorem secondCompressionR_absorbs {Γ : LangS} (hΓ : AbsorbsLoss Γ) (xa kb : (ℕ → ℕ) → ℕ) :
+    ¬ SecondCompressionTaskR Γ xa kb := by
+  intro h
+  obtain ⟨f, -, -, hlt⟩ := h (fun _ => 0) 0 0
+  rw [retention97_absorbs hΓ, zero_mul] at hlt
+  exact lt_irrefl _ hlt
+
+/-- (2) fixed k, over the unbounded n-range (every n a concrete number, a white box), 3-SAT read off σ_SAT: the
+  target hands the second compression. -/
+theorem secondCompressionR_free (k : ℕ) : SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) :=
+  (secondCompressionR_iff_old envOfSat_only _ _).2 (secondCompressionTask_of_propA k)
+
+/-- (2) the step negating the target (any fixed k term): handed. -/
+theorem secondCompressionR_target (k0 : SyntacticTerm ℒₒᵣ) :
+    SecondCompressionTaskR envOfSat (targetData k0).1 (targetData k0).2.1 :=
+  (secondCompressionR_iff_old envOfSat_only _ _).2 (secondCompressionTask_target k0)
+
+/-- (2) the window step (the target's ∀x not yet instantiated by a concrete number in the written proof, k a term without x): handed. -/
+theorem secondCompressionR_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ) (hk : m ∉ k0.freeVariables) :
+    SecondCompressionTaskR envOfSat (exsData &m (Rew.bShift k0) τ).1 (exsData &m (Rew.bShift k0) τ).2.1 :=
+  (secondCompressionR_iff_old envOfSat_only _ _).2 (secondCompressionTask_exs m k0 τ hk)
+
+/-- (4) white-box n (n = 1 included, any k): no second compression is handed. -/
+theorem secondCompressionR_whitebox (Γ : LangS) (x k : ℕ) :
+    ¬ SecondCompressionTaskR Γ (fun _ => x) (fun _ => k) := by
+  intro h
+  obtain ⟨f, -, hN, -⟩ := h (fun _ => 0) (inputLen x + 1) 0
+  simp only at hN; omega
+
+theorem secondCompressionR_n_one (Γ : LangS) (k : ℕ) :
+    ¬ SecondCompressionTaskR Γ (fun _ => encode [false]) (fun _ => k) :=
+  secondCompressionR_whitebox Γ _ k
+
+/-- (3) THE CHAIN through the rule-fixed task: at both endpoint steps the rule-fixed second compression is handed
+  (in an only-projections environment it is equivalent to the open n-range, `secondCompressionR_iff_fitOpen`), so
+  there is no last round and the rules are not met (`fitRule_none`). Only hCon. -/
+theorem sat_side_chain_R (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesRule σ_SAT ∧ ¬ ClayDerivesRule (∼σ_SAT) := by
+  constructor
+  · rintro ⟨p, q, hE, -⟩
+    obtain ⟨Δ, w, m, τ, h0, hk, d, hd⟩ := deliveryStep_access hCon q.val q.property.1
+    exact fitRule_none envOfSat_notFolds ((secondCompressionR_iff_fitOpen envOfSat_only _ _).1
+      (secondCompressionR_exs m (w 1) τ hk)) _ (hE Δ w m τ h0 d hd)
+  · rintro ⟨p, q, -, hT⟩
+    obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+    exact fitRule_none envOfSat_notFolds ((secondCompressionR_iff_fitOpen envOfSat_only _ _).1
+      (secondCompressionR_target (w 0))) _ (hT Δ w x d hd)
+
+/-- the fixed-rule chain (envOfFormulaP) through the same rule-fixed task. -/
+theorem chain_fixed_R (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesOf envOfFormulaP satFormula σ_SAT ∧ ¬ ClayDerivesOf envOfFormulaP satFormula (∼σ_SAT) := by
+  simp only [clayDerivesOfP_sat]; exact sat_side_chain_R hCon
+
+/-- the handed task in ANY only-projections environment at fixed k over the unbounded n-range. In such an environment
+  whether the task is handed depends only on the n-range at the fixed k being unbounded
+  (`secondCompressionR_iff_fitOpen`); readCount and retention97 do not change the outcome there. No fact about SAT,
+  P or NP, and nothing about machines. -/
+theorem handed_onlyProj {Γ : LangS} (hΓ : OnlyProjectionsS Γ) (k : ℕ) :
+    SecondCompressionTaskR Γ (fun f => f 0) (fun _ => k) :=
+  (secondCompressionR_iff_old hΓ _ _).2 (secondCompressionTask_of_propA k)
+
+/-- independence guard: assuming the official P = NP, the task is still handed. -/
+theorem handed_if_clay (_h : Millennium.ClayPVersusNP) (k : ℕ) :
+    SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) := secondCompressionR_free k
+
+/-- independence guard: assuming the official ¬ ClayPVersusNP, the task is still handed. -/
+theorem handed_if_not_clay (_h : ¬ Millennium.ClayPVersusNP) (k : ℕ) :
+    SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) := secondCompressionR_free k
+
+/-- machine uniformity: for EVERY machine e and fixed k, even one that decides SAT within |x|^k+k at every x,
+  the target's task at its step is handed: the task is about the target (∃k before ∀n), not about e. No assumption
+  is made on how e computes (in particular e is not assumed to use polymorphisms). -/
+theorem handed_every_machine (e k : ℕ) (_hdec : ∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) :
+    SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) := secondCompressionR_free k
+
+/-- machine uniformity at the step negating the target: any machine term w 1, any fixed-k term w 0. -/
+theorem handed_every_machine_term (w : Fin 2 → SyntacticTerm ℒₒᵣ) :
+    SecondCompressionTaskR envOfSat (targetData (w 0)).1 (targetData (w 0)).2.1 :=
+  secondCompressionR_target (w 0)
+
+/-- the task is fixed by the target and the environment's structure; the statement contains no machine. The code e is
+  quantified but DOES NOT OCCUR in the conclusion (the proof ignores it): this records that the handed task is the
+  same whatever e is; it is not a statement about how any machine computes. The e-free form is
+  `handed_machine_free`. -/
+theorem handed_every_machine_unconditional :
+    ∀ (e k : ℕ), SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) ∧
+      TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  fun _ k => ⟨secondCompressionR_free k, (taskHanded_iff_R envOfSat_only _ _).2 (secondCompressionR_free k)⟩
+
+/-- the same task with no machine variable at all. -/
+theorem handed_machine_free (k : ℕ) :
+    SecondCompressionTaskR envOfSat (fun f => f 0) (fun _ => k) ∧ TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  handed_every_machine_unconditional 0 k
+
+/-- the handed task with the operational notion: n-range open at fixed k and the environment folds nothing. -/
+theorem taskHanded_of_notFolds {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} (hF : ¬ FoldsLoss Γ) (h : FitOpen xa kb) :
+    TaskHanded Γ xa kb := (taskHanded_iff _ _ _).2 ⟨h, hF⟩
+
+/-- THE CHAIN through the operational notion (no use of the six's names; the environment's structure folds
+  nothing): only hCon. -/
+theorem sat_side_chain_op (hCon : Entailment.Consistent 𝗣𝗔) :
+    ¬ ClayDerivesRule σ_SAT ∧ ¬ ClayDerivesRule (∼σ_SAT) := by
+  constructor
+  · rintro ⟨p, q, hE, -⟩
+    obtain ⟨Δ, w, m, τ, h0, hk, d, hd⟩ := deliveryStep_access hCon q.val q.property.1
+    exact fitRule_none envOfSat_not_folds
+      ((fitOpen_iff_task _ _).2 (secondCompressionTask_exs m (w 1) τ hk)) _ (hE Δ w m τ h0 d hd)
+  · rintro ⟨p, q, -, hT⟩
+    obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+    exact fitRule_none envOfSat_not_folds
+      ((fitOpen_iff_task _ _).2 (secondCompressionTask_target (w 0))) _ (hT Δ w x d hd)
+
+/-- (2) any shortcut, written down or not, any machine e (even a hypothetical SAT decider within |x|^k+k): the
+  environment's structure is only projections (first conjunct, a fact about σ_SAT, not about e), and the remaining
+  task at the target is the second compression, handed (second conjunct). Nothing is said about how e computes;
+  e is not assumed to use polymorphisms. -/
+theorem any_shortcut_remaining_task (e k : ℕ) (_hdec : ∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) :
+    (∀ (m : ℕ) (f : (Fin m → Bool) → Bool), ClosedS envOfSat f → ∃ i : Fin m, f = fun t => t i) ∧
+      TaskHanded envOfSat (fun f => f 0) (fun _ => k) :=
+  ⟨envOfSat_only, (taskHanded_iff_R envOfSat_only _ _).2 (secondCompressionR_free k)⟩
+
+/-- the residual after round i with the rule-fixed amount (readCount, rule 1.1): no existential W. -/
+def ResidualOpenR (ρ : ℚ) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) : Prop :=
+  ∀ (g : ℕ → ℕ) (N M : ℕ), ∃ f, kb f = kb g ∧ N ≤ inputLen (xa f) ∧
+    (M : ℚ) < ρ ^ (i + 1) * (readCount (xa f) : ℚ)
+
+theorem residualOpenR_iff_fitOpen {ρ : ℚ} (hρ : 0 < ρ) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) :
+    ResidualOpenR ρ xa kb i ↔ FitOpen xa kb := by
+  have hp : 0 < ρ ^ (i + 1) := pow_pos hρ _
+  constructor
+  · intro h g N
+    obtain ⟨f, hk, hN, -⟩ := h g N 0
+    exact ⟨f, hk, hN⟩
+  · intro h g N M
+    obtain ⟨c, hc⟩ := exists_nat_gt ((M : ℚ) / ρ ^ (i + 1))
+    obtain ⟨f, hk, hN⟩ := h g (max N c)
+    refine ⟨f, hk, le_trans (le_max_left _ _) hN, ?_⟩
+    have h1 : (c : ℚ) ≤ (readCount (xa f) : ℚ) := by exact_mod_cast le_trans (le_max_right _ _) hN
+    rw [div_lt_iff₀ hp] at hc
+    nlinarith
+
+/-- the Defs residual (existential W) agrees with the rule-fixed one at every nonnegative retention. -/
+theorem residualOpen_iff_R {ρ : ℚ} (hρ : 0 ≤ ρ) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) :
+    ResidualOpen ρ xa kb i ↔ ResidualOpenR ρ xa kb i := by
+  rcases hρ.lt_or_eq with hρ | rfl
+  · rw [residualOpenR_iff_fitOpen hρ, fitOpen_iff_task]
+    exact ⟨fun h => (secondCompressionTask_iff_unbounded _ _).2 (fun g N => by
+        obtain ⟨f, W, hk, hN, -⟩ := h g N; exact ⟨f, hk, hN⟩),
+      fun h => residual_open_all hρ h i⟩
+  · constructor
+    · intro h
+      obtain ⟨f, W, -, -, hlt⟩ := h (fun _ => 0) 0
+      rw [zero_pow (Nat.succ_ne_zero i), zero_mul] at hlt
+      exact absurd hlt (not_lt.2 (by positivity))
+    · intro h
+      obtain ⟨f, -, -, hlt⟩ := h (fun _ => 0) 0 0
+      rw [zero_pow (Nat.succ_ne_zero i), zero_mul] at hlt
+      exact absurd hlt (lt_irrefl _)
+
+/-- so the open-condition of the earlier loop encodings (MeetRound97/Last97/DeliveredOut) is the rule-fixed one. -/
+theorem loop_condition_rule_fixed (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) :
+    ResidualOpen (retention97 Γ) xa kb i ↔ ResidualOpenR (retention97 Γ) xa kb i :=
+  residualOpen_iff_R (retention97_nonneg Γ) xa kb i
+

@@ -1,0 +1,43 @@
+/- half-loaded draft — NOT in the build (judgment_point_attempt has sorry = verbatim stop). half_loaded_clock, polyBound_zero, half_loaded_as_failure_iff proved with propext/Classical.choice/Quot.sound. -/
+import PCNPStep2.BounceSymbols
+import PCNPStep2.PropA
+import PCNPStep2.SigmaSATModels
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+
+/-- (a) 版本一，“那一个 t 永远半载”写在任务内容上：交出内容 ψ[t] 里的时钟 t′ = polyBound x k，
+对每个 k ≥ 1，没有一个最后的数装下所有 n（每个 n 上有限，n 再大又超出）。 -/
+theorem half_loaded_clock (k : ℕ) (hk : 1 ≤ k) (T : ℕ) : ∃ x, T < polyBound x k := by
+  obtain ⟨x, hx⟩ := inputLen_unbounded (T + 1)
+  refine ⟨x, ?_⟩
+  unfold polyBound
+  have h1 : T + 1 ≤ inputLen x ^ k :=
+    hx.trans (Nat.le_self_pow (by omega) _)
+  omega
+
+/-- k = 0 时 U = 1 对一切 n 都是同一个数：版本一必须带 k ≥ 1。 -/
+theorem polyBound_zero (x : ℕ) : polyBound x 0 = 1 := by simp [polyBound]
+
+/-- (a) 版本二，“出不来”写成交出内容在某个 n 上不成立：对每个 e、k 都有 x 使
+AcceptsWithin(e,x,U) ↔ Sat(x) 失败。它恰好就是 Clay P=NP 陈述的否定（¬P=NP 退化）。 -/
+theorem half_loaded_as_failure_iff :
+    (∀ e k : ℕ, ∃ x, ¬ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) ↔
+      ¬ Millennium.ClayPVersusNP := by
+  rw [← SAT_mem_P_iff_ClayPVersusNP, SAT_mem_P_iff_exists_acceptsWithin_polyBound]
+  push Not
+  rfl
+
+/-- (c) 用版本一去顶交出步。 -/
+theorem judgment_point_attempt (p : 𝗭𝗙𝗖.Proof φ_Clay) (hp : LK.Derivation.IsCutFree p.derivation)
+    (Γ : LK.Sequent ℒₛₑₜ) (t : SyntacticTerm ℒₛₑₜ)
+    (s : ⊢ᴸᴷ¹ Γ + ⦃(Rewriting.emb (isNatOp.operator ![#0] ⋏
+        toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[t]⦄)
+    (hs : StepOf (LK.Derivation.exs s) p.derivation) : False := by
+  have hc := delivered_content t
+  have hH := half_loaded_clock
+  trace_state
+  sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.half_loaded_clock
+#print axioms PCNPStep2.half_loaded_as_failure_iff

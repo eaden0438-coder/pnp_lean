@@ -1,0 +1,581 @@
+diff --git a/Audit/Diag.lean b/Audit/Diag.lean
+index 60e9964..79d015f 100644
+--- a/Audit/Diag.lean
++++ b/Audit/Diag.lean
+@@ -185,8 +185,8 @@ theorem ne_blocked_unpresented (hCon : Entailment.Consistent 𝗣𝗔) {ρ : Ari
+     (h : ∀ Γ : LangS, ¬ ∀ x, ρ.Evalb ![x] ↔ SATΓ Γ x) : ¬ ClayDerivesOf envOfFormula ρ (∼σOf ρ) := by
+   rintro ⟨p, q, -, hT⟩
+   obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_targetOf ρ hCon q.val q.property.1
+-  have hF : ¬ SpaceMerges (envOfFormula ρ) := by
+-    rw [envOfFormula_unpresented h]; exact univ_no_merge
++  have hF : ExpKept (envOfFormula ρ) := by
++    rw [envOfFormula_unpresented h]; exact expKept_of_univ (keptCands_of_points univ_onlyProjections univ_points)
+   exact ownKFit_none hF (targetData_onto (w 0)) (hT Δ w x d hd)
+ 
+ theorem diag_blocked_gap (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ClayDerivesOf envOfFormula ρDiag (∼σOf ρDiag) :=
+@@ -248,14 +248,15 @@ theorem target_fitRule {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m +
+   ownKFit_of_bound hΓ _
+ 
+ /-- record of the obstruction under the earlier evaluation (every value of the step's k term, 0 included; no longer
+-  the clause): a target-negating step whose k takes the value 0 at some assignment is blocked in EVERY
+-  environment (the target's data reach a datum with m ≥ 2 at that k; one remaining candidate is m + 1 > 1 cells). -/
+-theorem target_k_zero_blocked (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ)
++  the clause): a target-negating step whose k takes the value 0 at some assignment is blocked in every
++  environment without a constant operation (the target's data reach a datum with m ≥ 2 at that k; one remaining candidate is m + 1 > 1 cells). -/
++theorem target_k_zero_blocked {Γ : LangS} (hΓ : ∀ f : (Fin 0 → Bool) → Bool, ¬ ClosedS Γ f)
++    (k0 : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ)
+     (h : ∃ g, (targetData k0).2.1 g = 0) : ¬ FitRuleM Γ (targetData k0).1 (targetData k0).2.1 c := by
+   obtain ⟨g, hg⟩ := h
+   obtain ⟨x, hx, -⟩ := exists_datum_past 0 2
+   obtain ⟨f, hk, hxf⟩ := fullRange_target k0 g x
+-  exact fitRuleM_k_zero_blocked Γ ⟨f, hk.trans hg, hxf ▸ hx⟩
++  exact fitRuleM_k_zero_blocked hΓ ⟨f, hk.trans hg, hxf ▸ hx⟩
+ 
+ /-- a k written as a free variable (as the eigenvariable of ∀k is) takes the value 0 at some assignment. -/
+ theorem targetData_fvar_zero (a : ℕ) : ∃ g, (targetData (&a : SyntacticTerm ℒₒᵣ)).2.1 g = 0 :=
+diff --git a/Audit/RulesM.lean b/Audit/RulesM.lean
+index 595be3f..7c893d2 100644
+--- a/Audit/RulesM.lean
++++ b/Audit/RulesM.lean
+@@ -7,7 +7,11 @@ import Audit.Defs
+   (count chosen at by me from rule 1.1; clause checks are not counted). The window is n^k+k with n the input length
+   (Clay 1.3, k fixed once per machine). Every judgement is made at each concrete datum. Which candidates must be read
+   is what remains once the environment's own merging operations act (`Reach`, `minCover`, `keptCands`;, notion
+-  chosen by me): a least read-set from which those operations give the rest. Not in the default build. -/
++  chosen by me): a least read-set from which those operations give the rest. Not in the default build.
++ (design decision): "remaining" is now judged by what settles
++  the target ∃x at each instance: R suffices when, for every instance built from Γ with a nonempty solution set S,
++ the closure of R under ALL of Γ's operations meets S (`Clo`, `CoversSet`). The generation sets of still give
++  the per-class bounds (`clo_of_reach`). -/
+ open FFL FFL.FirstOrder Encodable Cslib Cslib.Complexity Cslib.Logic.PL Filter
+ 
+ namespace PCNPStep2
+@@ -272,12 +276,72 @@ inductive Reach (Γ : LangS) {m : ℕ} (B : Set (Fin m → Bool)) : (Fin m → B
+   | op {r : ℕ} (f : (Fin r → Bool) → Bool) (s : Fin r → Fin m → Bool) :
+       ClosedS Γ f → MergesCandidates f → (∀ i, Reach Γ B (s i)) → Reach Γ B (colApply f s)
+ 
+-/-- B ⊆ S and every candidate of S is obtained from B: reading B, the environment's operations give the rest of S. -/
++/-- t is obtained from B by the environment's operations: EVERY operation closed in Γ (constant ones included,
++  arity 0 too), applied coordinate-wise. -/
++inductive Clo (Γ : LangS) {m : ℕ} (B : Set (Fin m → Bool)) : (Fin m → Bool) → Prop
++  | base {t : Fin m → Bool} : t ∈ B → Clo Γ B t
++  | op {r : ℕ} (f : (Fin r → Bool) → Bool) (s : Fin r → Fin m → Bool) :
++      ClosedS Γ f → (∀ i, Clo Γ B (s i)) → Clo Γ B (colApply f s)
++
++/-- one constraint over m variables: a relation and its scope (variables may repeat). -/
++structure Cons (m : ℕ) where
++  w : ℕ
++  R : (Fin w → Bool) → Bool
++  sc : Fin w → Fin m
++
++/-- an instance built from Γ: every constraint's relation is one of Γ's. -/
++def InstOf (Γ : LangS) {m : ℕ} (cs : List (Cons m)) : Prop :=
++  ∀ c ∈ cs, (⟨c.w, c.R⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ Γ
++
++/-- the instance's solution set: the candidates of {0,1}^m meeting every constraint. -/
++def solSet {m : ℕ} (cs : List (Cons m)) : Set (Fin m → Bool) :=
++  {t | ∀ c ∈ cs, c.R (fun j => t (c.sc j)) = true}
++
++/-- B ⊆ S, and B settles the target as well as S does: at every instance built from Γ, if what the operations give
++  from S meets the solutions, so does what they give from B. -/
+ def CoversSet (Γ : LangS) {m : ℕ} (B S : Finset (Fin m → Bool)) : Prop :=
+-  B ⊆ S ∧ ∀ t ∈ S, Reach Γ (↑B : Set (Fin m → Bool)) t
++  B ⊆ S ∧ ∀ cs : List (Cons m), InstOf Γ cs →
++    (∃ t, Clo Γ (↑S : Set (Fin m → Bool)) t ∧ t ∈ solSet cs) → ∃ t, Clo Γ (↑B : Set (Fin m → Bool)) t ∧ t ∈ solSet cs
+ 
+ theorem coversSet_self (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) : CoversSet Γ S S :=
+-  ⟨subset_rfl, fun _ ht => Reach.base ht⟩
++  ⟨subset_rfl, fun _ _ h => h⟩
++
++/-- a merging operation is in particular an operation: what Reach gives, Clo gives. -/
++theorem clo_of_reach {Γ : LangS} {m : ℕ} {B : Set (Fin m → Bool)} {t : Fin m → Bool} (h : Reach Γ B t) :
++    Clo Γ B t := by
++  induction h with
++  | base ht => exact Clo.base ht
++  | op f s hf _ _ ih => exact Clo.op f s hf ih
++
++/-- a polymorphism maps solutions to a solution (the instance's constraints are Γ's relations). -/
++theorem sol_closed {Γ : LangS} {m : ℕ} {cs : List (Cons m)} (hI : InstOf Γ cs) {r : ℕ}
++    {f : (Fin r → Bool) → Bool} (hf : ClosedS Γ f) {s : Fin r → Fin m → Bool} (hs : ∀ i, s i ∈ solSet cs) :
++    colApply f s ∈ solSet cs :=
++  fun c hc => hf _ (hI c hc) (fun i j => s i (c.sc j)) (fun i => hs i c hc)
++
++/-- what the operations give from solutions are solutions. -/
++theorem clo_sol {Γ : LangS} {m : ℕ} {cs : List (Cons m)} (hI : InstOf Γ cs) {B : Set (Fin m → Bool)}
++    (hB : B ⊆ solSet cs) {t : Fin m → Bool} (h : Clo Γ B t) : t ∈ solSet cs := by
++  induction h with
++  | base ht => exact hB ht
++  | op f s hf _ ih => exact sol_closed hI hf ih
++
++/-- only projections: the operations give nothing new. -/
++theorem clo_only {Γ : LangS} (hO : OnlyProjectionsS Γ) {m : ℕ} {B : Set (Fin m → Bool)} {t : Fin m → Bool}
++    (h : Clo Γ B t) : t ∈ B := by
++  induction h with
++  | base ht => exact ht
++  | @op r f s hf _ ih => obtain ⟨i, rfl⟩ := hO r f hf; exact ih i
++
++/-- no constant operation: from nothing the operations give nothing. -/
++theorem clo_empty {Γ : LangS} (hΓ : ∀ f : (Fin 0 → Bool) → Bool, ¬ ClosedS Γ f) {m : ℕ} {t : Fin m → Bool}
++    (h : Clo Γ (∅ : Set (Fin m → Bool)) t) : False := by
++  induction h with
++  | base ht => exact Set.notMem_empty _ ht
++  | @op r f s hf _ ih =>
++    cases r with
++    | zero => exact hΓ f hf
++    | succ r => exact ih 0
+ 
+ theorem exists_cover (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
+     ∃ c, ∃ B : Finset (Fin m → Bool), CoversSet Γ B S ∧ B.card = c :=
+@@ -332,7 +396,7 @@ theorem minCover_idem (Γ : LangS) {m : ℕ} (S : Finset (Fin m → Bool)) :
+   have hB := minCover_spec Γ S
+   have hC := minCover_spec Γ B
+   have hcov : CoversSet Γ (minCover Γ B) S :=
+-    ⟨hC.1.1.trans hB.1.1, fun t ht => reach_trans (fun u hu => hC.1.2 u hu) (hB.1.2 t ht)⟩
++    ⟨hC.1.1.trans hB.1.1, fun cs hI h => hC.1.2 cs hI (hB.1.2 cs hI h)⟩
+   have h1 := coverCard_le Γ hcov
+   exact Finset.eq_of_subset_of_card_le hC.1.1 h1
+ 
+@@ -508,8 +572,8 @@ noncomputable def candTotalCells (x : ℕ) (t : Fin (varCount x) → Bool) : ℕ
+ theorem candTotalCells_eq (x : ℕ) (t : Fin (varCount x) → Bool) : candTotalCells x t = varCount x + 1 := by
+   rw [candTotalCells, candCells_eq, verdictCells_eq_one]
+ 
+-/-- the candidates of {0,1}^m that remain once the environment's operations act: a least set to read so that the
+-  operations give the rest. -/
++/-- the candidates of {0,1}^m that remain once the environment's operations act: a least set to read so that, at
++  every instance built from Γ, what the operations give from it settles the target as all of {0,1}^m does. -/
+ noncomputable def keptCands (Γ : LangS) (m : ℕ) : Finset (Fin m → Bool) := minCover Γ Finset.univ
+ 
+ /-- round 0 reads the remaining candidates; round i+1 reads what remains of round i's candidates. -/
+@@ -530,19 +594,24 @@ theorem roundCands_same (Γ : LangS) (m i : ℕ) : roundCands Γ m i = keptCands
+   | zero => rfl
+   | succ i ih => simp only [roundCands, ih, keptCands, minCover_idem]
+ 
+-/-- (b)(c) without a merging operation nothing is removed: the whole {0,1}^m remains. -/
+-theorem keptCands_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (m : ℕ) : keptCands Γ m = Finset.univ := by
+-  have hs := (minCover_spec Γ (Finset.univ : Finset (Fin m → Bool))).1
+-  refine Finset.eq_univ_of_forall fun t => ?_
+-  exact reach_noMerge h (hs.2 t (Finset.mem_univ t))
++/-- every single candidate is the solution set of some instance built from Γ. -/
++def PointsSolvable (Γ : LangS) : Prop :=
++  ∀ (m : ℕ) (t : Fin m → Bool), ∃ cs : List (Cons m), InstOf Γ cs ∧ ∀ u, u ∈ solSet cs ↔ u = t
+ 
+-theorem roundCands_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (m i : ℕ) : roundCands Γ m i = Finset.univ := by
+-  rw [roundCands_same, keptCands_of_allKept h]
++/-- (b)(c) only projections, and every candidate is an instance's only solution: the whole {0,1}^m remains. -/
++theorem keptCands_of_points {Γ : LangS} (hO : OnlyProjectionsS Γ) (hP : PointsSolvable Γ) (m : ℕ) :
++    keptCands Γ m = Finset.univ := by
++  refine Finset.eq_univ_of_forall fun t => ?_
++  obtain ⟨cs, hI, hS⟩ := hP m t
++  have hs := (minCover_spec Γ (Finset.univ : Finset (Fin m → Bool))).1
++  obtain ⟨u, hu, hus⟩ := hs.2 cs hI ⟨t, Clo.base (by simp), (hS t).2 rfl⟩
++  rw [(hS u).1 hus] at hu
++  exact Finset.mem_coe.1 (clo_only hO hu)
+ 
+ /-- what remains is bounded by any read-set from which the operations give all of {0,1}^m. -/
+ theorem keptCands_card_le {Γ : LangS} {m : ℕ} (B : Finset (Fin m → Bool))
+     (h : ∀ t, Reach Γ (↑B : Set (Fin m → Bool)) t) : (keptCands Γ m).card ≤ B.card :=
+-  coverCard_le Γ ⟨Finset.subset_univ _, fun t _ => h t⟩
++  coverCard_le Γ ⟨Finset.subset_univ _, fun _ _ ⟨t, _, ht⟩ => ⟨t, clo_of_reach (h t), ht⟩⟩
+ 
+ /-- per operation, from what it does: AND or OR or x⊕y⊕z leaves at most m + 1 candidates, majority at most m + 2. -/
+ theorem kept_and {Γ : LangS} (h : ClosedS Γ opAnd) (m : ℕ) : (keptCands Γ m).card ≤ m + 1 :=
+@@ -554,16 +623,24 @@ theorem kept_min {Γ : LangS} (h : ClosedS Γ opMin) (m : ℕ) : (keptCands Γ m
+ theorem kept_maj {Γ : LangS} (h : ClosedS Γ opMaj) (m : ℕ) : (keptCands Γ m).card ≤ m + 2 :=
+   le_trans (keptCands_card_le _ (reach_maj h)) (card_majBase m)
+ 
+-/-- in every environment at m ≥ 2 at least one candidate remains (from nothing only constants are obtained). -/
+-theorem kept_nonempty (Γ : LangS) {m : ℕ} (hm : 2 ≤ m) : (keptCands Γ m).Nonempty := by
++/-- without a constant operation at least one candidate remains (the empty instance has every candidate as a
++  solution; from nothing the operations give nothing). -/
++theorem kept_nonempty {Γ : LangS} (hΓ : ∀ f : (Fin 0 → Bool) → Bool, ¬ ClosedS Γ f) (m : ℕ) :
++    (keptCands Γ m).Nonempty := by
+   rw [Finset.nonempty_iff_ne_empty]
+   intro he
+   have hs := (minCover_spec Γ (Finset.univ : Finset (Fin m → Bool))).1
+-  have h1 := hs.2 (unitC ⟨0, by omega⟩) (Finset.mem_univ _)
+-  change Reach Γ (↑(keptCands Γ m) : Set (Fin m → Bool)) _ at h1
+-  rw [he, Finset.coe_empty] at h1
+-  have := reach_empty_const h1 ⟨0, by omega⟩ ⟨1, by omega⟩
+-  simp [unitC] at this
++  obtain ⟨t, ht, -⟩ := hs.2 [] (fun _ h => absurd h List.not_mem_nil)
++    ⟨fun _ => false, Clo.base (by simp), fun _ h => absurd h List.not_mem_nil⟩
++  change Clo Γ (↑(keptCands Γ m) : Set (Fin m → Bool)) t at ht
++  rw [he, Finset.coe_empty] at ht
++  exact clo_empty hΓ ht
++
++/-- exponentially many candidates remain: 2^m ≤ 2·|kept| + 2 at every m. -/
++def ExpKept (Γ : LangS) : Prop := ∀ m : ℕ, 2 ^ m ≤ 2 * (keptCands Γ m).card + 2
++
++theorem expKept_of_univ {Γ : LangS} (h : ∀ m, keptCands Γ m = Finset.univ) : ExpKept Γ := fun m => by
++  rw [h]; simp; omega
+ 
+ /-- m + 1 steps per candidate, derived from rule 1.1 (`candTotalCells_eq`). -/
+ theorem roundCells_eq_card (Γ : LangS) (x i : ℕ) :
+@@ -574,13 +651,69 @@ theorem firstSteps_eq_card (Γ : LangS) (x : ℕ) :
+     firstSteps Γ x = (varCount x + 1) * (keptCands Γ (varCount x)).card :=
+   roundCells_eq_card Γ x 0
+ 
+-/-- (c) 3-SAT keeps the whole space: the first step faces (m+1)·2^m cells. -/
+-theorem firstSteps_of_allKept {Γ : LangS} (h : ¬ SpaceMerges Γ) (x : ℕ) :
++/-- (c) a datum where the whole space remains: the first step faces (m+1)·2^m cells. -/
++theorem firstSteps_of_univ {Γ : LangS} (h : ∀ m, keptCands Γ m = Finset.univ) (x : ℕ) :
+     firstSteps Γ x = (varCount x + 1) * 2 ^ varCount x := by
+-  rw [firstSteps_eq_card, keptCands_of_allKept h]; simp
++  rw [firstSteps_eq_card, h]; simp
++
++/-- a width-3 clause with one sign repeated, on one variable written three times, says that variable has that value. -/
++theorem clauseRel3_const (a b : Bool) : clauseRel (w := 3) (fun _ => b) (fun _ => a) = (a == b) := by
++  cases a <;> cases b <;> decide
++
++theorem cl3_mem (b : Bool) :
++    (⟨3, clauseRel (fun _ : Fin 3 => b)⟩ : Σ w : ℕ, (Fin w → Bool) → Bool) ∈ threeSATLang := by
++  unfold threeSATLang
++  cases b
++  · refine List.mem_map.2 ⟨0, List.mem_finRange _, ?_⟩
++    have : (![(0 : Fin 8).val.testBit 0, (0 : Fin 8).val.testBit 1, (0 : Fin 8).val.testBit 2] : Fin 3 → Bool) =
++        fun _ => false := by funext j; fin_cases j <;> decide
++    rw [this]
++  · refine List.mem_map.2 ⟨7, List.mem_finRange _, ?_⟩
++    have : (![(7 : Fin 8).val.testBit 0, (7 : Fin 8).val.testBit 1, (7 : Fin 8).val.testBit 2] : Fin 3 → Bool) =
++        fun _ => true := by funext j; fin_cases j <;> decide
++    rw [this]
++
++/-- in 3-SAT's environment every candidate t is the only solution of an instance: x_j = t_j for each j, each written
++  as the 3-clause (x_j ∨ x_j ∨ x_j) or (¬x_j ∨ ¬x_j ∨ ¬x_j). -/
++theorem envOfSat_points : PointsSolvable envOfSat := by
++  intro m t
++  refine ⟨(List.finRange m).map fun j => ⟨3, clauseRel (fun _ => t j), fun _ => j⟩, ?_, ?_⟩
++  · intro c hc
++    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hc
++    exact threeSAT_sub_envOfSat (cl3_mem (t j))
++  · intro u
++    constructor
++    · intro hu
++      funext j
++      have := hu _ (List.mem_map.2 ⟨j, List.mem_finRange _, rfl⟩)
++      simpa [clauseRel3_const] using this
++    · rintro rfl c hc
++      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hc
++      simp [clauseRel3_const]
++
++/-- (b) 3-SAT: only projections (`envOfSat_only`) and every candidate an instance's only solution: all of {0,1}^m
++  remains. -/
++theorem keptCands_envOfSat (m : ℕ) : keptCands envOfSat m = Finset.univ :=
++  keptCands_of_points envOfSat_only envOfSat_points m
++
++theorem envOfSat_expKept : ExpKept envOfSat := expKept_of_univ keptCands_envOfSat
+ 
+ theorem firstSteps_envOfSat (x : ℕ) : firstSteps envOfSat x = (varCount x + 1) * 2 ^ varCount x :=
+-  firstSteps_of_allKept envOfSat_no_merge x
++  firstSteps_of_univ keptCands_envOfSat x
++
++/-- the language of all relations: only projections, and x_j = t_j is one of its relations. -/
++theorem univ_points : PointsSolvable (Set.univ : LangS) := by
++  intro m t
++  refine ⟨(List.finRange m).map fun j => ⟨1, fun s => s 0 == t j, fun _ => j⟩, fun _ _ => Set.mem_univ _, ?_⟩
++  intro u
++  constructor
++  · intro hu
++    funext j
++    have := hu _ (List.mem_map.2 ⟨j, List.mem_finRange _, rfl⟩)
++    simpa using this
++  · rintro rfl c hc
++    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hc
++    simp
+ 
+ theorem firstSteps_le (Γ : LangS) (x : ℕ) : firstSteps Γ x ≤ (varCount x + 1) * 2 ^ varCount x := by
+   rw [firstSteps_eq_card]
+@@ -782,19 +915,26 @@ theorem fullRange_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ) (hk : m ∉ k0
+   refine ⟨Function.update g m x, ?_, by simp [exsData]⟩
+   simp only [exsData]; exact hkb g x _ _
+ 
+-/-- (c) at the step's fixed k there is a datum (m as large as wished) with a nonempty loss when no operation
+-  merges candidates. -/
+-theorem loss_nonempty_at {Γ : LangS} (hΓ : ¬ SpaceMerges Γ) {xa kb : (ℕ → ℕ) → ℕ} (h : FullRange xa kb)
++/-- (c) at the step's fixed k there is a datum (m as large as wished) with a nonempty loss when exponentially many
++  candidates remain. -/
++theorem loss_nonempty_at {Γ : LangS} (hΓ : ExpKept Γ) {xa kb : (ℕ → ℕ) → ℕ} (h : FullRange xa kb)
+     (g : ℕ → ℕ) (M : ℕ) : ∃ f, kb f = kb g ∧ M ≤ varCount (xa f) ∧ lossD Γ xa kb f ≠ 0 := by
+-  obtain ⟨x, hM, hx⟩ := exists_datum_past (kb g) M
++  obtain ⟨x, hM, hx⟩ := exists_datum_past (kb g + 2) (max M 1)
+   obtain ⟨f, hk, rfl⟩ := h g x
+-  refine ⟨f, hk, hM, ?_⟩
+-  rw [lossD, lossAt, ← firstSteps, firstSteps_of_allKept hΓ]
+-  have : 2 ^ varCount (xa f) ≤ (varCount (xa f) + 1) * 2 ^ varCount (xa f) := Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
++  refine ⟨f, hk, le_trans (le_max_left _ _) hM, ?_⟩
++  rw [lossD, lossAt, ← firstSteps, firstSteps_eq_card]
++  have h1 : 1 ≤ varCount (xa f) := le_trans (le_max_right _ _) hM
++  have hn : 1 ≤ inputLen (xa f) := le_trans h1 (varCount_le_inputLen _)
++  have hE := hΓ (varCount (xa f))
++  have hP : polyBound (xa f) (kb g) + 2 ≤ polyBound (xa f) (kb g + 2) := by
++    unfold polyBound; have := Nat.pow_le_pow_right hn (Nat.le_add_right (kb g) 2); omega
++  have hm : 2 * (keptCands Γ (varCount (xa f))).card ≤
++      (varCount (xa f) + 1) * (keptCands Γ (varCount (xa f))).card := Nat.mul_le_mul_right _ (by omega)
+   unfold stepU; rw [hk]; omega
+ 
+-/-- blocking: no merging operation and every datum reached at the fixed k ⇒ the rules are not met. -/
+-theorem fitRuleM_none {Γ : LangS} (hΓ : ¬ SpaceMerges Γ) {xa kb : (ℕ → ℕ) → ℕ} (h : FullRange xa kb)
++/-- blocking: exponentially many candidates remain and every datum is reached at the fixed k ⇒ the rules are not
++  met. -/
++theorem fitRuleM_none {Γ : LangS} (hΓ : ExpKept Γ) {xa kb : (ℕ → ℕ) → ℕ} (h : FullRange xa kb)
+     (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM Γ xa kb c := by
+   intro hR
+   obtain ⟨f, -, -, hf⟩ := loss_nonempty_at hΓ h (fun _ => 0) 0
+@@ -808,15 +948,15 @@ theorem fitRuleM_of_bound {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m
+   rw [fitRuleM_iff]
+   exact ⟨fun h f => (h f).1, fun h f => ⟨h f, (lossD_eq_zero_iff _ _ _ _).2 (hk₀ _ (hk f) _)⟩⟩
+ 
+-/-- at k = 0 (n^0+0 = 1): a datum with m ≥ 2 is blocked in EVERY environment, since at least one candidate remains
+-  (`kept_nonempty`) and it alone is m + 1 ≥ 3 cells. -/
+-theorem fitRuleM_k_zero_blocked (Γ : LangS) {xa kb c : (ℕ → ℕ) → ℕ}
+-    (h : ∃ f, kb f = 0 ∧ 2 ≤ varCount (xa f)) : ¬ FitRuleM Γ xa kb c := by
++/-- at k = 0 (n^0+0 = 1): a datum with m ≥ 2 is blocked in every environment without a constant operation, since at
++  least one candidate remains (`kept_nonempty`) and it alone is m + 1 ≥ 3 cells. -/
++theorem fitRuleM_k_zero_blocked {Γ : LangS} (hΓ : ∀ f : (Fin 0 → Bool) → Bool, ¬ ClosedS Γ f)
++    {xa kb c : (ℕ → ℕ) → ℕ} (h : ∃ f, kb f = 0 ∧ 2 ≤ varCount (xa f)) : ¬ FitRuleM Γ xa kb c := by
+   intro hR
+   obtain ⟨f, hk, hm⟩ := h
+   have h0 := ((fitRuleM_iff _ _ _ _).1 hR f).2
+   rw [lossD_eq_zero_iff, firstSteps_eq_card] at h0
+-  have hc := Finset.card_pos.2 (kept_nonempty Γ hm)
++  have hc := Finset.card_pos.2 (kept_nonempty hΓ (varCount (xa f)))
+   have : stepU xa kb f = 1 := by simp [stepU, polyBound, hk]
+   rw [this] at h0
+   nlinarith
+@@ -849,16 +989,6 @@ theorem fitRuleM_small_input (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) (hn
+   (fitRuleM_iff _ _ _ _).2 fun f => ⟨hc f, (lossD_eq_zero_iff _ _ _ _).2 (le_trans (firstSteps_le Γ (xa f))
+     (by rw [varCount_eq_zero_of_inputLen_le_one _ (hn f)]; simpa using one_le_stepU xa kb f))⟩
+ 
+-/-- completing the rules where the first step's (m+1)·2^m cells are not within n^k+k at some datum requires an
+-  operation that merges candidates. -/
+-theorem completion_requires_merge {Γ : LangS} {xa kb c : (ℕ → ℕ) → ℕ} (hR : FitRuleM Γ xa kb c)
+-    (h : ∃ f, stepU xa kb f < (varCount (xa f) + 1) * 2 ^ varCount (xa f)) : SpaceMerges Γ := by
+-  by_contra hΓ
+-  obtain ⟨f, hf⟩ := h
+-  have := ((fitRuleM_iff _ _ _ _).1 hR f).2
+-  rw [lossD_eq_zero_iff, firstSteps_of_allKept hΓ] at this
+-  omega
+ /-! ### the target-negating step at the machine's own k (evaluated at the fixed k of each machine). Clay 1.3: a machine fixes one k, which does not vary with n. The step is evaluated
+   at such a fixed k: some k, constant in n, at which the first step of the target's data fits n^k+k at every datum,
+@@ -888,9 +1018,9 @@ theorem ownKFit_of_bound {Γ : LangS} (hΓ : ∀ m, (keptCands Γ m).card ≤ m
+   obtain ⟨k₀, hk₀⟩ := firstSteps_fit hΓ
+   exact (ownKFit_iff Γ xa).2 ⟨k₀, fun f => hk₀ k₀ le_rfl _⟩
+ 
+-/-- no merging operation and data reaching every datum: at EVERY fixed k some datum (n as large as needed) has
+-  (m+1)·2^m cells past n^k+k, so no k fits. The blocking is at each fixed k, from the range of n. -/
+-theorem ownKFit_none {Γ : LangS} (hΓ : ¬ SpaceMerges Γ) {xa : (ℕ → ℕ) → ℕ} (h : ∀ x, ∃ f, xa f = x) :
++/-- exponentially many remaining candidates and data reaching every datum: at EVERY fixed k some datum (n as large
++  as needed) has its first step past n^k+k, so no k fits. The blocking is at each fixed k, from the range of n. -/
++theorem ownKFit_none {Γ : LangS} (hΓ : ExpKept Γ) {xa : (ℕ → ℕ) → ℕ} (h : ∀ x, ∃ f, xa f = x) :
+     ¬ OwnKFit Γ xa := by
+   rintro ⟨k, hR⟩
+   exact fitRuleM_none hΓ (fun _ x => (h x).elim fun f hf => ⟨f, rfl, hf⟩) _ hR
+@@ -918,10 +1048,10 @@ theorem chainM (hCon : Entailment.Consistent 𝗣𝗔) :
+   constructor
+   · rintro ⟨p, q, hE, -⟩
+     obtain ⟨Δ, w, m, τ, h0, hk, d, hd⟩ := deliveryStep_access hCon q.val q.property.1
+-    exact fitRuleM_none envOfSat_no_merge (fullRange_exs m (w 1) τ hk) _ (hE Δ w m τ h0 d hd)
++    exact fitRuleM_none envOfSat_expKept (fullRange_exs m (w 1) τ hk) _ (hE Δ w m τ h0 d hd)
+   · rintro ⟨p, q, -, hT⟩
+     obtain ⟨Δ, w, x, d, hd⟩ := descent_ne_target hCon q.val q.property.1
+-    exact ownKFit_none envOfSat_no_merge (targetData_onto (w 0)) (hT Δ w x d hd)
++    exact ownKFit_none envOfSat_expKept (targetData_onto (w 0)) (hT Δ w x d hd)
+ 
+ theorem verumM : ClayDerivesRuleM ⊤ := by
+   refine ⟨verumProof, ⟨verumProof, LK.Derivation.IsCutFree.verum, rfl⟩, ?_, ?_⟩
+diff --git a/Audit/CompositeChain.lean b/Audit/CompositeChain.lean
+index f7f6691..de8986c 100644
+--- a/Audit/CompositeChain.lean
++++ b/Audit/CompositeChain.lean
+@@ -108,6 +108,106 @@ theorem nae_two_levels : ¬ SpaceMerges naeLangS ∧ ¬ FoldsBack naeLangS := by
+   · exact hm ⟨i, id, by decide, h⟩
+   · exact hm ⟨i, (! ·), by decide, h⟩
+ 
++/-- NAE: what the operations give from B is in B or the complement of something in B. -/
++theorem clo_nae {m : ℕ} {B : Set (Fin m → Bool)} {t : Fin m → Bool} (h : Clo naeLangS B t) :
++    t ∈ B ∨ (fun j => !t j) ∈ B := by
++  induction h with
++  | base ht => exact Or.inl ht
++  | @op r f s hf _ ih =>
++    obtain ⟨i, h | h⟩ := nae_image_symm f hf
++    · rw [h m s]; exact ih i
++    · rw [h m s]
++      rcases ih i with h1 | h1
++      · right; simpa using h1
++      · left; exact h1
++
++/-- NAE: x_a ≠ x_b is NAE(x_a, x_b, x_b). For t with t a ≠ t b, the instance "x_j ≠ x_b where t_j = t_a, x_a ≠ x_j
++  elsewhere" has exactly t and its complement as solutions. -/
++def naePairInst {m : ℕ} (t : Fin m → Bool) (a b : Fin m) : List (Cons m) :=
++  (List.finRange m).map fun j => ⟨3, naeRel, if t j = t a then ![j, b, b] else ![a, j, j]⟩
++
++theorem naePair_inst {m : ℕ} (t : Fin m → Bool) (a b : Fin m) : InstOf naeLangS (naePairInst t a b) := by
++  intro c hc
++  obtain ⟨j, -, rfl⟩ := List.mem_map.1 hc
++  rfl
++
++theorem naePair_sol {m : ℕ} (t : Fin m → Bool) (a b : Fin m) (hab : t a ≠ t b) :
++    t ∈ solSet (naePairInst t a b) ∧
++      ∀ u ∈ solSet (naePairInst t a b), u = t ∨ u = fun j => !t j := by
++  have key : ∀ (u : Fin m → Bool) (j : Fin m), (naeRel fun k => u ((if t j = t a then ![j, b, b] else ![a, j, j]) k)) =
++      if t j = t a then !(u j == u b) else !(u a == u j) := by
++    intro u j; split_ifs <;> simp [naeRel]
++  have mem : ∀ u, u ∈ solSet (naePairInst t a b) ↔
++      ∀ j, (if t j = t a then !(u j == u b) else !(u a == u j)) = true := by
++    intro u
++    constructor
++    · intro hu j; rw [← key]; exact hu _ (List.mem_map.2 ⟨j, List.mem_finRange _, rfl⟩)
++    · intro hu c hc
++      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hc
++      show (naeRel fun k => u ((if t j = t a then ![j, b, b] else ![a, j, j]) k)) = true
++      rw [key]; exact hu j
++  refine ⟨(mem t).2 fun j => ?_, fun u hu => ?_⟩
++  · split_ifs with hj
++    · rw [hj]; cases h1 : t a <;> cases h2 : t b <;> simp_all
++    · cases h1 : t a <;> cases h2 : t j <;> simp_all
++  · have hu' := (mem u).1 hu
++    have hb := hu' b
++    rw [if_neg (Ne.symm hab)] at hb
++    have pt : ∀ j, (u j == t j) = (u a == t a) := by
++      intro j
++      have hj := hu' j
++      by_cases hja : t j = t a
++      · rw [if_pos hja] at hj
++        rw [hja]
++        cases h1 : t a <;> cases h2 : t b <;> cases h3 : u a <;> cases h4 : u b <;> cases h5 : u j <;> simp_all
++      · rw [if_neg hja] at hj
++        cases h1 : t a <;> cases h2 : t j <;> cases h3 : u a <;> cases h5 : u j <;> simp_all
++    by_cases hua : u a = t a
++    · left; funext j; have := pt j; rw [hua] at this; simpa using this
++    · right; funext j; have := pt j
++      cases h1 : u a <;> cases h2 : t a <;> cases h3 : u j <;> cases h4 : t j <;> simp_all
++
++/-- NAE: every candidate other than the two constants, or its complement, must remain; so 2^m ≤ 2·|kept| + 2. -/
++theorem nae_expKept : ExpKept naeLangS := by
++  intro m
++  classical
++  set K := keptCands naeLangS m
++  have hs := (minCover_spec naeLangS (Finset.univ : Finset (Fin m → Bool))).1
++  set N := Finset.univ.filter fun t : Fin m → Bool => t ≠ (fun _ => false) ∧ t ≠ (fun _ => true)
++  have hN : N ⊆ K ∪ K.image fun t j => !t j := by
++    intro t ht
++    obtain ⟨h0, h1⟩ := (Finset.mem_filter.1 ht).2
++    obtain ⟨a, ha⟩ : ∃ a, t a = true := by
++      by_contra hc; push_neg at hc; exact h0 (funext fun j => by simpa using hc j)
++    obtain ⟨b, hb⟩ : ∃ b, t b = false := by
++      by_contra hc; push_neg at hc; exact h1 (funext fun j => by simpa using hc j)
++    have hab : t a ≠ t b := by rw [ha, hb]; decide
++    obtain ⟨hts, hall⟩ := naePair_sol t a b hab
++    obtain ⟨u, hu, hus⟩ := hs.2 _ (naePair_inst t a b) ⟨t, Clo.base (by simp), hts⟩
++    have hu' : u ∈ (↑K : Set _) ∨ (fun j => !u j) ∈ (↑K : Set _) := clo_nae hu
++    rcases hall u hus with rfl | rfl
++    · rcases hu' with h | h
++      · exact Finset.mem_union_left _ h
++      · exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨_, h, by funext j; simp⟩)
++    · rcases hu' with h | h
++      · exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨_, h, by funext j; simp⟩)
++      · exact Finset.mem_union_left _ (by simpa using h)
++  have hU : (Finset.univ : Finset (Fin m → Bool)) ⊆ insert (fun _ => false) (insert (fun _ => true) N) := by
++    intro t _
++    by_cases h0 : t = fun _ => false
++    · rw [h0]; exact Finset.mem_insert_self _ _
++    by_cases h1 : t = fun _ => true
++    · rw [h1]; exact Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
++    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_filter.2 ⟨Finset.mem_univ _, h0, h1⟩))
++  have c1 := Finset.card_le_card hU
++  have c2 := Finset.card_le_card hN
++  have c3 := Finset.card_union_le K (K.image fun t j => !t j)
++  have c4 := Finset.card_image_le (s := K) (f := fun t j => !t j)
++  have c5 := Finset.card_insert_le (fun _ : Fin m => false) (insert (fun _ => true) N)
++  have c6 := Finset.card_insert_le (fun _ : Fin m => true) N
++  simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at c1
++  omega
++
+ /-- (e): the six classes and 2-SAT have an operation that merges candidates. -/
+ theorem six_merge : SpaceMerges twoLangS ∧ SpaceMerges hornLangS ∧ SpaceMerges dualHornLangS ∧
+     SpaceMerges xorLangS ∧ SpaceMerges onesLangS ∧ SpaceMerges zerosLangS := by
+@@ -121,15 +221,15 @@ theorem envOf2Sat_merge : SpaceMerges envOf2Sat := (spaceMerges_iff_foldsBack _)
+ theorem loss_under_clay (_h : Millennium.ClayPVersusNP) (k : ℕ) (M : ℕ) :
+     ¬ SpaceMerges envOfSat ∧ ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ lossD envOfSat (fun f => f 0) (fun _ => k) f ≠ 0 :=
+   ⟨envOfSat_no_merge, by
+-    obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_no_merge (xa := fun f => f 0) (kb := fun _ => k)
++    obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_expKept (xa := fun f => f 0) (kb := fun _ => k)
+       (fun _ x => ⟨fun _ => x, rfl, rfl⟩) (fun _ => 0) M
+     exact ⟨f, hM, hf⟩⟩
+ 
+ theorem nae_blockedM (k : ℕ) (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM naeLangS (fun f => f 0) (fun _ => k) c :=
+-  fitRuleM_none nae_two_levels.1 (fun _ x => ⟨fun _ => x, rfl, rfl⟩) c
++  fitRuleM_none nae_expKept (fun _ x => ⟨fun _ => x, rfl, rfl⟩) c
+ 
+ theorem threeSAT_blockedM (k : ℕ) (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM envOfSat (fun f => f 0) (fun _ => k) c :=
+-  fitRuleM_none envOfSat_no_merge (fun _ x => ⟨fun _ => x, rfl, rfl⟩) c
++  fitRuleM_none envOfSat_expKept (fun _ x => ⟨fun _ => x, rfl, rfl⟩) c
+ 
+ /-- the one-variable relations x = 1 and x = 0 are closed under AND as well (checked on the relation). -/
+ theorem ones_and : ClosedS onesLangS opAnd := by
+@@ -203,20 +303,31 @@ theorem ownK_contrast (k0 : SyntacticTerm ℒₒᵣ) :
+   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := six_kept2
+   exact ⟨⟨ownKFit_of_bound h1 _, ownKFit_of_bound h2 _, ownKFit_of_bound h3 _, ownKFit_of_bound h4 _,
+     ownKFit_of_bound h5 _, ownKFit_of_bound h6 _, ownKFit_of_bound envOf2Sat_kept _⟩,
+-    ownKFit_none envOfSat_no_merge (targetData_onto k0), ownKFit_none nae_two_levels.1 (targetData_onto k0)⟩
++    ownKFit_none envOfSat_expKept (targetData_onto k0), ownKFit_none nae_expKept (targetData_onto k0)⟩
+ 
+ /-- a machine whose own k is 0: at k = 0 a datum with m ≥ 2 is blocked in 2-SAT's environment too (one remaining
+-  candidate is already m + 1 > n^0 + 0 cells). The target-negating clause does not ask k = 0 of 2-SAT: it asks for
++  candidate is already m + 1 > n^0 + 0 cells; twoLangS has no constant operation, `two_no_const`). The target-negating clause does not ask k = 0 of 2-SAT: it asks for
+   some fixed k (`OwnKFit`). -/
+-theorem twoSAT_k_zero_blocked (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM envOf2Sat (fun f => f 0) (fun _ => 0) c := by
++theorem two_no_const (f : (Fin 0 → Bool) → Bool) : ¬ ClosedS twoLangS f := by
++  intro hf
++  have h1 := hf ⟨2, clauseRel ![true, true]⟩ ⟨_, rfl⟩ (fun i => i.elim0) (fun i => i.elim0)
++  have h0 := hf ⟨2, clauseRel ![false, false]⟩ ⟨_, rfl⟩ (fun i => i.elim0) (fun i => i.elim0)
++  have e : (fun j : Fin 2 => f fun i => (Fin.elim0 i : Fin 2 → Bool) j) = fun _ => f Fin.elim0 :=
++    funext fun j => congrArg f (funext fun i => i.elim0)
++  simp only [e] at h1 h0
++  revert h1 h0
++  generalize f Fin.elim0 = c
++  cases c <;> decide
++
++theorem twoSAT_k_zero_blocked (c : (ℕ → ℕ) → ℕ) : ¬ FitRuleM twoLangS (fun f => f 0) (fun _ => 0) c := by
+   obtain ⟨x, hx, -⟩ := exists_datum_past 0 2
+-  exact fitRuleM_k_zero_blocked _ ⟨fun _ => x, rfl, hx⟩
++  exact fitRuleM_k_zero_blocked two_no_const ⟨fun _ => x, rfl, hx⟩
+ 
+ /-- (d) at the target's data and a fixed k: data with m as large as wished where every round is entered (no last
+   round). -/
+ theorem no_last_round_target (k M : ℕ) :
+     ∃ f : ℕ → ℕ, M ≤ varCount (f 0) ∧ fitCountM envOfSat (fun f => f 0) (fun _ => k) f = ⊤ := by
+-  obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_no_merge (xa := fun f => f 0) (kb := fun _ => k)
++  obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_expKept (xa := fun f => f 0) (kb := fun _ => k)
+     (fun _ x => ⟨fun _ => x, rfl, rfl⟩) (fun _ => 0) M
+   exact ⟨f, hM, fitCountM_top hf⟩
+ 
+@@ -245,7 +356,11 @@ theorem witness_small_fits (Γ : LangS) (k0 x : SyntacticTerm ℒₒᵣ)
+ theorem witness_past_blocked (k0 x : SyntacticTerm ℒₒᵣ) (c : (ℕ → ℕ) → ℕ)
+     (h : ∃ f, stepU (targetDataW k0 x).1 (targetDataW k0 x).2.1 f < (varCount ((targetDataW k0 x).1 f) + 1) * 2 ^ varCount ((targetDataW k0 x).1 f)) :
+     ¬ FitRuleM envOfSat (targetDataW k0 x).1 (targetDataW k0 x).2.1 c :=
+-  fun hR => envOfSat_no_merge (completion_requires_merge hR h)
++  fun hR => by
++    obtain ⟨f, hf⟩ := h
++    have := ((fitRuleM_iff _ _ _ _).1 hR f).2
++    rw [lossD_eq_zero_iff, firstSteps_envOfSat] at this
++    omega
+ 
+ /-- (d) the round theorem of for CNF's language, re-derived from the same source (`image_among_of_only`
+   on `onlyProjections_cnf`) as the per-candidate rounds. -/
+@@ -307,13 +422,13 @@ theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
+     ClayDerivesRuleM ⊤ :=
+   ⟨satisfiable_iff_space, satNat_iff_verdict, verdictCells_eq_one, candCells_eq, candTotalCells_eq, firstSteps_eq_card,
+    spaceAmount_eq, varCount_le_inputLen,
+-   envOfSat_imageAmong, keptCands_of_allKept envOfSat_no_merge, envOfSat_no_merge, nae_two_levels.1,
++   envOfSat_imageAmong, keptCands_envOfSat, envOfSat_no_merge, nae_two_levels.1,
+    firstSteps_envOfSat, lossD_envOfSat, fun _ _ _ h => ⟨(loss_requires_second h).1, (loss_requires_second h).2.1⟩,
+    fun hC k M => (loss_under_clay hC k M).2,
+    rounds_same_of_among envOfSat_imageAmong,
+    no_last_round_target, (chainM hCon).1, (chainM hCon).2,
+    six_merge, envOf2Sat_merge, six_kept, envOf2Sat_kept, fun _ h xa => ownKFit_of_bound h xa,
+-   fun k0 => ownKFit_none envOfSat_no_merge (targetData_onto k0),
++   fun k0 => ownKFit_none envOfSat_expKept (targetData_onto k0),
+    fun x c => small_datum_done envOfSat x c, fun xa kb f h => n_one_done envOfSat xa kb f h, verumM⟩
+ 
+ end

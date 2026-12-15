@@ -1,0 +1,21 @@
+/-- the per-datum count of the rules (`FitRuleM`), from rules 1.1 and 1.3 on the official model, at the target-task
+  layer: a run of an Env machine that writes out the first step's cells and has t_M(w) ≤ n^k + k leaves no loss at
+  that datum. The premise that the run writes those cells is the target's task, assumed here, not derived. -/
+theorem loss_zero_of_run {Γ : LangS} (x k : ℕ) (f : ℕ → ℕ) (M : Env.TuringMachine σ) (w : List σ)
+    (hT : Env.tM M w ≤ (polyBound x k : ℕ∞))
+    (hW : ∃ n, tapeLen (Env.init M w) + firstSteps Γ x ≤ tapeLen (Env.run M w n)) :
+    lossD Γ (fun _ => x) (fun _ => k) f = 0 := by
+  rw [lossD_eq_zero_iff]
+  have := le_trans (cells_le_tM M w _ hW) hT
+  simpa [stepU] using (show firstSteps Γ x ≤ polyBound x k by exact_mod_cast this)
+
+/-- contrapositive at 3-SAT's environment: at every fixed k there are data (n as large as wished) at which no run
+  that writes out the first step's cells has t_M(w) ≤ n^k + k. -/
+theorem no_run_fits_envOfSat (k M0 : ℕ) : ∃ x, M0 ≤ varCount x ∧ ∀ (M : Env.TuringMachine σ) (w : List σ),
+    (∃ n, tapeLen (Env.init M w) + firstSteps envOfSat x ≤ tapeLen (Env.run M w n)) →
+      ¬ Env.tM M w ≤ (polyBound x k : ℕ∞) := by
+  obtain ⟨f, -, hM, hf⟩ := loss_nonempty_at envOfSat_expKept (xa := fun f => f 0) (kb := fun _ => k)
+    (fun _ x => ⟨fun _ => x, rfl, rfl⟩) (fun _ => 0) M0
+  refine ⟨f 0, hM, fun M w hW hT => hf ?_⟩
+  exact loss_zero_of_run (f 0) k f M w hT hW
+

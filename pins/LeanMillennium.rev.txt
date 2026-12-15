@@ -1,0 +1,7 @@
+package: LeanMillenniumPrizeProblems
+url: https://github.com/lean-dojo/LeanMillenniumPrizeProblems
+git_rev: 603053dc267cf3efe422f438eb78098c0ececd6f
+lean-toolchain: leanprover/lean4:v4.31.0
+mathlib_inputRev: v4.31.0
+mathlib_rev: fabf563a7c95a166b8d7b6efca11c8b4dc9d911f
+why_not_in_this_lake-manifest: Lean v4.31.0 cannot share a Lake workspace with this project's leanprover/lean4:v4.37.0-rc1.

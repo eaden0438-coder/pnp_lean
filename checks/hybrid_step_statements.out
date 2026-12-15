@@ -1,0 +1,14 @@
+checks/hybrid_step_statements.lean:25:9: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+checks/hybrid_step_statements.lean:41:9: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+'PCNPStep2.hybrid_ne_step_not_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.hybrid_eq_step_not_last' depends on axioms: [propext, Classical.choice, Quot.sound]

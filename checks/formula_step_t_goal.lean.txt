@@ -1,0 +1,61 @@
+/- executor draft (not in the build).
+  formula_step_t_is_goal：我们式子的这一步 t（不含切的 φ_Clay 推导里 exs 交出步的项 t）——
+  (1) 它的前提逐字就是题目的任务内容（delivered_content）；
+  (2) 每一种写法（∀ k，A′/B）都必须完成的那份压缩目标（propA_compression）；
+  (3) 交出的 M 上的命题 A（propA_on_delivered）与 1.2 一步一格、≤U 停机（five_rings_on_delivered）。
+  只拼已证定理，不加定义、前提、公理。 -/
+import PCNPStep2.TaskFact
+import PCNPStep2.PropA
+import PCNPStep2.Steps222
+import PCNPStep2.Steps24R
+import PCNPStep2.BounceAttempt
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+theorem formula_step_t_is_goal :
+    ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
+      ∀ (Γ : LK.Sequent ℒₛₑₜ) (t : SyntacticTerm ℒₛₑₜ)
+        (s : ⊢ᴸᴷ¹ Γ + ⦃(Rewriting.emb (isNatOp.operator ![#0] ⋏
+            toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[t]⦄),
+        StepOf (LK.Derivation.exs s) p.derivation →
+        -- (1) 这一步 t 的前提 = 任务内容本身
+        ((Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
+            SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1)/[t] =
+          (Rewriting.emb (isNatOp.operator ![#0] : SetTheorySemiformula Empty 1) :
+            Semiproposition ℒₛₑₜ 1)/[t] ⋏
+          (Rewriting.emb ((∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]]
+              ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix) : SetTheorySemiformula Empty 1) :
+            Semiproposition ℒₛₑₜ 1)/[t]) ∧
+        -- (2) 一切写法都必须完成的目标（A、A′、B）
+        (∀ k : ℕ,
+          (∀ N : ℕ, ∃ x, N ≤ inputLen x) ∧
+          (∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
+          (∀ r : ℚ, 0 < r → ∀ N : ℕ, ∃ x W : ℕ, N ≤ inputLen x ∧
+            (polyBound x k : ℚ) < r * (W : ℚ))) ∧
+        -- (3) 交出的 M：命题 A + 1.2 一步一格 + 每个输入 ≤ U 停机
+        (∃ (M : TuringMachine Bool) (k : ℕ),
+          (∀ φ : Cslib.Logic.PL.CNF ℕ,
+            Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
+          Delivered M k ∧
+          (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+            run M w (m + 1) = step M (run M w m) h) ∧
+          (∀ w : List Bool, tM M w ≤ U k w.length)) := by
+  intro p hp Γ t s hs
+  have hψ : ∃¹ (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) :
+      Semiproposition ℒₛₑₜ 1) = Rewriting.emb φ_Clay := by rw [emb_φ_Clay_eq]
+  obtain ⟨M, k, hdec, hk, -, hstep, -, -, h4⟩ := five_rings_on_delivered p hp Γ _ t s hψ hs
+  exact ⟨delivered_content t, propA_compression, M, k, hdec, hk, hstep, h4⟩
+
+/-- 闭合尝试：桥 + 1.2 一个 t + 1 bit（stmtF_task_holds）+ no_final_U → Bounce_8_2。 -/
+theorem bounce_8_2_closing_attempt : Bounce_8_2 := by
+  rw [bounce_8_2_iff_symbols]
+  intro p hp Γ t s hs
+  obtain ⟨hc, hA, M, k, hdec, hk, hstep, hU⟩ := formula_step_t_is_goal p hp Γ t s hs
+  have hF := stmtF_task_holds k
+  have hnf := no_final_U k
+  trace_state
+  sorry
+
+end PCNPStep2
+#print axioms PCNPStep2.formula_step_t_is_goal

@@ -1,0 +1,18 @@
+-- 证明一侧的草稿陈述，只写不证，未编译。
+-- φ_Clay = toSet σ_SAT，σ_SAT = ∃ e ∃ k ∀ x ∃ t (PolyBound(x,k,t) ∧ (AcceptsWithin(e,x,t) ↔ Sat(x)))（SigmaSAT.lean L19/L193）。
+-- 最外层 exs 交出的 t 就是机器码 e 的项；ψ[t] 里写着“∃ k，最后的 T_M ≤ |x|^k+k”。
+
+-- 候选 1（纯语法）：= Bounce_8_2 本身
+∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
+  ∀ Γ ψ t (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄), ∃¹ ψ = Rewriting.emb φ_Clay →
+    ¬ StepOf (LK.Derivation.exs d) p.derivation
+
+-- 候选 2（交出那一步的内容，经 d 的语义）：t 在 Universe 里的值是一个 e，ψ[t] 说它对某个 k 交出最后的 T_M
+∀ p hp Γ ψ t (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄), ∃¹ ψ = Rewriting.emb φ_Clay →
+  StepOf (LK.Derivation.exs d) p.derivation →
+  (∀ e : ℕ, (Universe.ofNat e = <t 的值>) →
+     ∃ k, ∀ x, (acceptsWithin e x (polyBound x k) ↔ SatNat x)) → False
+
+-- 候选 3（交出的那条序列本身推不出）：
+∀ p hp Γ ψ t (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄), ∃¹ ψ = Rewriting.emb φ_Clay →
+  StepOf (LK.Derivation.exs d) p.derivation → ¬ Nonempty (⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄)

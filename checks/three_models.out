@@ -1,0 +1,27 @@
+hCon : Entailment.Consistent 𝗣𝗔
+h3a :
+  ∀ (k e x j : ℕ),
+    j < polyBound x k →
+      0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k ∧ j + (polyBound x k - j) = polyBound x k
+h3b : ∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph
+h3d :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+⊢ ∃ k x, ¬∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph
+checks/three_models.lean:45:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+h3c : ∀ (k e : ℕ), 1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k
+h3d :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hEq : 𝗣𝗔 ⊢ σ_SAT
+⊢ ∃ k e T, 1 ≤ k ∧ ∀ (x : ℕ), polyBound x k ≤ T
+checks/three_models.lean:58:8: warning: declaration uses `sorry`
+'PCNPStep2.m1_pure_math' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.m2_physics_exceeds_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.m3_reading_compressed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.m3_no_forced_exceed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.m3_no_last_delivery' depends on axioms: [propext, Classical.choice, Quot.sound]
