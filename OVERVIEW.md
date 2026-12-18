@@ -13,7 +13,7 @@ This note is a short introduction to the paper and the Lean 4 formalization in t
 | `paper/P_C_NP_zh.md`, `paper/P_C_NP_zh.docx` | The paper, Chinese version |
 | `OVERVIEW.md`, `OVERVIEW_zh.md` | This introduction, in English and in Chinese |
 
-The Lean code is commit `6e59531` (the root commit of this branch); the papers and these overview files were added in the commit on top of it. The paper is based on commit `6e59531` of the public branch `public` (repository `pnp_lean`), so the paper corresponds to commit `6e59531`.
+The Lean code is commit `6e59531` (the root commit of this branch); the papers and these overview files were added in the commit on top of it. The paper refers to commit `6e59531` (named there as on branch `public` of repository `pnp_lean`); that commit is the root commit of `main` here, so all Lean locations cited in the paper can be checked at `6e59531`.
 
 ## The result
 
@@ -27,17 +27,17 @@ $$
 
 and under the same predicate \(\top\) is derivable (`verumM`, `Audit/RulesM.lean:1171`); `chainT` (`Audit/NeverEmptyBridge.lean:60`) states the conclusions for both ends together with `verumM` in a single theorem.
 
-This is a proved positive theorem: using only the consistency of \(\mathsf{PA}\) (the premise `hCon`), in the strict Clay environment both ends of the official P versus NP statement, (P=NP) and (P\neq NP), are underivable, while \(\top\) is derivable. Each end of `chainO` is derived via "the task that must be completed never becomes empty", and the last step uses the nonempty task of round 0 (§7.2).
+This is a proved positive theorem: using only the consistency of \(\mathsf{PA}\) (the premise `hCon`), in the strict Clay environment both ends of the official P versus NP statement, \(P=NP\) and \(P\neq NP\), are underivable, while \(\top\) is derivable. Each end of `chainO` is derived via "the task that must be completed never becomes empty", and the last step uses the nonempty task of round 0 (§7.2).
 
 **What "underivable" means.** "Underivable" means: under the premise that \(\mathsf{PA}\) is consistent, there exists no derivation written according to rules 1.1–1.3 whose conclusion is that end, i.e. `ClayDerivesRuleM` cannot derive it. It does not say that either end is false, nor does it say "no derivation has been found for now"; it says that such a derivation does not exist, and this has been proved (§15.0).
 
-**What the result is not.** This result is proof-theoretic. It is not "\(\mathsf{PA}\) cannot derive \(\sigma_{\mathrm{SAT}}\)", not (P\neq NP), not (P=NP), and still less a lower bound for any machine.
+**What the result is not.** This result is proof-theoretic. It is not "\(\mathsf{PA}\) cannot derive \(\sigma_{\mathrm{SAT}}\)", not \(P\neq NP\), not \(P=NP\), and still less a lower bound for any machine.
 
 **The rules.** Rules 1.1–1.3 are definitions in the official description written by Cook for the Clay problem: 1.1 is the machine, 1.2 is computation and step count, and 1.3 is worst-case running time and polynomial time. They are not treated as premises; they are the content of the Lean definitions (§0).
 
 ## The independent chapter (§15)
 
-§15 is an independent chapter. It does not start from the Lean theorems of the main line, but from numbers themselves: the natural numbers have no largest one, and a huge natural number is still a natural number; that a regularity holds throughout the range already computed does not mean that it also holds where nothing has yet been computed; a finite symbol can write down an infinite object, but writing it down is not completing the computation. Starting from these three points, the chapter uses four perspectives to look at one and the same thing, namely why both ends of the official problem are underivable under the strict Clay rules: how quus appears in mathematics, the legitimacy of the huge limit (n\ge N), Gödel incompleteness, and the Basel problem (putting the infinite into a finite symbol). The reasoning of this chapter holds in the numbers; every step can be checked directly in the natural numbers.
+§15 is an independent chapter. It does not start from the Lean theorems of the main line, but from numbers themselves: the natural numbers have no largest one, and a huge natural number is still a natural number; that a regularity holds throughout the range already computed does not mean that it also holds where nothing has yet been computed; a finite symbol can write down an infinite object, but writing it down is not completing the computation. Starting from these three points, the chapter uses four perspectives to look at one and the same thing, namely why both ends of the official problem are underivable under the strict Clay rules: how quus appears in mathematics, the legitimacy of the huge limit \(n\ge N\), Gödel incompleteness, and the Basel problem (putting the infinite into a finite symbol). The reasoning of this chapter holds in the numbers; every step can be checked directly in the natural numbers.
 
 The chapter is not used as a premise of the main theorem, and the statement and proof of the main theorem (§7, `chainO`) are not changed by it; conversely, the reasoning of the chapter does not depend on the Lean theorems of the main line either; the two hold each on its own and point to the same conclusion.
 
