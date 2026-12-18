@@ -10,7 +10,6 @@
 |---|---|
 | `README.md` | Lean 4 形式化的说明、主定理、目录结构、构建与核验 |
 | `paper/P_C_NP_en.pdf`、`paper/P_C_NP_en.md`、`paper/P_C_NP_en.tex` | 论文英文版 |
-| `paper/P_C_NP_zh.md`、`paper/P_C_NP_zh.docx` | 论文中文版 |
 | `OVERVIEW.md`、`OVERVIEW_zh.md` | 本介绍的英文版与中文版 |
 
 Lean 代码是提交 `6e59531`（本分支的根提交）；论文与这两份思路介绍是在它之上的若干提交中加入的；Lean 代码本身与 `6e59531` 相比没有改动。论文引用的是提交 `6e59531`，即本仓库分支 `main` 的根提交，因此论文里引用的 Lean 位置都可以在 `6e59531` 上核对。
