@@ -2,6 +2,9 @@ name = "Foundation"
 defaultTargets = ["Foundation"]
 platformIndependent = true
 
+# Build output goes under the root project's .lake, which the comparator sandbox allows to be written.
+buildDir = "../../.lake/build/Foundation"
+
 # Vendored into pnp_lean and retargeted from Lean v4.36.0 / Mathlib v4.36.0
 # (Foundation 1e94c7e77b7a89c9001852a2e0ce1798c0f7cc68) to this workspace's pins:
 # Lean v4.37.0-rc1, Mathlib 31ce06ea (inputRev v4.37.0-rc1). See

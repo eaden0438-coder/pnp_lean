@@ -1,3 +1,0 @@
-checks/clay_whitebox_v1.lean:64:8: warning: declaration uses `sorry`
-checks/clay_whitebox_v1.lean:66:8: warning: declaration uses `sorry`
-'PCNPStep2.cellDone_false' depends on axioms: [propext, Quot.sound]

@@ -1,11 +1,11 @@
 /- the last section (RulesDerive) replaces the section RulesDerive; its opening definitions (`FitRule`, see AUDIT_rules_only_defs.md) were archived at (archive-detours/old_rules); the one rule set of the main line is Audit/RulesM.lean. History: DRAFT (copy of draft_envfromsentence.lean + section RulesDerive). Former: DRAFT (copy of draft_output.lean + section EnvSentence). Former: DRAFT (copy of draft_twomeasures.lean + section Output). Former: DRAFT (copy of draft_writable.lean + section TwoMeasures). Former: DRAFT (copy of draft_identity.lean + section Writable). Former: DRAFT (copy of draft_inenv.lean + section Identity). Former: DRAFT (copy of draft_onebit.lean + section InEnv). Former: DRAFT (copy of draft_limit.lean + section OneBit). Former: DRAFT (copy of draft_residual.lean + section Limit). Former: DRAFT (copy of draft_step1.lean + section Residual). Former: DRAFT (copy of draft_round_fixed.lean + section Step). Former: DRAFT (copy of draft_round_wired.lean + section Target). Former: DRAFT (copy of draft_def_audit.lean + section Round). Former: DEF AUDIT (copy of draft_schaefer.lean + section Audit). Former: DRAFT (copy of draft_read_proj.lean + sections Schaefer, Horn, Xor). Former: DRAFT (copy of draft_projection.lean + section ReadProj). Former: DRAFT (copy of draft_task_loop.lean + section Projection). Former: DRAFT (copy of draft_counted_all.lean + section TaskLoop). Former: DRAFT (copy of draft_whole.lean + section AllCounted). Former: DRAFT (copy of draft_partial.lean + section Whole). Former: DRAFT (copy of draft_counted.lean + sections Partial, Entry). Former: DRAFT (copy of draft_blind.lean + section Counted). Former: DRAFT (copy of draft_admissible.lean + section Blind). Former: DRAFT (copy of draft_access.lean + sections EnvA, Admissible). Former: DRAFT (copy of draft_claim.lean + sections Galois, Access, Rules, Glue). Former: DRAFT (copy of draft_free.lean + section Claim). Former: DRAFT (copy of draft_gs.lean + section Free). Former: DRAFT (copy of draft_interface.lean + section Route). Former: DRAFT (copy of draft_ownloop.lean + section Interface). Former: DRAFT (copy of draft_dichotomy.lean + section OwnLoop). Former: DRAFT (copy of draft_bridge.lean + section Dichotomy). Former: DRAFT (copy of draft_onestep.lean + section Bridge). Former: DRAFT (copy of draft_necessity.lean + section OneStep). Former: DRAFT (copy of draft_judgment.lean; gate switched to ¬EnvSupplies; section Necessity). Former header: DRAFT (scratch, standalone copy of clay_gateP.lean + section Judgment at the end). Terminology: 'the unbounded n-range' means: every n, however large, is a concrete number and a white box; the target demands every n at once and there is no largest one, so no single concrete n settles the task (no last round, `roundTask_same_cnf`). What is unbounded is the range of n, not its visibility. Where a PA proof step still carries the target's ∀x as an eigenvariable, that is the written form of the proof; it does not make n any less concrete. -/
 /- OnlyProjections gate wired into the endpoint (section GateP at the end).
-   Copied from checks/clay_layer.lean (eeba59d/123efc9 line), itself built on 34c1dc8; earlier objects unchanged. -/
-/- layer (1)/(2) gate + cut-free as theorem; built on 2-SAT/3-SAT diagnostic, copied from checks/clay_ne.lean (34c1dc8) + section.
-     ∼-end draft, copied from checks/clay_reading_v2.lean (1fee86c) up to clay_core, then the section.
+   Copied from an earlier draft clay_layer.lean (eeba59d/123efc9 line), itself built on 34c1dc8; earlier objects unchanged. -/
+/- layer (1)/(2) gate + cut-free as theorem; built on 2-SAT/3-SAT diagnostic, copied from an earlier draft clay_ne.lean (34c1dc8) + section.
+     ∼-end draft, copied from an earlier draft clay_reading_v2.lean (1fee86c) up to clay_core, then the section.
    Original header follows.
    History note: the statement draft was at that time not in the build; this file IS in the build now and contains no `sorry`.
-   Base: checks/clay_reading_v1.lean (1ea63cd). Unchanged: Gen section (family_or_drop), sanity checks,
+   Base: an earlier draft clay_reading_v1.lean (1ea63cd). Unchanged: Gen section (family_or_drop), sanity checks,
    HasTCell, ancestry, descent, data-carrying ancestry/descent. Changed: only the computation completed clause and its trigger C.
    
    (This library formalizes only that with k fixed and n ranging without upper bound, the target hands over the second-compression task; it asserts no running-time lower bound.)
@@ -2525,7 +2525,7 @@ theorem threeSAT_pol_preserves_all {w m : ℕ} (f : (Fin m → Bool) → Bool) (
 end PPAll
 
 /-! ## DRAFT (scratch): first-step judgment, proved on both sides; step two as clause.
-  Copy of checks/clay_gateP.lean (7aeb45f) + this section. Not for the paper until . -/
+  Copy of an earlier draft clay_gateP.lean (7aeb45f) + this section. Not for the paper until . -/
 
 section Judgment
 

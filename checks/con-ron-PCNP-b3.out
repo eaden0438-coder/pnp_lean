@@ -1,6 +1,0 @@
-con-ron: reading checks/pcnp.ndjson
-con-ron: parse done: 250279 fold records — the file's 250279, 0 built-in prelude records synthesised; store 19183107 expression, 3444 level, 1389899 name nodes t=9.926s (parse 9.926s)
-con-ron: checking: 250279 declarations on 8 workers t=9.926s
-con-ron: check done: 250279 declarations t=17.521s (check 7.595s)
-con-ron: done: parse 9.926s, check 7.595s, 8 workers t=17.521s
-con-ron: accepted 250279 declarations (--verified)

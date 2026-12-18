@@ -1,3 +1,0 @@
-info: PCNPStep2/ClaySentence.lean:60:0: 'PCNPStep2.SAT_mem_P_iff_CslibPeqNP' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/ClaySentence.lean:61:0: 'PCNPStep2.SAT_mem_P_iff_ClayPVersusNP' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/ClaySentence.lean:62:0: 'PCNPStep2.not_SAT_mem_P_iff_not_ClayPVersusNP' depends on axioms: [propext, Classical.choice, Quot.sound]

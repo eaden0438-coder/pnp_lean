@@ -1,4 +1,0 @@
-Command being timed: lake env lean4lean --import checks/pcnpbridge.ndjson
-Elapsed (wall clock) time (h:mm:ss or m:ss): 1131.3 s
-Maximum resident set size (kbytes): 653584
-Exit status: 0

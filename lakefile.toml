@@ -29,7 +29,7 @@ name = "PCNP"
 name = "PCNPBridge"
 
 # Port of LeanMillennium ClayPVersusNP (commit 603053dc), kept off the
-# default PCNP target. See PORT_EDITS.md and checks/port_diff.py.
+# default PCNP target. See PORT_EDITS.md.
 [[lean_lib]]
 name = "Millennium"
 

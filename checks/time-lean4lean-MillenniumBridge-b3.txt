@@ -1,4 +1,0 @@
-Command being timed: lake env lean4lean --import checks/millennium.ndjson
-Elapsed (wall clock) time (h:mm:ss or m:ss): 916.7 s
-Maximum resident set size (kbytes): 664528
-Exit status: 0

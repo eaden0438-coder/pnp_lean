@@ -1,4 +1,0 @@
-Command being timed: lake env leanexport PCNPStep2.Forcing
-Elapsed (wall clock) time (h:mm:ss or m:ss): 179.1 s
-Maximum resident set size (kbytes): 655536
-Exit status: 0

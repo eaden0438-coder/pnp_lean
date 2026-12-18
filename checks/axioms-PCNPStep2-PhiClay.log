@@ -1,4 +1,0 @@
-info: PCNPStep2/PhiClay.lean:557:0: 'PCNPStep2.universe_models_φ_Clay_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/PhiClay.lean:558:0: 'PCNPStep2.universe_models_neg_φ_Clay_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/PhiClay.lean:559:0: 'PCNPStep2.toSet_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/PhiClay.lean:560:0: 'PCNPStep2.nat_models_σ_SAT_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

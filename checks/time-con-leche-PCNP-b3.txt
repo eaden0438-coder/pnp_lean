@@ -1,4 +1,0 @@
-Command being timed: lake env con-leche --progress=10s checks/pcnp.ndjson
-Elapsed (wall clock) time (h:mm:ss or m:ss): 18.6 s
-Maximum resident set size (kbytes): 684680
-Exit status: 0

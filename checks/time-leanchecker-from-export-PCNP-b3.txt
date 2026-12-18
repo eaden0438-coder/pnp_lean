@@ -1,4 +1,0 @@
-Command being timed: lake env leanchecker --from-export checks/pcnp.ndjson
-Elapsed (wall clock) time (h:mm:ss or m:ss): 162.7 s
-Maximum resident set size (kbytes): 679412
-Exit status: 0

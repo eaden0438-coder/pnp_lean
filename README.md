@@ -43,9 +43,7 @@ In short: under `hCon`, neither end (`σ_SAT` or `∼σ_SAT`) is derivable, and 
 - `comparator.json` – configuration of the comparator run (1365 theorem names).
 - `archive-detours/` – earlier constructions kept for the record. They belong to no lake target and no kept
   file imports them (see `archive-detours/README.md`).
-- `checks/` – check scripts, drafts and logs (for example `checks/port_diff.py` and the axioms logs). Not part of
-  any lake target; some of these files may contain `sorry`.
-- `sources/` – the vendored source files used by the port-difference scripts.
+- `sources/` – the vendored source files.
 - `PORT_EDITS.md` – every difference between the ported `Millennium/` sources and the LeanMillennium source
   at the pinned commit `603053dc`.
 
@@ -79,4 +77,4 @@ lake comparator --paranoid --json
 
 In the modules of the lake targets `Audit`, `PCNP`, `PCNPBridge`, `PCNPStep2`, `Millennium`,
 `MillenniumBridge` and `PnpLean`, the only `sorry` occurrences are in `Audit/Challenge.lean`, which holds
-statements only. Files under `checks/` and `archive-detours/` are outside the build and are not covered by this statement.
+statements only. Files under `archive-detours/` are outside the build and are not covered by this statement.

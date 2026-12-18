@@ -1,6 +1,0 @@
-con-ron: reading /workspace/artifacts/pnp_lean/checks/pcnp.ndjson
-con-ron: parse done: 210732 fold records — the file's 210732, 0 built-in prelude records synthesised; store 15167297 expression, 2366 level, 1175073 name nodes t=6.689s (parse 6.689s)
-con-ron: checking: 210732 declarations on 8 workers t=6.689s
-con-ron: check done: 210732 declarations t=12.737s (check 6.048s)
-con-ron: done: parse 6.689s, check 6.048s, 8 workers t=12.737s
-con-ron: accepted 210732 declarations (--verified)

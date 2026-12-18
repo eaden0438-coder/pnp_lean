@@ -1,4 +1,0 @@
-'PCNPStep2.bounce_8_2_iff_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
-'PCNPStep2.bounce_8_3_iff_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
-'PCNPStep2.delivered_content' depends on axioms: [propext, Classical.choice, Quot.sound]
-'PCNPStep2.judged_content' depends on axioms: [propext, Classical.choice, Quot.sound]

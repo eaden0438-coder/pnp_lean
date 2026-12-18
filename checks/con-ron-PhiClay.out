@@ -1,9 +1,0 @@
-con-ron: reading checks/phiclay.ndjson
-con-ron: parse done: 456292 fold records — the file's 456292, 0 built-in prelude records synthesised; store 49110007 expression, 16507 level, 2683806 name nodes t=22.113s (parse 22.113s)
-con-ron: checking: 456292 declarations on 8 workers t=22.113s
-con-ron: check 227022 (49%) t=32.113s
-con-ron: check 399330 (87%) t=42.116s
-con-ron: check 456292 (100%) t=53.231s
-con-ron: check done: 456292 declarations t=53.252s (check 31.139s)
-con-ron: done: parse 22.113s, check 31.139s, 8 workers t=53.252s
-con-ron: accepted 456292 declarations (--verified)

@@ -1,4 +1,0 @@
-Command being timed: lake env con-ron --progress=10s checks/phiclay.ndjson
-Elapsed (wall clock) time (h:mm:ss or m:ss): 55.5 s
-Maximum resident set size (kbytes): 670204
-Exit status: 0
