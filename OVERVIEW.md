@@ -13,7 +13,7 @@ This note is a short introduction to the paper and the Lean 4 formalization in t
 | `paper/P_C_NP_zh.md`, `paper/P_C_NP_zh.docx` | The paper, Chinese version |
 | `OVERVIEW.md`, `OVERVIEW_zh.md` | This introduction, in English and in Chinese |
 
-The Lean code is commit `6e59531` (the root commit of this branch); the papers and these overview files were added in the commit on top of it. The paper refers to commit `6e59531`, the root commit of branch `main` of this repository, so all Lean locations cited in the paper can be checked at `6e59531`.
+The Lean code is commit `6e59531` (the root commit of this branch); the papers and these overview files are added in commits on top of it; the Lean code itself is unchanged from `6e59531`. The paper refers to commit `6e59531`, the root commit of branch `main` of this repository, so all Lean locations cited in the paper can be checked at `6e59531`.
 
 ## The result
 
