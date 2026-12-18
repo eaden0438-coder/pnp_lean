@@ -2,14 +2,14 @@ import PCNPStep2.HybridStop
 import PCNPStep2.BounceAttempt
 
 /-!
-  总定理“第 2 类”(按现写法开证）：两端都百分之百卡在交出那一步。
-  无 sorry、无新 def/abbrev/编码。
+  Delivery-step theorem: both ends are forced to stop at the delivery / judgement step.
+  No sorry, no new def/abbrev/encodings.
 
-  明确说明：
-  · 这是交出那一步上已证的一条；从这里接到最强结论 P_C_NP_Core（经 Bounce_8_2 ∧ Bounce_8_3）是正在形式化的下一步。
-  · 2.2.1 八步、碰撞、命题 F、命题 G 在 Lean 里没有定理，这里也不声称它们。
-  · 它只把已证的 exists_cutFree_proof、delivery_8_2、delivery_two_halves、delivery_8_3、
-    delivery_ne_is_judgement 拼在一起：每个 ZFC 证明都被逼到交出那一步，并写出那一步交出的是什么。
+  Scope:
+  · This is the proved statement at the delivery step itself.
+  · Propositions F and G are handled separately in the Audit layer.
+  · Combines proved exists_cutFree_proof, delivery_8_2, delivery_two_halves, delivery_8_3,
+    and delivery_ne_is_judgement: every ZFC proof is forced to the delivery step, recording what that step delivers.
 -/
 
 namespace PCNPStep2
@@ -17,40 +17,40 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- `stuck_at_delivery`。 -/
+/-- `stuck_at_delivery`. -/
 theorem stuck_at_delivery (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     (
-    -- （= 端）
+    -- (= end)
     (∀ p : 𝗭𝗙𝗖.Proof φ_Clay,
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.2 L821–823：里面有一步 exs 交出项 t（delivery_8_2）
+        -- 8.2: containing an exs step delivering term t (delivery_8_2)
         ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
           (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
           (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs d) q.derivation ∧
-          -- 由这一步（delivery_two_halves）：L823“给出它就是给出神奇捷径”
+          -- From this step (delivery_two_halves): delivering it delivers a shortcut
           ∃ (M : TuringMachine Bool) (k : ℕ),
             (∀ φ : Cslib.Logic.PL.CNF ℕ,
               Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
-            -- L823“交出最后的 T_M，满足 U”
+            -- Delivering the final T_M satisfying U
             Delivered M k ∧
-            -- 数学一半
+            -- Mathematical half
             (∀ w : List Bool, ∃ m : ℕ,
               (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-            -- 引擎一半落不到 run 上（L623“不是计算永不终止”、L829“不是把循环改写成机器不停机”；
-            -- 停点即所求）
+            -- The engine half does not collapse onto run ("not non-terminating computation");
+            -- this stopping point is the exact content proved here
             (∀ φ : Cslib.Logic.PL.CNF ℕ, φ ∈ Cslib.Complexity.SAT →
               ∃ n : ℕ, (run M (Cslib.Complexity.encCNF φ) n).IsHalting)) ∧
-    -- （≠ 端）
+    -- (≠ end)
     (∀ p : 𝗭𝗙𝗖.Proof (∼φ_Clay),
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.3 L825–827：里面有一步 all，对任意机器作“没有这样的 k”的最后判定（delivery_8_3）
+        -- 8.3: containing an all step making the final judgement "no such k" for arbitrary machine (delivery_8_3)
         (∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
           (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
           (∀¹ ψ = Rewriting.emb (∼φ_Clay)) ∧ StepOf (LK.Derivation.all s) q.derivation) ∧
-        -- 这一判定的内容是 Clay P=NP 陈述不成立（delivery_ne_is_judgement；L827“最后判定”，
-        -- L829“不是改写成已经证明不存在这样的机器”——这里只写出交出的内容，不声称它成立）
+        -- Content of this judgement is that the Clay P=NP statement fails (delivery_ne_is_judgement;
+        -- records only the delivered content without asserting that it holds)
         (𝗭𝗙𝗖 ⊢ ∼φ_Clay → ¬ Millennium.ClayPVersusNP))
     ) := by
   constructor

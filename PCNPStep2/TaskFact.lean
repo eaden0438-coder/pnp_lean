@@ -3,10 +3,10 @@ import PCNPStep2.Steps24R
 import PCNPStep2.SATMemPIff
 
 /-!
-   任务那一面（内容侧）的事实，stmtF_task 原文三条，在已有对象上证出：
-  (i) 无论 n 多大都压得进 U = polyBound x k；(ii) 压缩没有最小值；(iii) 一步一格（Cook 1.1/1.2 的 run）。
-  不加定义、前提、公理；不用可靠性；不取机器。
-  另：content_fact_one_side —— 一条内容侧事实若同时否定任务内容 C 与 ¬C，它自身就不成立（纯逻辑）。
+  Content-side facts of the task (stmtF_task), proved on existing objects:
+  (i) for any n, work fits in U = polyBound x k; (ii) no minimum compression ratio; (iii) one step per cell (Cook 1.1/1.2 run).
+  No extra definitions, premises, or axioms; no soundness; no machine extracted.
+  Also content_fact_one_side: any content-side fact Q implying both ¬C and ¬¬C must itself fail (pure logic).
 -/
 
 namespace PCNPStep2
@@ -34,7 +34,7 @@ theorem stmtF_task_holds :
     refine ⟨polyBound x k / W, by positivity, ?_⟩
     rw [div_mul_cancel₀ _ hW'.ne']
 
-/-- 任务内容 C（σ_SAT 的算术矩阵，SATMemPIff 的读法）上的一条事实 Q，若 Q → ¬C 且 Q → ¬¬C，则 ¬Q。 -/
+/-- For task content C (arithmetic matrix of σ_SAT, via SATMemPIff), any fact Q with Q → ¬C and Q → ¬¬C satisfies ¬Q. -/
 theorem content_fact_one_side (Q : Prop)
     (h₁ : Q → ¬ ∃ e k, ∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x)
     (h₂ : Q → ¬¬ ∃ e k, ∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) : ¬ Q :=

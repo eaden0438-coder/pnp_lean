@@ -1,12 +1,12 @@
 import PCNPStep2.HybridStop
 
 /-!
-  2.2.1 八步（L184–218）逐条核对(的对照）。
-  主语是交出那一步交出的这台 M（8.2 L823：给出它就是给出神奇捷径），由 delivery_is_shortcut、
-  satDeciderOfClay 取出 M、k。每条都是无前提的引理：只由交出那一步出发，不另立对象。
-  无 sorry、无新 def/abbrev/编码，不引用 archive-detours。
-  这里不陈述也不推出 P_C_NP_Core、Bounce_8_2、Bounce_8_3。
-  引擎一半不写成“run 永不停机”（L623、L829）。层 (2) 是任务本身，这台 M 必须完成它，但 M 不是它。
+  Item-by-item check of the eight steps of 2.2.1.
+  Subject: the delivered machine M (8.2: delivering it delivers a shortcut), with M and k extracted via delivery_is_shortcut
+  and satDeciderOfClay. Every lemma starts purely from the delivery step without introducing new objects.
+  No sorry, no new def/abbrev/encodings, no archive-detours imports.
+  Does not state or derive P_C_NP_Core, Bounce_8_2, or Bounce_8_3.
+  The engine half is never written as "run never halts". Layer (2) is the task itself, which M must complete, not M itself.
 -/
 
 namespace PCNPStep2
@@ -14,7 +14,7 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 第一（L192，Cook 1.3，2.1）：交出的 M 上，真正去做那件事的计算的运行时间不超过 U = n^k+k。 -/
+/-- Step 1 (Cook 1.3, 2.1): on the delivered M, the running time of the computation does not exceed U = n^k+k. -/
 theorem step221_first :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -30,9 +30,9 @@ theorem step221_first :
   exact ⟨M, k, hdec, hk, fun w ↦
     (le_sSup ⟨w, rfl, rfl⟩ : tM M w ≤ TM M w.length).trans (hk w.length)⟩
 
-/-- 第二（L194，1.6）：不另立对象。这台 M 是 8.2 交出的捷径（判定 SAT，L823）；它上面的
-  `Delivered` 就是 1.3 对它自己的 T_M 所说的性质 `RunsInPolynomialTime`（层 (1)）。
-  两层不并成一句：这里不把这一性质写成压缩，也不写成层 (2) 的任务。 -/
+/-- Step 2 (1.6): no extra object introduced. This M is the shortcut delivered at 8.2 (deciding SAT); on it,
+  `Delivered` is literally Cook 1.3's `RunsInPolynomialTime` for its own T_M (Layer 1).
+  The two layers are kept separate: this property is not conflated with compression or with the Layer-2 task. -/
 theorem step221_second :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -46,8 +46,8 @@ theorem step221_second :
   obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)
   exact ⟨M, k, hdec, hk, (runsInPolynomialTime_iff_delivered M).mpr ⟨k, hk⟩⟩
 
-/-- 第三（L196，Cook 1.2、1.1）：做成它的过程就是这台 M 自己的 run；没停机时下一格局就是一步
-  step（一步一格）；停机以后格局序列不再动（f6919bb 的 h_third_step、h_third_halt）。 -/
+/-- Step 3 (Cook 1.2, 1.1): the process is M's own run; while not halted, the next configuration is one
+  step (one cell per step); once halted, the configuration sequence stays stationary. -/
 theorem step221_third :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -76,8 +76,8 @@ theorem step221_third :
         simp only [run, ih, dite_true]
       rw [e]; exact ih
 
-/-- 第四（L198，Cook 1.3）：这一过程的步数就是 t_M(w)（run 第一次停机的那一步），它在整段
-  运行时间 T_M(|w|) 里，由 Delivered 必须 ≤ U。 -/
+/-- Step 4 (Cook 1.3): the step count of this process is t_M(w) (first halting step of run), bounded by
+  T_M(|w|), which by Delivered must be ≤ U. -/
 theorem step221_fourth :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -115,7 +115,7 @@ theorem step221_fourth :
   refine ⟨Nat.find hne, Nat.find_spec hne, fun j hj ↦ Nat.find_min hne hj, heq, hle, ?_⟩
   rw [← heq]; exact hfin
 
-/-- 第五（L200）：n 已经出现在 U = n^k+k 里，并且对一切 n 成立（写成 n^k+k 原样）。 -/
+/-- Step 5: n already appears in U = n^k+k and holds for all n (written verbatim as n^k+k). -/
 theorem step221_fifth :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -129,8 +129,8 @@ theorem step221_fifth :
   obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)
   exact ⟨M, k, hdec, hk⟩
 
-/-- 第六（L202；引理 2–3 L520–526）：这个“对一切 n”就是自然数没有最大元：任给已经写完的 N，
-  N+1 仍是自然数；并且有比 N 更长的 SAT 实例，交出的 M 在它上面仍要 ≤ U。 -/
+/-- Step 6 (Lemmas 2-3): "for all n" means ℕ has no largest element: for any finished N,
+  N+1 is still in ℕ, and there is a SAT instance longer than N on which the delivered M must still run in ≤ U steps. -/
 theorem step221_sixth :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -149,9 +149,9 @@ theorem step221_sixth :
   obtain ⟨φ, hφ⟩ := encCNF_length_unbounded N
   exact ⟨φ, hφ, (le_sSup ⟨_, rfl, rfl⟩ : tM M _ ≤ TM M _).trans (hk _)⟩
 
-/-- 第七（L204–214，1.1、1.3）：k 取定以后不随 n 改（∃ k 在 ∀ n 之前）；对某一个 n，n^k+k 有限；
-  一步永远是一个 step；所以对每一个 n（每一个输入 w），这一次计算被压到 ≤ U 步内停机。
-  压缩是这一步跟下来的，不是加进来的对象。 -/
+/-- Step 7 (1.1, 1.3): once k is fixed it does not vary with n (∃ k before ∀ n); at each n, n^k+k is finite;
+  one step is always one step; thus for every n (every input w), this computation is compressed to halt within ≤ U steps.
+  Compression follows from this step rather than being added as an external object. -/
 theorem step221_seventh :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -172,11 +172,11 @@ theorem step221_seventh :
   show (if h' : (run M w m).IsHalting then run M w m else step M (run M w m) h') = _
   rw [dif_neg h]
 
-/-- 第八（L216，“由第六和第七”；原稿此处未展开，推导取自（11-30 05:09–05:12）、
-  （11-30 00:06）、（11-29 12:27）、（12-02 13:21））：每一个 n 仍是白盒、是有限的具体长度，
-  对这一个 n 压进 U 就是对这一个有限长度去做（U k n < ⊤：趋近于，不是已经无限压缩）；n 没有固定的
-  大小范围，任给已经写完的 N 都有更长的实例，交出的 M 在它上面仍用同一个不随 n 改变的 k 压到 ≤ U 步内
-  停机并给出判定。随着 n 的数值越大，这一压缩趋近于无限压缩；主语是这一压缩，不是 n。 -/
+/-- Step 8 (from Steps 6 and 7): every n is a concrete finite length;
+  fitting into U at that n acts on that finite length (U k n < ⊤: approaching, not already infinite compression);
+  n has no fixed upper bound: for every finished N there is a longer instance on which the delivered M
+  still halts and decides within ≤ U steps at the same fixed k. As n grows, this compression approaches
+  infinite compression; the subject is this compression, not n. -/
 theorem step221_eighth :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -196,11 +196,11 @@ theorem step221_eighth :
   obtain ⟨φ, hφ⟩ := encCNF_length_unbounded N
   exact ⟨φ, hφ, propA_run M k hk _⟩
 
-/-- 碰撞段（L220–234）：同一台交出的 M、同一个 k 上，两边碰到一起。
-  数学本身一边（L226，第六）：没有最大的自然数，任给 N 有更长的 SAT 实例。
-  克莱规则一边（L228，1.1–1.3）：一步一格是 step（1.1）；格局序列本身、停机后不动（1.2）；
-  对一切 n，T_M(n) ≤ n^k+k（1.3）。碰到一起（L232，第三、第四、第七）：对每一个输入，这一次计算
-  在 ≤ U 步内停机，步数就是 t_M(w)。压缩不是另加的对象(第七）。 -/
+/-- Collision: on the same delivered M and fixed k, the two sides meet.
+  Mathematical side (Step 6): no largest natural number; for every N there is a longer SAT instance.
+  Clay rules side (1.1-1.3): one step per cell is step (1.1); configuration sequence stationary after halting (1.2);
+  for all n, T_M(n) ≤ n^k+k (1.3). Together (Steps 3, 4, 7): on every input, this computation
+  halts within ≤ U steps with step count t_M(w). Compression is not an external object (Step 7). -/
 theorem collision_221 :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -209,15 +209,15 @@ theorem collision_221 :
         ∃ (M : TuringMachine Bool) (k : ℕ),
           (∀ φ : Cslib.Logic.PL.CNF ℕ,
             Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
-          -- 数学本身一边（L226）
+          -- Mathematical side
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length) ∧
-          -- 克莱规则一边（L228）
+          -- Clay rules side
           (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
             run M w (m + 1) = step M (run M w m) h) ∧
           (∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
             (run M w (m + j)).IsHalting) ∧
           (∀ n : ℕ, TM M n ≤ ((n ^ k + k : ℕ) : ENat)) ∧
-          -- 碰到一起（L232）
+          -- Where both sides meet
           ∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧ tM M w = (m : ENat) ∧
             (m : ENat) ≤ U k w.length := by
   intro p hp Γ ψ t d hψ hs
@@ -266,9 +266,9 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 2.2.1 八步与碰撞段（L184–234）在同一台交出的 M、同一个 k 上（只从交出那一步取一次 M、k）。
-  第一 L192；第二 L194；第三 L196；第四 L198；第五 L200；第六 L202；第七 L204–214；
-  第八 L216（原稿此处未展开；推导取自）；碰撞 L220–234。 -/
+/-- All eight steps of 2.2.1 and the collision on the same delivered M and fixed k (extracted once).
+  Steps 1 through 8 and collision assembled together.
+  All conjuncts share the same M and k. -/
 theorem steps221_one_M :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -277,33 +277,33 @@ theorem steps221_one_M :
         ∃ (M : TuringMachine Bool) (k : ℕ),
           (∀ φ : Cslib.Logic.PL.CNF ℕ,
             Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
-          -- 第一（L192）
+          -- Step 1
           Delivered M k ∧ (∀ w : List Bool, tM M w ≤ U k w.length) ∧
-          -- 第二（L194）
+          -- Step 2
           RunsInPolynomialTime M ∧
-          -- 第三（L196）
+          -- Step 3
           (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
             run M w (m + 1) = step M (run M w m) h) ∧
           (∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
             (run M w (m + j)).IsHalting) ∧
-          -- 第四（L198）
+          -- Step 4
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧
             (∀ j < m, ¬ (run M w j).IsHalting) ∧
             tM M w = (m : ENat) ∧ tM M w ≤ TM M w.length ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 第五（L200）
+          -- Step 5
           (∀ n : ℕ, TM M n ≤ ((n ^ k + k : ℕ) : ENat)) ∧
-          -- 第六（L202）
+          -- Step 6
           (∀ N : ℕ, N < N + 1) ∧
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             tM M (Cslib.Complexity.encCNF φ) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 第七（L204–214）
+          -- Step 7
           (∀ n : ℕ, U k n < ⊤) ∧
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 第八（L216）
+          -- Step 8
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             ∃ m : ℕ, (run M (Cslib.Complexity.encCNF φ) m).IsHalting ∧
               (m : ENat) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 碰撞（L220–234）：数学本身一边
+          -- Collision: mathematical side
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length) := by
   intro p _ _ _ _ _ _ _
   obtain ⟨M, k, hdec, hk⟩ := satDeciderOfClay (delivery_is_shortcut ⟨p⟩)

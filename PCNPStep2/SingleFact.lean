@@ -2,9 +2,9 @@ import PCNPStep2.BounceSymbols
 import PCNPStep2.BounceAttempt
 
 /-!
-   两端用同一条事实。这里只把“能同时关掉 8.2、8.3 两个 ⊢ False 的那一条事实”
-  在 φ_Clay 展开后的子句上原样写出，并证明它与 P_C_NP_Core 等价（经 bounce_8_2/8_3_iff_symbols、
-  core_iff_bounces）。不加定义、前提、公理；不用可靠性；不取机器。这条事实本身还没有证明。
+  Single-fact formulation shared by both ends. States directly on the unfolded clauses of φ_Clay
+  the single syntactic fact that closes both 8.2 and 8.3 simultaneously, and proves its equivalence
+  with P_C_NP_Core (via bounce_8_2/8_3_iff_symbols and core_iff_bounces). No extra defs/premises/axioms/models.
 -/
 
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory

@@ -1,12 +1,12 @@
 import PCNPStep2.Steps221
 
 /-!
-  2.2.2–2.2.4、2.3–2.3.3、命题 A、C、D、E（原稿顺序；命题 B 在 L749，命题 F 之后，不在这一段）。
-  主语仍是交出那一步交出的这台 M（8.2 L823），M、k 由 steps221_one_M 从同一个交出那一步取出。
-  无 sorry、无新 def/abbrev/编码，不引用 archive-detours，不用已经给出的机器作检验。
-  引擎一半不写成“run 永不停机”（L623、L829；fcda932）。层 (2) 是任务本身（W_{i+1}=|C(W_i)|，没有
-  最后一次），这台 M 必须完成它，但 M 不是它。这里不陈述也不推出 P_C_NP_Core、Bounce_8_2、Bounce_8_3。
-  命题 F（L590–611）不在本文件：Lean 停点见 checks/propF_segments.lean.txt。
+  Sections 2.2.2-2.2.4, 2.3-2.3.3, and Propositions A, C, D, E on the delivered machine M.
+  Subject: the delivered M (8.2), with M and k extracted once via steps221_one_M.
+  No sorry, no new def/abbrev/encodings, no archive-detours imports.
+  The engine half is never written as "run never halts". Layer (2) is the task itself (W_{i+1}=|C(W_i)|, no
+  last round), which M must complete, not M itself. Does not state or derive P_C_NP_Core, Bounce_8_2, or Bounce_8_3.
+  Proposition F is handled separately in the Audit layer.
 -/
 
 namespace PCNPStep2
@@ -14,7 +14,7 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 2.2.2（L236–250）：第三、第四所说的过程对上 1.1–1.3。过程就是这台 M 从开始格局出发的 run（1.2）；没停机时每一步就是一个 step，不能把一步换成零步而仍去做（1.1）；这一整段的步数 t_M(w) ≤ U（1.3）。 -/
+/-- 2.2.2: matching Steps 3-4 to rules 1.1-1.3. The process is M's run from the initial configuration (1.2); while not halted each step is one step (1.1); total steps t_M(w) ≤ U (1.3). -/
 theorem sec222_process :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -33,7 +33,7 @@ theorem sec222_process :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, fun _ ↦ rfl, h3a, h1⟩
 
-/-- 2.2.3（L252–262）：第五步的式子不是迁移函数。M 固定（1.1），同一台 M、同一个 k 对一切输入；迁移函数里不写 n，但压缩与 n 的关系已经包含 n：U 的右端只随 n 走，T_M(n) ≤ n^k+k。 -/
+/-- 2.2.3: Step 5 is not the transition function. M is fixed (1.1), one M and one k for all inputs; the transition table does not mention n, yet the relation to n is already in U: T_M(n) ≤ n^k+k. -/
 theorem sec223_relation :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -50,7 +50,7 @@ theorem sec223_relation :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, fun _ ↦ rfl, h5⟩
 
-/-- 2.2.4（L264–286）：最大的一位。第一（L270）取出的一位 N 仍是具体的 n；第二（L272）没有最大的自然数；第三（L274）对这一位 n^k+k 有限，长度为 N 的每个输入都在 ≤ U 步内停机（不是已经交出最后的 T_M）；第四（L276）不能拿这一位代替一切 n：任给 N 有更长的实例；第五（L278）k 不随 n（∃ k 在 ∀ n 前）；第六（L280）两层同时在；第七、第八（L282–284）是两层不合并的写法纪律，不另写成命题。 -/
+/-- 2.2.4: largest written value. Any fixed N is still a concrete n; there is no largest natural number; at N, n^k+k is finite and every length-N input halts in ≤ U steps (not delivering a final T_M); N cannot stand for all n since longer instances exist; k does not vary with n (∃ k before ∀ n); both layers coexist without conflation. -/
 theorem sec224_max_digit :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -73,7 +73,7 @@ theorem sec224_max_digit :
   rintro ⟨N, hN⟩
   exact absurd (hN (N + 1)) (by omega)
 
-/-- 2.3（L289–299）：每一次计算量都要落在 U 之内（ℛ）。在这台 M 的同一次运行里，从任一步 j 到这次计算的终点，这一段的步数 c 在（1.2），并且 c ≤ U（1.3）。 -/
+/-- 2.3: every computation amount must fall within U (ℛ). Within a single run of M, from any step j to halting, the segment step count c exists (1.2) and satisfies c ≤ U (1.3). -/
 theorem sec23_each_amount :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -95,7 +95,7 @@ theorem sec23_each_amount :
   refine ⟨m - j, by rw [heq]; congr 1; omega, le_trans ?_ hmU⟩
   exact_mod_cast Nat.sub_le m j
 
-/-- 2.3.1（L301–311）：已经给出的 T_M 的界是它自己的性质，不是再压一遍的要求；不把 k 锁成某一个具体数：对任何 k' ≥ k，同一个 T_M 也满足 Delivered M k'。 -/
+/-- 2.3.1: the bound on T_M is its own property, not a re-compression requirement; k is not locked to a single integer: for any k' ≥ k, the same T_M also satisfies Delivered M k'. -/
 theorem sec231_k_not_locked :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -121,7 +121,7 @@ theorem sec231_k_not_locked :
   · have := Nat.pow_le_pow_right hn hkk
     omega
 
-/-- 2.3.2 第一到第四步（L321–327）：第一步，做那件事的计算 ≤ U；第二步，做成它的过程是这一格局序列的一段，一步一格，计算量就是步数；第三步，这一段的步数在运行时间里；第四步，一次压缩自己的计算量 |C(X)|（这台 M 运行里的一段）也 ≤ U，写成 C(X) ≤ U。 -/
+/-- 2.3.2 steps 1-4: step 1, the computation is ≤ U; step 2, its process is a segment of the configuration sequence, one cell per step, amount = step count; step 3, this segment's step count lies within running time; step 4, executing a compression C(X) (a segment of M's run) also has cost |C(X)| ≤ U. -/
 theorem sec232_steps1to4 :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -142,7 +142,7 @@ theorem sec232_steps1to4 :
   refine ⟨M, k, hdec, hk, h1, h3a, fun w a b _ hb ↦ ?_⟩
   exact le_trans (Nat.cast_le.mpr (Nat.sub_le b a)) (hb.trans (h1 w))
 
-/-- 2.3.2 第五步（L329）：去执行 C(X) 是一次真正去做的计算，过程不省去（1.2），其计算量又在同一个要求下（1.3）。在这台 M 的同一次运行上：轮次是 M 自己那一次运行的一段一段，每段至少一格，不是另一台机器 C，也不是整次运行再跑一遍）：对每一个已经写下的 i，第 i 段 W_{i+1} = s(i+1) − s(i) 落在 U 之内。这里只写“对每一个已经写下的 i”（L603），“没有最后一次”属于命题 F。 -/
+/-- 2.3.2 step 5: executing C(X) is a genuine computation whose process cannot be omitted (1.2) and whose cost falls under the same bound (1.3). On this same run of M, rounds are segments of M own run, each at least one cell: for every written i, the i-th segment W_{i+1} = s(i+1) - s(i) lies within U. Here only "for every written i" is stated; "no last round" belongs to Proposition F. -/
 theorem sec232_step5 :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -161,7 +161,7 @@ theorem sec232_step5 :
   refine ⟨M, k, hdec, hk, fun w s i hlt hb ↦ ⟨by omega, ?_⟩⟩
   exact le_trans (Nat.cast_le.mpr (Nat.sub_le _ _)) (hb.trans (h1 w))
 
-/-- 2.3.3（L333–335）：2.3 第二、第三步仍是 2.2 后面那一截；压缩由第五、六、七跟下来，执行它仍是一次计算，|C(W_i)| 在并且 ≤ U；最大的一位上逻辑上必然算得出来，不改写成已经交出最后的 T_M。 -/
+/-- 2.3.3: steps 2-3 of 2.3 remain the tail of 2.2; compression follows from steps 5-7, executing it is still a computation with |C(W_i)| ≤ U; being computable at any fixed N is not rewritten as delivering a final T_M. -/
 theorem sec233_same_tail :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -181,7 +181,7 @@ theorem sec233_same_tail :
   refine ⟨M, k, hdec, hk, fun w a b _ hb ↦ ?_, h7a, hcol⟩
   exact le_trans (Nat.cast_le.mpr (Nat.sub_le b a)) (hb.trans (h1 w))
 
-/-- 命题 A（L536–538；由引理 1–5，L516–534）：交出的 M 逃不过这一条：n 出现在 U 里、没有最大的 n、U 不随 n 自适应，必须对着 n 压到 ≤ U；随着 n 的数值越大，这一压缩趋近于无限压缩（同 2.2.1 第八；原稿第八步未展开，推导取自）。 -/
+/-- Proposition A (from Lemmas 1-5): the delivered M cannot escape this: n appears in U, there is no largest n, U does not adapt to n, compression must fit ≤ U against n; as n grows, this compression approaches infinite compression (as in 2.2.1 Step 8). -/
 theorem propA_on_delivered :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -201,7 +201,7 @@ theorem propA_on_delivered :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, h5, h7a, h8⟩
 
-/-- 命题 C（L560–574）、命题 D（L578–580）：读已经写出的有限写法，存在 k，对一切 n，读的步数 ≤ n^k+k。在交出的 M 上：读是这台 M 运行里的一段，一步一格（1.1）；从开始格局读到任一步 b（b 不超过这次计算的终点），步数 ≤ U。读不是去执行压缩。 -/
+/-- Propositions C and D: reading a written finite specification takes ≤ n^k+k steps for some k and all n. On the delivered M, reading is a segment of M's run, one step per cell (1.1), from the initial configuration to any step b ≤ halting time, taking ≤ U steps. Reading is not executing the compression. -/
 theorem propC_reading :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -217,7 +217,7 @@ theorem propC_reading :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, fun w b hb ↦ hb.trans (h1 w)⟩
 
-/-- 命题 E（L582–584）：去执行 C₂ 仍是 1 bit 一格一步（1.1，step）；公式要求 C₂ ≤ U（1.3，ℛ）；它是这次运行里的一段，不并进后面计算环节的 W_i；不写成已经进入或已经不进入多项式时间。 -/
+/-- Proposition E: executing C₂ is still 1 bit per cell per step (1.1, step); the formula requires C₂ ≤ U (1.3, ℛ); it is a segment of this run not merged into later W_i; it asserts neither membership nor non-membership in polynomial time. -/
 theorem propE_execute :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)

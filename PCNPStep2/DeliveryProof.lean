@@ -1,14 +1,14 @@
 /-
-  8.2、8.3“交出的那一步”的证明（陈述见 PCNPStep2/Delivery.lean，已过目，未改动）。
+  Proofs of the 8.2 and 8.3 delivery/judgement steps (statements in PCNPStep2/Delivery.lean, unchanged).
 
-  证明只沿 E 的证明规则本身走：
-  * `principal_or_drop`：对任一不含切的 LK 推导 d 和一个以量词开头、对自由变元平移不变的公式 θ，
-    要么 d 里有一步正是用 exs / all 规则引入 θ（`StepOf`），要么把 d 的结论里所有 θ 删掉之后仍可推导。
-    （不含切保证 θ 只能由 exs/all 引入或由 weakening 加进来；identity 只含 rel/nrel，verum 只含 ⊤。）
-  * 对 𝗭𝗙𝗖 的不含切证明 p：若没有引入 φ_Clay（或 ∼φ_Clay）的那一步，删去之后得到 ∼(所用公理) 的推导，
-    即 𝗭𝗙𝗖 不相容；与路线 A 的前提 hCon（这道题的规则本身合法）矛盾。
-    这里只用 Con(𝗭𝗙𝗖)，不用可靠性去碰 8.2/8.3 的桥本身。
-  无 sorry、无新公理。
+  The proof follows only the proof rules of E:
+  * `principal_or_drop`: for any cut-free LK derivation d and quantifier-headed, shift-invariant formula θ,
+    either d contains an exs/all step introducing θ (`StepOf`), or removing all occurrences of θ from the conclusion remains derivable.
+    (Cut-freedom ensures θ can only enter via exs/all or weakening; identity only has rel/nrel, verum only ⊤.)
+  * For a cut-free proof p in 𝗭𝗙𝗖: if no step introduces φ_Clay (or ∼φ_Clay), removing it yields a derivation of ∼(used axioms),
+    contradicting the explicit consistency hypothesis hCon.
+    Only Con(𝗭𝗙𝗖) is used here; soundness is not used for the 8.2/8.3 delivery steps.
+  No sorry, no new axioms.
 -/
 import PCNPStep2.Delivery
 
@@ -24,7 +24,7 @@ set_option linter.unusedSectionVars false
 
 variable {L : Language.{u}} [DecidableEq (Proposition L)]
 
-/-- 子多重集的弱化：Δ ≤ Γ 且 ⊢ Δ，则 ⊢ Γ（只用 weakening）。 -/
+/-- Multiset weakening: if Δ ≤ Γ and ⊢ Δ, then ⊢ Γ (using weakening only). -/
 lemma nonempty_derivation_of_le {Δ Γ : LK.Sequent L} (h : Δ ≤ Γ) (d : Nonempty (⊢ᴸᴷ¹ Δ)) :
     Nonempty (⊢ᴸᴷ¹ Γ) := by
   obtain ⟨E, rfl⟩ := Multiset.le_iff_exists_add.mp h
@@ -49,7 +49,7 @@ lemma filter_shifts_eq (θ : Proposition L) (hθ : Rewriting.shift θ = θ) (Γ 
     have : Rewriting.shift x = Rewriting.shift θ := hx.trans hθ.symm
     exact LawfulSyntacticRewriting.shift_injective this
 
-/-- 不含切的推导里，量词公式 θ 要么由 exs / all 规则在某一步引入，要么可以整个删掉。 -/
+/-- In a cut-free derivation, a quantifier formula θ is either introduced by an exs/all step or can be dropped entirely. -/
 theorem principal_or_drop (θ : Proposition L) (hθ : Rewriting.shift θ = θ)
     (hq : (∃ ψ : Semiproposition L 1, θ = ∃¹ ψ) ∨ (∃ ψ : Semiproposition L 1, θ = ∀¹ ψ))
     {Γ : LK.Sequent L} (d : ⊢ᴸᴷ¹ Γ) (hd : LK.Derivation.IsCutFree d) :
@@ -158,8 +158,8 @@ theorem principal_or_drop (θ : Proposition L) (hθ : Rewriting.shift θ = θ)
 
 end General
 
-/-- 从 𝗭𝗙𝗖 的证明里删去结论 σ（全部出现）后若仍可推导，则 𝗭𝗙𝗖 不相容，矛盾。
-  这里只用路线 A 的显式前提 hCon(不用任何模型）。 -/
+/-- If deleting all occurrences of conclusion σ from a 𝗭𝗙𝗖 proof remains derivable, then 𝗭𝗙𝗖 is inconsistent, contradiction.
+  Uses only the explicit hypothesis hCon (no models). -/
 lemma not_drop_conclusion (hCon : Entailment.Consistent 𝗭𝗙𝗖) {σ : Sentence ℒₛₑₜ} (p : 𝗭𝗙𝗖.Proof σ)
     (e : ⊢ᴸᴷ¹ ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (· ≠ Rewriting.emb σ)) : False := by
   have hle : ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (· ≠ Rewriting.emb σ) ≤
@@ -191,7 +191,7 @@ lemma emb_neg_φ_Clay_eq :
     unfold φ_Clay σ_SAT; rfl
   rw [this]; simp
 
-/-- 8.2 交出的那一步：任何不含切的 φ_Clay 证明里都有 exs 引入 φ_Clay 开头 ∃ 的一步。 -/
+/-- 8.2 delivery step: every cut-free proof of φ_Clay contains an exs step introducing its leading ∃. -/
 theorem delivery_8_2 (hCon : Entailment.Consistent 𝗭𝗙𝗖) : Delivery_8_2 := by
   intro p hp
   rcases principal_or_drop (Rewriting.emb φ_Clay) (by simp) (Or.inl ⟨_, emb_φ_Clay_eq⟩)
@@ -201,7 +201,7 @@ theorem delivery_8_2 (hCon : Entailment.Consistent 𝗭𝗙𝗖) : Delivery_8_2 
   · rw [emb_φ_Clay_eq] at h; simp at h
   · exact (not_drop_conclusion hCon p (Classical.choice e)).elim
 
-/-- 8.3 最后判定的那一步：任何不含切的 ∼φ_Clay 证明里都有 all 引入 ∼φ_Clay 开头 ∀ 的一步。 -/
+/-- 8.3 final-judgement step: every cut-free proof of ∼φ_Clay contains an all step introducing its leading ∀. -/
 theorem delivery_8_3 (hCon : Entailment.Consistent 𝗭𝗙𝗖) : Delivery_8_3 := by
   intro p hp
   rcases principal_or_drop (Rewriting.emb (∼φ_Clay)) (by simp) (Or.inr ⟨_, emb_neg_φ_Clay_eq⟩)

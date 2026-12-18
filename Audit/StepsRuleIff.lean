@@ -59,7 +59,7 @@ theorem firstSteps_cannot_supply (x : ℕ) :
   ext c
   simp only [Set.mem_setOf_eq, h1]
 
-/-! ### the two-way race of k and n. SIDE CORROBORATION (侧面印证):
+/-! ### the two-way race of k and n. SIDE CORROBORATION:
   a standalone group of theorems; `chainO` and every main-chain theorem do not use it (nothing below is imported by them).
   Every k is a legal constant and every datum x is a legal datum. For each fixed k there is a datum whose required count
   is past that k's window (as m grows, n at most polynomial in m); for each datum x some k' covers its required count;

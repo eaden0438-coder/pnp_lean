@@ -1,7 +1,7 @@
 import Audit.AttachedSlot
 /-! The loss (the target's required 1-bit computation per candidate), counted under rule 1.2; chainC for every attached A.
 
-  Wording: the per-candidate ≥1 step counted here is the loss (损耗), defined from the target: the 1-bit
+  Wording: the per-candidate ≥1 step counted here is the loss (overhead), defined from the target: the 1-bit
   computation the target requires for each candidate, present in every environment and not zero. It is defined from
   the target, not from listing candidates. Other environments' structure folds this loss into the compression, so few
   candidates whose required 1-bit computation remains are left (e.g. 2-SAT's task closes at round 1,

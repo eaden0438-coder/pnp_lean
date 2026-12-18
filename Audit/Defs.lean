@@ -6,15 +6,15 @@
    Original header follows.
    History note: the statement draft was at that time not in the build; this file IS in the build now and contains no `sorry`.
    Base: checks/clay_reading_v1.lean (1ea63cd). Unchanged: Gen section (family_or_drop), sanity checks,
-   HasTCell, ancestry, descent, data-carrying ancestry/descent. Changed: only the 算完 clause and its trigger C.
+   HasTCell, ancestry, descent, data-carrying ancestry/descent. Changed: only the computation completed clause and its trigger C.
    
-   （本库形式化的只是：在固定 k、n 取遍没有上界的范围时，目标交下第二次压缩任务；不主张任何运行时间下界。）
+   (This library formalizes only that with k fixed and n ranging without upper bound, the target hands over the second-compression task; it asserts no running-time lower bound.)
    (a) k: Clay 1.3, fixed once (per machine), independent of n and of the assignment of n. C holds k at its value.
    (b) the range comes only from n (N ≤ |x|), never from the k slot.
    (c) n^k + k is only the fixed upper limit; it compresses nothing. The second compression is the task the target
        ψ[t] hands the shortcut (`formula_step_t_is_target`): with nonzero loss (fixed ratio r > 0; removing 99.99%
        never reaches 0), the target hands the shortcut a second compression task (`handed_*`); nothing is claimed about how a machine computes.
-       This is 命题 A (iii) (`propA_compression`, W existential, already proved), cited at the step's fixed k.
+       This is Proposition A (iii) (`propA_compression`, W existential, already proved), cited at the step's fixed k.
 -/
 import PCNPStep2.ClayEnv
 import PCNPStep2.SigmaSATModels
@@ -180,9 +180,9 @@ theorem family_or_drop (M : Proposition L → Prop) [DecidablePred M]
       exact le_add_right le_rfl
 
 end Gen
-/-! ### the 算完 clause. k is fixed once BEFORE the n-range (official ∃k ∀n, T_M(n) ≤ n^k + k; σ_SAT's
+/-! ### the computation completed clause. k is fixed once BEFORE the n-range (official ∃k ∀n, T_M(n) ≤ n^k + k; σ_SAT's
   ∃e ∃k ∀x); the +k covers n = 0, 1 and every larger n with the same constant. The range comes only from n.
-  n^k + k compresses nothing; the second compression is the target's task for the shortcut (命题 A (iii)). -/
+  n^k + k compresses nothing; the second compression is the target's task for the shortcut (Proposition A (iii)). -/
 
 /-- the requirement at white-box instance x, k fixed. -/
 def targetReq (e k x : ℕ) : Prop := acceptsWithin e x (polyBound x k) ↔ SatNat x
@@ -201,7 +201,7 @@ def stepU (xa kb : (ℕ → ℕ) → ℕ) (f : ℕ → ℕ) : ℕ := polyBound (
 /-- a round meets the clock at all of the step's data (C(W) ≤ U, 1.3) (unchanged). -/
 def meets (xa kb W : (ℕ → ℕ) → ℕ) : Prop := ∀ f, W f ≤ stepU xa kb f
 
-/-- C at the step's own data: 命题 A (iii) (`propA_compression`, W existential) with k fixed per the full official
+/-- C at the step's own data: Proposition A (iii) (`propA_compression`, W existential) with k fixed per the full official
   definition (∃k ∀n, T_M(n) ≤ n^k + k). Order ∃k-before-∀n: the base assignment g fixes the step's k = kb g FIRST;
   only then does n range (f), every f keeps that same k (kb f = kb g), and n^k + k is taken at that kb g. The k slot
   never grows and never triggers. For every fixed nonzero-loss ratio r and every size N, the range of n reaches
@@ -213,7 +213,7 @@ def SecondCompressionTask (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
 
 /-- `MeetRound xa kb t0 i W`: round i of the shortcut meeting the target at the step's data, amount W.
   Round 0 = the handed t. A further round exists only when the target hands the shortcut the second compression
-  (C): that compression is again 1-bit work that the target asks to fit within the same fixed limit (命题 F);
+  (C): that compression is again 1-bit work that the target asks to fit within the same fixed limit (Proposition F);
   what remains after j < limit steps is the residual (`step_t_not_written_out` (2)). -/
 inductive MeetRound (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
   | start : MeetRound xa kb t0 0 t0
@@ -221,7 +221,7 @@ inductive MeetRound (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) 
       MeetRound xa kb t0 i W → meets xa kb W → SecondCompressionTask xa kb → (∀ f, j f < stepU xa kb f) →
       MeetRound xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
 
-/-- “算完” at the step's data (τ ↦ t0, x ↦ xa, k ↦ kb): a round that meets U with no further round required. -/
+/-- "computation completed" at the step's data (τ ↦ t0, x ↦ xa, k ↦ kb): a round that meets U with no further round required. -/
 def lastMeetAt (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
   ∃ i W, MeetRound xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRound xa kb t0 (i + 1) W'
 
@@ -239,7 +239,7 @@ theorem meetRound_loop {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressio
   have h' := MeetRound.again (fun _ => 0) h hm hR (fun f => polyBound_pos _ _)
   ⟨_, h', fun f => (meetRound_residual h' f).2⟩
 
-/-- no last round when C holds (loop + residual; 命题 F/I from the rules). -/
+/-- no last round when C holds (loop + residual; Propositions F/I from the rules). -/
 theorem no_lastMeetAt_of_range {xa kb t0 : (ℕ → ℕ) → ℕ} (hR : SecondCompressionTask xa kb) :
     ¬ lastMeetAt xa kb t0 := by
   rintro ⟨i, W, h, hm, hlast⟩
@@ -261,7 +261,7 @@ theorem lastMeetAt_iff (xa kb t0 : (ℕ → ℕ) → ℕ) :
     cases h with
     | again _ _ _ hR' _ => exact hR hR'
 
-/-- C with the free instance n and k fixed once is exactly 命题 A (iii) at that k (cited, not re-proved). -/
+/-- C with the free instance n and k fixed once is exactly Proposition A (iii) at that k (cited, not re-proved). -/
 theorem secondCompressionTask_of_propA (k : ℕ) : SecondCompressionTask (fun f => f 0) (fun _ => k) := by
   intro g r hr N
   obtain ⟨x, W, hx, hW⟩ := (propA_compression k).2.2 r hr N
@@ -304,11 +304,11 @@ def allData (a b : SyntacticSemiterm ℒₒᵣ 1) :
   let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![f 0] (fun m => f (m + 1)) b
   (xa, kb, fun f => polyBound (xa f) (kb f))
 
-/-- “t 那一格算完” for an exs step, at its own data (τ, x = a, k = b). -/
+/-- "cell t computed to completion" for an exs step, at its own data (τ, x = a, k = b). -/
 def tCellDoneExs (a b : SyntacticSemiterm ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ) : Prop :=
   lastMeetAt (exsData a b τ).1 (exsData a b τ).2.1 (exsData a b τ).2.2
 
-/-- “t 那一格算完” for an all step, at its own data (x = a, k = b; handed t = U). -/
+/-- "cell t computed to completion" for an all step, at its own data (x = a, k = b; handed t = U). -/
 def tCellDoneAll (a b : SyntacticSemiterm ℒₒᵣ 1) : Prop :=
   lastMeetAt (allData a b).1 (allData a b).2.1 (allData a b).2.2
 
@@ -825,7 +825,7 @@ theorem descent_eq_dataK (hCon : Entailment.Consistent 𝗣𝗔) (p : 𝗣𝗔.P
   · exact hF.elim
   · exact (not_drop_family hCon p AncEqK (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
 
-/-- = end C: k = value of k0 fixed by g first; n = the x eigenvariable ranges; 命题 A (iii)
+/-- = end C: k = value of k0 fixed by g first; n = the x eigenvariable ranges; Proposition A (iii)
   (`propA_compression` (iii), cited directly) at that fixed k supplies the n and W. -/
 theorem secondCompressionTask_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ)
     (hk : m ∉ k0.freeVariables) :
@@ -841,7 +841,7 @@ theorem secondCompressionTask_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ)
     have : i ≠ m := fun h => hk (h ▸ hi)
     simp [Function.update, this]
   intro g r hr N
-  -- k fixed first (its value under g); then n ranges: 命题 A (iii) at that fixed k
+  -- k fixed first (its value under g); then n ranges: Proposition A (iii) at that fixed k
   obtain ⟨x, W, hx, hb⟩ := (propA_compression ((exsData &m (Rew.bShift k0) τ).2.1 g)).2.2 r hr N
   have hk' : (exsData &m (Rew.bShift k0) τ).2.1 (Function.update g m x) =
       (exsData &m (Rew.bShift k0) τ).2.1 g := by
@@ -851,11 +851,11 @@ theorem secondCompressionTask_exs (m : ℕ) (k0 τ : SyntacticTerm ℒₒᵣ)
   refine ⟨Function.update g m x, W, hk', ?_, ?_⟩ <;> rw [hx'] <;> assumption
 
 /-! ## the ∼ end judged against the TARGET the step negates.
-   To reach ≠ the cell must stop at “目标没有达成”. The target is “k fixed (∃k before ∀n), every n
+   To reach ≠ the cell must stop at "target not met". The target is “k fixed (∃k before ∀n), every n
   within n^k + k” (σ_SAT's ∀x at that k). The step that negates it is the ∃x step of ∼(∀x ∃t matrix): its body is
   ∀t ∼(matrix) at x = #0, k = w 0, e = w 1. Its completion is judged on the target's own n-range at that fixed k,
-  not on the single witness the proof writes in. By 命题 A (iii) at that fixed k, the target hands the shortcut
-  the second compression, which is again 1-bit work under the same fixed limit (命题 F): no last round, so the
+  not on the single witness the proof writes in. By Proposition A (iii) at that fixed k, the target hands the shortcut
+  the second compression, which is again 1-bit work under the same fixed limit (Proposition F): no last round, so the
   step cannot stop. n^k + k compresses nothing. A t cell about a single white-box n keeps the clause on
   its own data and is satisfiable (reading fits directly). -/
 
@@ -870,7 +870,7 @@ def targetData (k0 : SyntacticTerm ℒₒᵣ) :
   let kb := fun f : ℕ → ℕ => Semiterm.val (s := Arithmetic.standardModel ℕ) ![] (fun i => f (i + 1)) k0
   (fun f => f 0, kb, fun f => polyBound (f 0) (kb f))
 
-/-- “目标没有达成” completed: the cell computed to completion over the target it negates. -/
+/-- "target not met" completed: the cell computed to completion over the target it negates. -/
 def targetNegDone (k0 : SyntacticTerm ℒₒᵣ) : Prop :=
   lastMeetAt (targetData k0).1 (targetData k0).2.1 (targetData k0).2.2
 
@@ -879,7 +879,7 @@ theorem targetNegDone_iff (k0 : SyntacticTerm ℒₒᵣ) :
     targetNegDone k0 ↔ ¬ SecondCompressionTask (targetData k0).1 (targetData k0).2.1 :=
   (lastMeetAt_iff _ _ _).trans ⟨fun h => h.1, fun h => ⟨h, fun _ => le_rfl⟩⟩
 
-/-- on the target range with k fixed first, 命题 A (iii) at that k (cited directly) gives the task. -/
+/-- on the target range with k fixed first, Proposition A (iii) at that k (cited directly) gives the task. -/
 theorem secondCompressionTask_target (k0 : SyntacticTerm ℒₒᵣ) :
     SecondCompressionTask (targetData k0).1 (targetData k0).2.1 := by
   intro g r hr N
@@ -890,7 +890,7 @@ theorem secondCompressionTask_target (k0 : SyntacticTerm ℒₒᵣ) :
   · simpa [targetData] using hx
   · simpa [targetData] using hW
 
-/-- the step negating the target cannot stop (from char. 1 and 命题 A (iii) at the fixed k). -/
+/-- the step negating the target cannot stop (from char. 1 and Proposition A (iii) at the fixed k). -/
 theorem not_targetNegDone (k0 : SyntacticTerm ℒₒᵣ) : ¬ targetNegDone k0 :=
   fun h => (targetNegDone_iff k0).1 h (secondCompressionTask_target k0)
 
@@ -914,8 +914,8 @@ def targetDataUpTo (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) :
 def targetNegDoneUpTo (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : Prop :=
   lastMeetAt (targetDataUpTo k0 B).1 (targetDataUpTo k0 B).2.1 (targetDataUpTo k0 B).2.2
 
-/-- bounded-range satisfiability: “目标没有达成” over a bounded n-range at fixed k CAN be completed. So the ∼ clause
-  is not met on the real target only because its n-range is unbounded (命题 A (iii) at fixed k), not by shape. -/
+/-- bounded-range satisfiability: "target not met" over a bounded n-range at fixed k CAN be completed. So the ∼ clause
+  is not met on the real target only because its n-range is unbounded (Proposition A (iii) at fixed k), not by shape. -/
 theorem targetNegDoneUpTo_holds (k0 : SyntacticTerm ℒₒᵣ) (B : ℕ) : targetNegDoneUpTo k0 B := by
   refine lastMeetAt_of_bounded _ _ _ ⟨B + inputLen 0, fun f => ?_⟩ (fun _ => le_rfl)
   simp only [targetDataUpTo]
@@ -1110,7 +1110,7 @@ theorem descent_eq_dataL (ρ0 : ArithmeticSemisentence 4) (hCon : Entailment.Con
   · exact (not_drop_family hCon p (AncEqL ρ0) (Or.inl ⟨![], by simp⟩) (Classical.choice e)).elim
 
 /-! ## Step 2 (statement draft): a trigger tied to the predicate in the target.
-   Region A “本来就进得去” (the first step fits n^k + k directly), region B (fits after the time
+   Region A "already fits directly" (the first step fits n^k + k directly), region B (fits after the time
   compression), region C (loop). 2-SAT is region A (layer (1)): in 3-SAT the 1-bit reading meets a conflict
   cycle. The only faithful way to say “the first step fits directly” for the predicate L at a fixed k is: some
   machine reads L within n^k + k. -/
@@ -1119,7 +1119,7 @@ theorem descent_eq_dataL (ρ0 : ArithmeticSemisentence 4) (hCon : Entailment.Con
 def FirstStepFits (L : ℕ → Prop) (k : ℕ) : Prop := ∃ e, ∀ x, acceptsWithin e x (polyBound x k) ↔ L x
 
 /-- proposed predicate-tied trigger: the second compression is the target's task only when, at the step's fixed k,
-  the first step does not fit directly; and then (命题 A (iii)) the n-range hands it over. -/
+  the first step does not fit directly; and then (Proposition A (iii)) the n-range hands it over. -/
 def SecondCompressionTaskL (L : ℕ → Prop) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
   (∀ g, ¬ FirstStepFits L (kb g)) ∧ SecondCompressionTask xa kb
 
@@ -1181,7 +1181,7 @@ theorem cutFreeForm_nonempty {φ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof φ) :
 
 /-! ## (b): DRAFT layer gate, exactly as stated: the second compression is a task only when the
   first step's fit is NOT already a given/derived result at that cell (2-SAT: a given machine with its bound, layer
-  (1), paper 2.2.5 第一–第三; 3-SAT: the fit is still the target, 仍要做成, layer (2), 2.2.5 第四–第七).
+  (1), paper 2.2.5 items 1–3; 3-SAT: the fit is still the target, still must be accomplished, layer (2), 2.2.5 items 4–7).
   Read inside the derivation: at a cell, “already derived” = the derivation carries a derivation of that cell's
   premise (machine/time term τ with its bound and its reading). -/
 
@@ -1232,7 +1232,7 @@ theorem layer_ne_end_iff : ¬ ClayDerivesLayer (∼σ_SAT) ↔ IsEmpty (𝗣𝗔
 
 /-! ## thought experiment (NOT wired into any endpoint).
   Fix a legal k (once, Cook 1.3) and a shortcut that removes a fixed fraction of the brute-force assignment-check
-  amount, leaving the fixed ratio r > 0 (r = 1/100: “直接省去百分之九十九”). W is the brute-force amount, NOT the run
+  amount, leaving the fixed ratio r > 0 (r = 1/100: "directly saving 99%"). W is the brute-force amount, NOT the run
   time of any decision procedure: for an input with m variables the brute force checks 2^m assignments; we write
   m ≥ n/c (n = input length, c > 0 fixed by the encoding / instance family), so W(n) = 2^(n/c). -/
 
@@ -1268,7 +1268,7 @@ theorem thoughtExperiment_3SAT (k : ℕ) (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 
   obtain ⟨N, hN⟩ := fixedRatio_exceeds k c hc r hr
   exact ⟨N, fun x hx => by simpa [polyBound] using hN (inputLen x) hx⟩
 
-/-- the “省去百分之九十九” instance (r = 1/100). -/
+/-- the "saving 99%" instance (r = 1/100). -/
 theorem thoughtExperiment_99 (k : ℕ) (c : ℝ) (hc : 0 < c) :
     ∃ N : ℕ, ∀ x : ℕ, N ≤ inputLen x → (polyBound x k : ℝ) < (1/100) * (2:ℝ) ^ ((inputLen x : ℝ) / c) :=
   thoughtExperiment_3SAT k c hc _ (by norm_num)
@@ -1847,7 +1847,7 @@ theorem trigAll_off_of_fit (L : ℕ → Prop) (k e : ℕ) (h : FitsWith L e k) :
 
 /-! ## on any bounded n-range some k gives r·2^(n/c) ≤ n^k + k (+k alone suffices);
   for each fixed k that inequality does not hold for every n from some N_k on (`observationWindow`). Matches 34c1dc8 `lastMeetAt_of_bounded` / `targetNegDoneUpTo_holds`
-  (bounded n-range: 算完 holds) versus the unbounded range of the target. -/
+  (bounded n-range: computation completed holds) versus the unbounded range of the target. -/
 
 theorem boundedRange_fits (c : ℝ) (hc : 0 < c) (r : ℝ) (hr : 0 < r) (N : ℕ) :
     ∃ k : ℕ, ∀ n : ℕ, n ≤ N → r * (2:ℝ) ^ ((n:ℝ) / c) ≤ (n:ℝ) ^ k + k := by
@@ -1931,13 +1931,13 @@ theorem gateP_threeSAT_iff (xa kb : (ℕ → ℕ) → ℕ) :
     SecondCompressionTaskP threeSATLang xa kb ↔ SecondCompressionTask xa kb :=
   ⟨fun h => h.2, fun h => ⟨onlyProjections_threeSAT, h⟩⟩
 
-/-- not empty, on side: at the free instance n with k fixed once, the gate holds for 3-SAT (命题 A (iii)). -/
+/-- not empty, on side: at the free instance n with k fixed once, the gate holds for 3-SAT (Proposition A (iii)). -/
 theorem gateP_threeSAT_on (k : ℕ) :
     SecondCompressionTaskP threeSATLang (fun f => f 0) (fun _ => k) :=
   ⟨onlyProjections_threeSAT, secondCompressionTask_of_propA k⟩
 
 /-- not empty, off side: on a bounded n-range (one closed instance) the gate is off even for 3-SAT,
-  so “算完” holds there (as `lastMeetAt_closed` / `lastMeetAt_of_bounded`). -/
+  so "computation completed" holds there (as `lastMeetAt_closed` / `lastMeetAt_of_bounded`). -/
 theorem gateP_off_closed (L : Lang) (x k : ℕ) :
     ¬ SecondCompressionTaskP L (fun _ => x) (fun _ => k) :=
   fun h => not_secondCompressionTask_closed x k h.2
@@ -1975,7 +1975,7 @@ theorem gateP_bounded_finishes (x k t : ℕ) (ht : t ≤ polyBound x k) :
    Rebuttal to “can some shortcut not yet written down use 3-SAT's structure to compress in one step?”:
   3-SAT has no closure structure — its constraint language has only projections as polymorphisms
   (`pol_threeSAT_proj`). The gate below reads ONLY the environment (the target's constraint language) and the
-  target's own n-range at fixed k (命题 A (iii)); it never quantifies over machines, codes e, or shortcuts not yet written down.
+  target's own n-range at fixed k (Proposition A (iii)); it never quantifies over machines, codes e, or shortcuts not yet written down.
   In tractable environments the language's own structure contains a fixed bounded-arity combining operation
   (majority, AND, OR, minority), which folds the loss into the first fit (one step). Under 3-SAT the structure is
   only projections, so nothing in the environment folds the loss; whatever a shortcut (any machine, computing in
@@ -2203,7 +2203,7 @@ noncomputable def twoSATTarget : ClayTarget := ⟨sat2Formula, twoLangS, sat2For
 /-! ### Step 2: the gate inside MeetRound. -/
 
 /-- the gate. Reads only the environment Γ (¬EnvSupplies,: switched from OnlyProjectionsS after the NAE finding) and the target's n-range at fixed k (the (iii)
-  task, 命题 A). No machine, no code e, no shortcut is quantified. The second compression is a target requirement
+  task, Proposition A). No machine, no code e, no shortcut is quantified. The second compression is a target requirement
   arising because the environment supplies no closure operation; it is not a lower bound, makes no claim about any running time,
   and every shortcut keeps working. -/
 def SecondCompressionTaskG (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop :=
@@ -2239,7 +2239,7 @@ theorem no_lastMeetAtP_of_range {Γ : LangS} {xa kb t0 : (ℕ → ℕ) → ℕ} 
   obtain ⟨W', h', _⟩ := meetRoundP_loop hR h hm
   exact hlast W' h'
 
-/-- the clause exactly: 算完 iff the gate is off at the step's data and the handed t meets U. -/
+/-- the clause exactly: computation completed iff the gate is off at the step's data and the handed t meets U. -/
 theorem lastMeetAtP_iff (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) :
     lastMeetAtP Γ xa kb t0 ↔ ¬ SecondCompressionTaskG Γ xa kb ∧ meets xa kb t0 := by
   constructor
@@ -2260,7 +2260,7 @@ theorem lastMeetAtP_iff_of_only {Γ : LangS} (hΓ : ¬ EnvSupplies Γ) (xa kb t0
   rw [lastMeetAtP_iff, lastMeetAt_iff, SecondCompressionTaskG]
   exact ⟨fun ⟨h1, h2⟩ => ⟨fun h => h1 ⟨hΓ, h⟩, h2⟩, fun ⟨h1, h2⟩ => ⟨fun h => h1 h.2, h2⟩⟩
 
-/-- in an environment with a combining operation the second compression never arises: 算完 = one step
+/-- in an environment with a combining operation the second compression never arises: computation completed = one step
   (the handed t meets U, rule 1.3's own count). -/
 theorem lastMeetAtP_iff_of_not_only {Γ : LangS} (hΓ : EnvSupplies Γ) (xa kb t0 : (ℕ → ℕ) → ℕ) :
     lastMeetAtP Γ xa kb t0 ↔ meets xa kb t0 := by
@@ -2272,7 +2272,7 @@ theorem lastMeetAtP_of_lastMeetAt (Γ : LangS) {xa kb t0 : (ℕ → ℕ) → ℕ
   obtain ⟨h1, h2⟩ := (lastMeetAt_iff _ _ _).1 h
   exact (lastMeetAtP_iff _ _ _ _).2 ⟨fun g => h1 g.2, h2⟩
 
-/-- bounded n-range: 算完 holds in EVERY environment, including the projection-only one. -/
+/-- bounded n-range: computation completed holds in EVERY environment, including the projection-only one. -/
 theorem lastMeetAtP_of_bounded (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) (hB : ∃ B, ∀ f, inputLen (xa f) ≤ B)
     (hm : meets xa kb t0) : lastMeetAtP Γ xa kb t0 :=
   lastMeetAtP_of_lastMeetAt Γ (lastMeetAt_of_bounded xa kb t0 hB hm)
@@ -2290,7 +2290,7 @@ theorem targetNegDoneP_iff (Γ : LangS) (k0 : SyntacticTerm ℒₒᵣ) :
     targetNegDoneP Γ k0 ↔ ¬ SecondCompressionTaskG Γ (targetData k0).1 (targetData k0).2.1 :=
   (lastMeetAtP_iff _ _ _ _).trans ⟨fun h => h.1, fun h => ⟨h, fun _ => le_rfl⟩⟩
 
-/-- the step negating the target cannot stop in a projection-only environment (命题 A (iii) at fixed k + loop). -/
+/-- the step negating the target cannot stop in a projection-only environment (Proposition A (iii) at fixed k + loop). -/
 theorem not_targetNegDoneP {Γ : LangS} (hΓ : ¬ EnvSupplies Γ) (k0 : SyntacticTerm ℒₒᵣ) :
     ¬ targetNegDoneP Γ k0 :=
   fun h => (targetNegDoneP_iff Γ k0).1 h ⟨hΓ, secondCompressionTask_target k0⟩
@@ -2351,7 +2351,7 @@ theorem handsWithin_verum : HandsWithin verumProof := by
   simp [isVerumStep] at this
 
 /-- be5ab56 check: in SatNat's projection-only environment, at a single white-box n (bounded range) with the handed
-  t within U, the gate is OFF and 算完 HOLDS; no round 1 exists. So the clause is not empty by shape. -/
+  t within U, the gate is OFF and computation completed HOLDS; no round 1 exists. So the clause is not empty by shape. -/
 theorem be5ab56_check (x k t : ℕ) (ht : t ≤ polyBound x k) :
     ¬ EnvSupplies cnfLangS ∧ ¬ SecondCompressionTaskG cnfLangS (fun _ => x) (fun _ => k) ∧
       lastMeetAtP cnfLangS (fun _ => x) (fun _ => k) (fun _ => t) ∧
@@ -2362,7 +2362,7 @@ theorem be5ab56_check (x k t : ℕ) (ht : t ≤ polyBound x k) :
   cases h with
   | again _ _ _ hR _ => exact hoff hR
 
-/-- the gate is on under SatNat's language exactly where the (iii) task is (命题 A at fixed k). -/
+/-- the gate is on under SatNat's language exactly where the (iii) task is (Proposition A at fixed k). -/
 theorem gateG_cnf_iff (xa kb : (ℕ → ℕ) → ℕ) :
     SecondCompressionTaskG cnfLangS xa kb ↔ SecondCompressionTask xa kb :=
   ⟨fun h => h.2, fun h => ⟨not_envSupplies_cnf, h⟩⟩
@@ -2583,7 +2583,7 @@ theorem envSupplies_ne_someNonProj : ¬ (∀ Γ : LangS, EnvSupplies Γ ↔ ¬ O
 
 /-! ### (2) Can “task ⇔ ¬EnvSupplies” be a theorem? The rule-level task is language-blind. -/
 
-/-- at the free instance with k fixed the rule-level task (命题 A (iii)) holds, whatever the environment. -/
+/-- at the free instance with k fixed the rule-level task (Proposition A (iii)) holds, whatever the environment. -/
 theorem task_language_blind (k : ℕ) :
     EnvSupplies twoLangS ∧ SecondCompressionTask (fun f => f 0) (fun _ => k) :=
   ⟨envSupplies_2SAT, secondCompressionTask_of_propA k⟩
@@ -2691,7 +2691,7 @@ theorem clayDerivesJ_verum (Γ : LangS) : ClayDerivesJ Γ ⊤ := by
   · intro Δ w x d h; have := isVerumStep_of_stepOf h rfl; simp [isVerumStep] at this
 
 /-- be5ab56 check: SatNat's environment (judgment: not supplied), single white-box n, handed t within U:
-  step two does not arise and 算完 holds. -/
+  step two does not arise and computation completed holds. -/
 theorem be5ab56_checkJ (x k t : ℕ) (ht : t ≤ polyBound x k) :
     ¬ EnvSupplies cnfLangS ∧ lastMeetAtE (¬ EnvSupplies cnfLangS) (fun _ => x) (fun _ => k) (fun _ => t) :=
   ⟨not_envSupplies_cnf, (lastMeetAtE_iff _ _ _ _).2 ⟨fun h => not_secondCompressionTask_closed x k h.2, fun _ => ht⟩⟩
@@ -2723,7 +2723,7 @@ end Judgment
 section Necessity
 open Cslib.Logic.PL Cslib.Complexity
 
-/-- (1) the first-step goal is universal: at the free instance with k fixed, 命题 A (iii) holds; no language. -/
+/-- (1) the first-step goal is universal: at the free instance with k fixed, Proposition A (iii) holds; no language. -/
 theorem goal_universal (k : ℕ) : SecondCompressionTask (fun f => f 0) (fun _ => k) :=
   secondCompressionTask_of_propA k
 
@@ -2778,7 +2778,7 @@ theorem secondStep_necessary {ρ : ArithmeticSemisentence 1} (hn : ¬ Discharged
     GoalDelivered ρ xa kb t0 ↔ OwnProcessDelivers xa kb t0 :=
   ⟨fun h => h.resolve_left hn, Or.inr⟩
 
-/-- while the goal is open (n free, 命题 A (iii)), the own process has no last round. -/
+/-- while the goal is open (n free, Proposition A (iii)), the own process has no last round. -/
 theorem ownProcess_no_last {xa kb t0 : (ℕ → ℕ) → ℕ} (hg : SecondCompressionTask xa kb) :
     ¬ OwnProcessDelivers xa kb t0 :=
   no_lastMeetAtE ⟨trivial, hg⟩
@@ -3109,7 +3109,7 @@ theorem not_mem_candS : ![false, false, false] ∉ candS := by
 /-- the round's task content: the part of the goal not yet produced (built from the solution-side state). -/
 def residual (G S : Set (Fin n → Bool)) : Set (Fin n → Bool) := G \ S
 
-/-- the round's time task: open while the residual is nonempty and the window task (命题 A (iii)) holds. -/
+/-- the round's time task: open while the residual is nonempty and the window task (Proposition A (iii)) holds. -/
 def RoundTaskOpen (Γ : LangS) (G S : Set (Fin n → Bool)) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) : Prop :=
   (residual G (roundSet Γ S i)).Nonempty ∧ SecondCompressionTask xa kb
 
@@ -3164,12 +3164,12 @@ theorem lastMeetAtS_cnf_iff (G S : Set (Fin n → Bool)) (xa kb t0 : (ℕ → �
   unfold lastMeetAtS lastMeetAtE
   simp only [meetRoundS_cnf_iff]
 
-/-- SAT side: goal not yet produced + window task open (命题 A (iii)) ⇒ no last round (existing lemma). -/
+/-- SAT side: goal not yet produced + window task open (Proposition A (iii)) ⇒ no last round (existing lemma). -/
 theorem no_lastMeetAtS_cnf {G S : Set (Fin n → Bool)} {xa kb t0 : (ℕ → ℕ) → ℕ}
     (hG : (residual G S).Nonempty) (hT : SecondCompressionTask xa kb) : ¬ lastMeetAtS cnfLangS G S xa kb t0 := by
   rw [lastMeetAtS_cnf_iff]; exact no_lastMeetAtE ⟨hG, hT⟩
 
-/-- at the free instance with k fixed (命题 A (iii)). -/
+/-- at the free instance with k fixed (Proposition A (iii)). -/
 theorem no_lastMeetAtS_cnf_free (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) :
     ¬ lastMeetAtS cnfLangS goalG candS (fun f => f 0) (fun _ => k) t0 :=
   no_lastMeetAtS_cnf ⟨![false, false, false], rfl, not_mem_candS⟩ (secondCompressionTask_of_propA k)
@@ -3355,7 +3355,7 @@ section Chain
 /-- (1) projections only ⇒ the environment supplies nothing (any new work is own work, ¬DischargedEnv);
   (2) step 2 is given step 1's goal: the own process at a delivery step runs on THAT step's data (xa, kb)
       (OwnProcessDelivers takes the step's own data; paper 2.2.1 steps 3–4);
-  (3) over the unbounded n-range that goal is SecondCompressionTask (命题 A (iii));
+  (3) over the unbounded n-range that goal is SecondCompressionTask (Proposition A (iii));
   (4) so the own process has no last round, and neither end is derivable. -/
 theorem sat_side_chain (hCon : Entailment.Consistent 𝗣𝗔) :
     OnlyProjectionsS cnfLangS ∧
@@ -5739,7 +5739,7 @@ theorem meetRoundD_start {D : DOp} {Γ : LangS} {G S : Set (Fin n → Bool)} {xa
   | again _ _ _ h3 _ => exact (hR h3.2).elim
 
 /-- (4) THE LINK. In SAT's (whole) environment, for every per-instance-correct operator, every instance and
-  every open goal, delivering the step (partial entry included) is EXACTLY 算完 in the rule loop: the step's
+  every open goal, delivering the step (partial entry included) is EXACTLY computation completed in the rule loop: the step's
   data hands no second compression and the handed t meets n^k+k. So completing step 1 at the step's data IS
   the step-2 goal (fit into n^k+k); nothing local can stand in for it. -/
 theorem step1_is_step2_goal {O : OpX} (hO : CorrectOnInstance O) (I : List (Con cnfLangS n))
@@ -5761,7 +5761,7 @@ theorem step1_is_step2_goal {O : OpX} (hO : CorrectOnInstance O) (I : List (Con 
   · exact Or.inr
 
 /-- (4') over the unbounded n-range (the target's own data at every step) the goal of completing step 1 in SAT's environment is
-  the second compression handed by 命题 A: the step-2 task is present, and delivery means meeting it. -/
+  the second compression handed by Proposition A: the step-2 task is present, and delivery means meeting it. -/
 theorem step1_goal_free_n {O : OpX} (hO : CorrectOnInstance O) (I : List (Con cnfLangS n))
     (G S : Set (Fin n → Bool)) (hG : (residual G S).Nonempty) (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) :
     SecondCompressionTask (fun f => f 0) (fun _ => k) ∧
@@ -6138,7 +6138,7 @@ variable {Γ : LangS}
 
 /-- (1) BRIDGE (all-counted, SAT's whole environment): at the target's step data over the unbounded n-range, for every counted process P and every
   sized instance family: (a) no uncounted door contributes (both entries are empty, theorem); (b) the target hands
-  the second compression (命题 A); (c) delivering is exactly: P is correct and P's whole task fits into n^k+k,
+  the second compression (Proposition A); (c) delivering is exactly: P is correct and P's whole task fits into n^k+k,
   i.e. completing step 1 = the step-2 goal. -/
 theorem counted_target_is_task (k : ℕ) (P : CProc cnfLangS) (inst : InstFam cnfLangS) :
     (∀ (n : ℕ) (I : List (Con cnfLangS n)), EntryP cnfLangS I = ∅ ∧ EntryH cnfLangS I = ∅) ∧
@@ -6158,7 +6158,7 @@ theorem counted_target_is_task_presents {Γ : LangS} (hΓ : PresentsSat Γ) (k :
   ⟨fun _ I => ⟨entryP_sat_presents hΓ I, entryH_empty_of_proj (presents_onlyProjections hΓ) I⟩,
     secondCompressionTask_of_propA k, Iff.rfl⟩
 
-/-- (2a) the rule loop has no last round over the unbounded n-range (from 命题 A via the task; no operator, no cost). -/
+/-- (2a) the rule loop has no last round over the unbounded n-range (from Proposition A via the task; no operator, no cost). -/
 theorem loop_free_n (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) : ¬ lastMeetAt (fun f => f 0) (fun _ => k) t0 :=
   counted_loop_data_only (secondCompressionTask_of_propA k)
 
@@ -6384,7 +6384,7 @@ theorem exp_dom (k : ℕ) (r : ℚ) (hr : 0 < r) :
     push_cast at hk ⊢; nlinarith
   exact_mod_cast this
 
-/-- (2) the task holds with the TARGET-DERIVED W over the unbounded n-range (命题 A supplies the unbounded n range). W is no
+/-- (2) the task holds with the TARGET-DERIVED W over the unbounded n-range (Proposition A supplies the unbounded n range). W is no
   longer existentially free. -/
 theorem projW_task (k : ℕ) : TaskW (fun f => f 0) (fun _ => k) (projW (fun f => f 0)) := by
   intro g r hr N
@@ -6572,7 +6572,7 @@ theorem lastRound_is_process_statement (k0 : ℕ) :
 /-! ### (4): the no-last-round loop keyed on TASK and n -/
 
 /-- the second-compression predicate keyed on the environment's structure AND the n range: no carved structure
-  (projections only) and the step's data hand the compression (free / unbounded n, 命题 A). -/
+  (projections only) and the step's data hand the compression (free / unbounded n, Proposition A). -/
 def SC2 (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop := OnlyProjectionsS Γ ∧ SecondCompressionTask xa kb
 
 theorem sc2_threeSAT_free (k : ℕ) : SC2 cnfLangS (fun f => f 0) (fun _ => k) :=
@@ -6649,7 +6649,7 @@ theorem sc2_ones (xa kb : (ℕ → ℕ) → ℕ) : ¬ SC2 onesLangS xa kb := by
   obtain ⟨t, ht⟩ := opMaj_not_proj i
   exact ht (congrFun hi t)
 
-/-- 3-SAT over the unbounded n-range: the task loop has no last round (from 命题 A and the projection structure). -/
+/-- 3-SAT over the unbounded n-range: the task loop has no last round (from Proposition A and the projection structure). -/
 theorem threeSAT_free_noLast (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) : ¬ LastT cnfLangS (fun f => f 0) (fun _ => k) t0 :=
   fun h => ((lastT_iff _ _ _ _).1 h).1 (sc2_threeSAT_free k)
 
@@ -6696,7 +6696,7 @@ def NoSchaefer (Γ : LangS) : Prop :=
   ¬ ClosedS Γ op0 ∧ ¬ ClosedS Γ op1 ∧ ¬ ClosedS Γ opAnd ∧ ¬ ClosedS Γ opOr ∧ ¬ ClosedS Γ opMaj ∧
     ¬ ClosedS Γ opMin
 
-/-- second compression keyed on the task (no Schaefer structure) AND on n (unbounded range, 命题 A). -/
+/-- second compression keyed on the task (no Schaefer structure) AND on n (unbounded range, Proposition A). -/
 def SC2S (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop := NoSchaefer Γ ∧ SecondCompressionTask xa kb
 
 theorem op0_np : ∀ i : Fin 1, ∃ t, op0 t ≠ t i := by unfold op0; decide
@@ -7589,7 +7589,7 @@ theorem nae_round_moves : (fun _ => true) ∈ roundSetA naeLangS oneBitS 1 := by
 end Round
 
 /-! ## DRAFT: delivery at the TARGET-TASK layer. A derivation step delivers when the target's
-  required task is 算完 at the step's data (2.2.1 steps 3–4). No process P enters the clause. The round index
+  required task is computation completed at the step's data (2.2.1 steps 3–4). No process P enters the clause. The round index
   carries what the environment supplies at each round; the task content is theorem-backed. -/
 
 section Target
@@ -7606,7 +7606,7 @@ def opsAt (Γ : LangS) : ℕ → Set OpB
 /-- Schaefer's six. -/
 def schaeferSix : Set OpB := {⟨1, op0⟩, ⟨1, op1⟩, ⟨2, opAnd⟩, ⟨2, opOr⟩, ⟨3, opMaj⟩, ⟨3, opMin⟩}
 
-/-- the target's task at round i: the target hands the second compression (命题 A (iii)) and none of the six
+/-- the target's task at round i: the target hands the second compression (Proposition A (iii)) and none of the six
   has been supplied by round i. -/
 def TaskOpenTg (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) : Prop :=
   SecondCompressionTask xa kb ∧ ∀ f ∈ opsAt Γ i, f ∉ schaeferSix
@@ -7647,7 +7647,7 @@ theorem taskOpenTg_schaefer {Γ : LangS} (hΓ : ¬ NoSchaefer Γ) (xa kb : (ℕ 
   rw [opsAt_succ] at h
   exact hΓ ((six_free_iff Γ).1 h)
 
-/-- the 算完 loop at the target layer (2.2.1 steps 3–4: while the task is open, the step computes a further round
+/-- the computation completed loop at the target layer (2.2.1 steps 3–4: while the task is open, the step computes a further round
   that again has to meet the same fixed limit). -/
 inductive MeetRoundTg (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
   | start : MeetRoundTg Γ xa kb t0 0 t0
@@ -7655,7 +7655,7 @@ inductive MeetRoundTg (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → 
       MeetRoundTg Γ xa kb t0 i W → meets xa kb W → TaskOpenTg Γ xa kb i → (∀ f, j f < stepU xa kb f) →
       MeetRoundTg Γ xa kb t0 (i + 1) (fun f => stepU xa kb f - j f)
 
-/-- 算完 at the target layer: a round meets the limit and the target requires no further round. -/
+/-- computation completed at the target layer: a round meets the limit and the target requires no further round. -/
 def LastTg (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : Prop :=
   ∃ i W, MeetRoundTg Γ xa kb t0 i W ∧ meets xa kb W ∧ ∀ W', ¬ MeetRoundTg Γ xa kb t0 (i + 1) W'
 
@@ -7771,7 +7771,7 @@ theorem dualHorn_deliveredTg_free (k : ℕ) (t0 : (ℕ → ℕ) → ℕ) (ht0 : 
 
 /-! ### honest diagnostics -/
 
-/-- the target-layer 算完 does not depend on any process: it is a statement about (Γ, n-range, k, t0) only. -/
+/-- the target-layer computation completed does not depend on any process: it is a statement about (Γ, n-range, k, t0) only. -/
 theorem lastTg_iff_noSchaefer {Γ : LangS} (hΓ : NoSchaefer Γ) (xa kb t0 : (ℕ → ℕ) → ℕ) :
     LastTg Γ xa kb t0 ↔ ¬ SecondCompressionTask xa kb ∧ meets xa kb t0 := by
   constructor
@@ -7885,7 +7885,7 @@ theorem dualHorn_deliveredC (inst : InstFam dualHornLangS) (xa : (ℕ → ℕ) �
 def Step1Direct (Γ : LangS) : Prop := ¬ NoSchaefer Γ
 
 /-- step 2's task (its goal is step 1's goal): open when step 1 is not done directly and the target hands the
-  second compression (命题 A). No round index: every round carries the same task. -/
+  second compression (Proposition A). No round index: every round carries the same task. -/
 def Task2 (Γ : LangS) (xa kb : (ℕ → ℕ) → ℕ) : Prop := ¬ Step1Direct Γ ∧ SecondCompressionTask xa kb
 
 inductive MeetRound91 (Γ : LangS) (xa kb t0 : (ℕ → ℕ) → ℕ) : ℕ → ((ℕ → ℕ) → ℕ) → Prop
@@ -7914,7 +7914,7 @@ theorem step1_completes {Γ : LangS} (hΓ : Step1Direct Γ) (xa kb t0 : (ℕ →
     Last91 Γ xa kb t0 ∧ ∀ W, ¬ MeetRound91 Γ xa kb t0 1 W :=
   ⟨(last91_iff _ _ _ _).2 ⟨fun h => h.1 hΓ, ht0⟩, fun W h => by cases h with | again _ _ _ h _ => exact h.1 hΓ⟩
 
-/-- without the six: step 2's task persists at every round exactly when 命题 A hands the second compression. -/
+/-- without the six: step 2's task persists at every round exactly when Proposition A hands the second compression. -/
 theorem task2_noSchaefer {Γ : LangS} (hΓ : NoSchaefer Γ) (xa kb : (ℕ → ℕ) → ℕ) :
     Task2 Γ xa kb ↔ SecondCompressionTask xa kb :=
   ⟨And.right, fun h => ⟨fun hd => hd hΓ, h⟩⟩
@@ -8034,7 +8034,7 @@ def ResidualOpen (ρ : ℚ) (xa kb : (ℕ → ℕ) → ℕ) (i : ℕ) : Prop :=
     (polyBound (xa f) (kb g) : ℚ) < ρ ^ (i + 1) * (W : ℚ)
 
 /-- RESIDUAL ARITHMETIC (user): with nonzero retention (even 1%), the residual after ANY finite number of
-  rounds keeps the task open, from 命题 A (iii). -/
+  rounds keeps the task open, from Proposition A (iii). -/
 theorem residual_open_all {ρ : ℚ} (hρ : 0 < ρ) {xa kb : (ℕ → ℕ) → ℕ} (hT : SecondCompressionTask xa kb)
     (i : ℕ) : ResidualOpen ρ xa kb i := by
   intro g N
@@ -8093,7 +8093,7 @@ theorem last92_closed0 {Γ : LangS} {ρ : ℚ} {xa kb t0 : (ℕ → ℕ) → ℕ
     (h : ¬ ResidualOpen (stepRetention Γ ρ) xa kb 0) (ht0 : meets xa kb t0) : Last92 Γ ρ xa kb t0 :=
   ⟨0, t0, .start, ht0, fun W' hW => by cases hW with | again _ _ _ hR _ => exact h hR⟩
 
-/-- NO LAST ROUND, DERIVED: without the six and with nonzero retention, 命题 A gives the residual's task at every
+/-- NO LAST ROUND, DERIVED: without the six and with nonzero retention, Proposition A gives the residual's task at every
   round. -/
 theorem no_last92 {Γ : LangS} (hΓ : NoSchaefer Γ) {ρ : ℚ} (hρ : 0 < ρ) {xa kb t0 : (ℕ → ℕ) → ℕ}
     (hT : SecondCompressionTask xa kb) : ¬ Last92 Γ ρ xa kb t0 :=
@@ -8978,7 +8978,7 @@ theorem last97_closed0 {Γ : LangS} {xa kb t0 : (ℕ → ℕ) → ℕ} (h : ¬ R
     (ht0 : meets xa kb t0) : Last97 Γ xa kb t0 :=
   ⟨0, t0, .start, ht0, fun W' hW => by cases hW with | again _ _ _ hR _ => exact h hR⟩
 
-/-- no last round without the six: retention 1 by theorem, residual open at every round by 命题 A. -/
+/-- no last round without the six: retention 1 by theorem, residual open at every round by Proposition A. -/
 theorem no_last97 {Γ : LangS} (hΓ : NoSchaefer Γ) {xa kb t0 : (ℕ → ℕ) → ℕ} (hT : SecondCompressionTask xa kb) :
     ¬ Last97 Γ xa kb t0 := by
   rintro ⟨i, W, hr, hm, hlast⟩
@@ -9101,7 +9101,7 @@ end OneBit
 
 /-! ## DRAFT: the task is completed in its environment. For SAT(Γ) the environment is Γ with the
   construction it supplies (Pol Γ). Instance reading is folded in here, not excluded: at each white-box n reading
-  completes; over the unbounded n-range the step data is the second compression (命题 A). Records where the reading route leaves
+  completes; over the unbounded n-range the step data is the second compression (Proposition A). Records where the reading route leaves
   the 3-SAT construction's theorem. -/
 
 section InEnv
@@ -9210,7 +9210,7 @@ theorem sat_side_chain_identity (hCon : Entailment.Consistent 𝗣𝗔) :
 
 end Identity
 
-/-! ## DRAFT: 写得下但是算不完. The reading route is GRANTED (writable, fits); nothing here negates
+/-! ## DRAFT: writable yet never finishes. The reading route is GRANTED (writable, fits); nothing here negates
   fits. Under 1.1–1.3 (2.2.1 steps 3–4) reading the compressed result is itself counted in the same window, in the
   same 3-SAT environment; over the unbounded n-range its task is again the second compression. -/
 
@@ -9241,7 +9241,7 @@ theorem reading_by_cells (k : ℕ) (hk : 1 ≤ k) :
   omega
 
 /-- the reading round's task at the step's data is the residual's task of that data: over the unbounded n-range it is the second
-  compression (命题 A), at every positive retention. -/
+  compression (Proposition A), at every positive retention. -/
 theorem reading_round_task {ρ : ℚ} (hρ : 0 < ρ) (k : ℕ) (i : ℕ) :
     ResidualOpen ρ (fun f => f 0) (fun _ => k) i ∧ SecondCompressionTask (fun f => f 0) (fun _ => k) :=
   ⟨residual_open_all hρ (secondCompressionTask_of_propA k) i, secondCompressionTask_of_propA k⟩
@@ -9251,7 +9251,7 @@ theorem reading_round_task {ρ : ℚ} (hρ : 0 < ρ) (k : ℕ) (i : ℕ) :
 theorem reading_round_same_env : PresentsSat cnfLangS ∧ retention97 cnfLangS = 1 :=
   ⟨presentsSat_cnf, retention97_cnf⟩
 
-/-- 写得下但是算不完: granted a writable reading route whose count c fits n^k+k at EVERY data, the clause over the unbounded n-range
+/-- writable yet never finishes: granted a writable reading route whose count c fits n^k+k at EVERY data, the clause over the unbounded n-range
   still has no last round, while each white-box n (n = 1 included) closes at round 0. -/
 theorem writable_not_completed (k : ℕ) (c : (ℕ → ℕ) → ℕ) (hc : meets (fun f => f 0) (fun _ => k) c)
     (x : ℕ) (hx : c (fun _ => x) ≤ polyBound x k) :
@@ -9382,7 +9382,7 @@ def SecondCompressionFits (xa kb c : (ℕ → ℕ) → ℕ) : Prop := meets xa k
 theorem reading_fits_iff_second_compression (xa kb c : (ℕ → ℕ) → ℕ) :
     meets xa kb c ↔ SecondCompressionFits xa kb c := Iff.rfl
 
-/-- so the reading round's 算完 is the second compression's 算完 in 3-SAT's environment, with the environment's
+/-- so the reading round's computation completed is the second compression's computation completed in 3-SAT's environment, with the environment's
   retention (theorem, no separate assignment for reading): over the unbounded n-range no last round; at white-box n it finishes. -/
 theorem reading_is_second_compression (k : ℕ) (c : (ℕ → ℕ) → ℕ)
     (hc : SecondCompressionFits (fun f => f 0) (fun _ => k) c) (x : ℕ) (hx : c (fun _ => x) ≤ polyBound x k) :
@@ -9398,7 +9398,7 @@ theorem written_not_carried {wr : (ℕ → ℕ) → Written} {k : ℕ}
     SecondCompressionTask (fun f => f 0) (fun _ => k) ∧ ¬ Last97 cnfLangS (fun f => f 0) (fun _ => k) c :=
   ⟨(readOut_is_task h).1, no_last97 noSchaefer_cnf (readOut_is_task h).1⟩
 
-/-- AUDIT: the gap between 'fits' and '算完' in the clause is the residual's task, which over the unbounded n-range does not
+/-- AUDIT: the gap between 'fits' and 'computation completed' in the clause is the residual's task, which over the unbounded n-range does not
   mention the handed count at all. -/
 theorem fits_vs_last_gap (k : ℕ) :
     (∃ c, SecondCompressionFits (fun f => f 0) (fun _ => k) c) ∧
@@ -9415,7 +9415,7 @@ end TwoMeasures
 /-! ## DRAFT: the delivered step count is the OUTPUT of the second-compression computation. By paper
   2.2.1 steps 3–4 (1.2: making the task fit is itself a computation; 1.1: one step per cell; 1.3: its steps count
   within n^k+k; 2.2.4 point 8) a fitting count is not handed over freely: it is delivered only as a completed run
-  (last round) of that computation. 算不完 appears only as 'no last round'. -/
+  (last round) of that computation. never finishes appears only as 'no last round'. -/
 
 section Output
 

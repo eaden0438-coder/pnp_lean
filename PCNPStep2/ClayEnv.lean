@@ -1,11 +1,11 @@
 /-
    
-  环境 = 克莱环境本身：数学底层规则（ℕ 上的 Peano，Foundation 的 𝗣𝗔，不新建定义）+ 克莱 1.1–1.3。
-  1.1–1.3 不作为公理加入：它们就是 σ_SAT_matrix 里的 acceptsWithinFormula（固定机器一步一格的格局序列，1.1/1.2）
-  与 polyBoundGraph（U = n^k+k，k 不随 n，1.3）。题目的目标 T(e):= ∃k∀x∃t σ_SAT_matrix 是“提出的目标”，
-  不是公理；题目句子 σ_SAT 逐字就是 ∃e T(e)（rfl）。不把 T 或 σ_SAT 加为公理（那等于交出 = 端）。
-  框架：hCon : Entailment.Consistent 𝗣𝗔（克莱环境的规则合法，假设，不是公理）。
-  本文件只放已证的部分；第 5 环的停点见 checks/clay_env.lean。
+  Environment = the Clay environment itself: Peano arithmetic over ℕ (Foundation's 𝗣𝗔, no new definitions) + Clay rules 1.1-1.3.
+  Rules 1.1-1.3 are not added as axioms: they are acceptsWithinFormula (fixed machine, one step per cell, 1.1/1.2)
+  and polyBoundGraph (U = n^k+k, k independent of n, 1.3) inside σ_SAT_matrix. The target T(e) := ∃k∀x∃t σ_SAT_matrix is the "posed target",
+  not an axiom; the problem sentence σ_SAT is literally ∃e T(e) (rfl). Neither T nor σ_SAT is assumed as an axiom.
+  Framework: hCon : Entailment.Consistent 𝗣𝗔 (consistency of the rules, explicit hypothesis, not an axiom).
+  This file contains only the proved results in the Clay PA environment.
 -/
 import PCNPStep2.CompleteLayered
 import PCNPStep2.CutFreeConsistency
@@ -15,14 +15,14 @@ open FFL FFL.FirstOrder
 
 namespace PCNPStep2
 
-/-- 第 1 层（第 3 环在克莱环境里）：题目句子逐字是 ∃e T(e)。 -/
+/-- Layer 1 (Link 3 in the Clay environment): the problem sentence is literally ∃e T(e). -/
 theorem clay_target_is_sigma :
     σ_SAT = ∃¹ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) := rfl
 
-/-- 第 1 层（第 2/6 环在克莱环境里）：T 的矩阵就是这一步 t = U，在同一个 t 上对着 SAT（无前提）。 -/
+/-- Layer 1 (Links 2/6 in the Clay environment): the matrix of T has t = U on the same t against SAT (no premises). -/
 alias clay_target_matrix := formula_step_t_is_target
 
-/-- 第 3 层（第 4 环在克莱环境里）：引入 ∼σ_SAT 的 all 步判定的就是 ∼T 本身。 -/
+/-- Layer 3 (Link 4 in the Clay environment): an all-step introducing ∼σ_SAT judges ∼T itself. -/
 theorem clay_link4 {ψ : Semiproposition ℒₒᵣ 1}
     (hψ : ∀¹ ψ = Rewriting.emb (∼σ_SAT)) :
     ψ = Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1)) := by
@@ -31,14 +31,14 @@ theorem clay_link4 {ψ : Semiproposition ℒₒᵣ 1}
   rw [this] at hψ
   simpa using hψ
 
-/-- 克莱环境里：𝗣𝗔 ⊢ σ 时有不含切的证明（Hauptsatz）。 -/
+/-- In the Clay environment: whenever 𝗣𝗔 ⊢ σ, there is a cut-free proof (Hauptsatz). -/
 theorem clay_exists_cutFree_proof {σ : Sentence ℒₒᵣ} (h : 𝗣𝗔 ⊢ σ) :
     ∃ p : 𝗣𝗔.Proof σ, LK.Derivation.IsCutFree p.derivation := by
   obtain ⟨p⟩ := h
   exact ⟨⟨p.axioms, p.axioms_mem, (LK.Derivation.Canonical.hauptsatz p.derivation).val⟩,
     (LK.Derivation.Canonical.hauptsatz p.derivation).property⟩
 
-/-- 克莱环境里：删去结论后若仍可推导，则规则不合法，与框架 hCon 矛盾。 -/
+/-- In the Clay environment: if deleting the conclusion remains derivable, this contradicts hCon. -/
 lemma clay_not_drop_conclusion (hCon : Entailment.Consistent 𝗣𝗔) {σ : Sentence ℒₒᵣ} (p : 𝗣𝗔.Proof σ)
     (e : ⊢ᴸᴷ¹ ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (· ≠ Rewriting.emb σ)) : False := by
   have hle : ((⦃σ⦄ + ∼p.axioms).map Rewriting.emb).filter (· ≠ Rewriting.emb σ) ≤
@@ -54,7 +54,7 @@ lemma clay_not_drop_conclusion (hCon : Entailment.Consistent 𝗣𝗔) {σ : Sen
     Theory.Proof.inconsistent_iff.mpr ⟨p.axioms, p.axioms_mem, ⟨e'⟩⟩
   exact hCon.not_inc hinc
 
-/-- 第 1 层第 1 环在克莱环境里：规则合法时两端不能同时被推出。 -/
+/-- Layer 1, Link 1 in the Clay environment: under hCon, both ends cannot be derived simultaneously. -/
 theorem clay_frame (hCon : Entailment.Consistent 𝗣𝗔) : ¬ ((𝗣𝗔 ⊢ σ_SAT) ∧ (𝗣𝗔 ⊢ ∼σ_SAT)) := by
   rintro ⟨h1, h2⟩
   exact hCon.not_inc (Entailment.inconsistent_of_provable_of_unprovable h1 h2)
@@ -69,7 +69,7 @@ lemma emb_σ_SAT_eq :
       (∃¹ Rewriting.emb (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1) : Proposition ℒₒᵣ) := by
   rw [clay_target_is_sigma]; simp
 
-/-- 8.2 在克莱环境里：任何不含切的 σ_SAT 证明里都有 exs 交出的一步。 -/
+/-- 8.2 in the Clay environment: every cut-free proof of σ_SAT contains an exs delivery step. -/
 theorem clay_delivery_8_2 (hCon : Entailment.Consistent 𝗣𝗔) :
     ∀ p : 𝗣𝗔.Proof σ_SAT, LK.Derivation.IsCutFree p.derivation →
       ∃ (Γ : LK.Sequent ℒₒᵣ) (ψ : Semiproposition ℒₒᵣ 1) (t : SyntacticTerm ℒₒᵣ)
@@ -82,7 +82,7 @@ theorem clay_delivery_8_2 (hCon : Entailment.Consistent 𝗣𝗔) :
   · rw [emb_σ_SAT_eq] at h; simp at h
   · exact (clay_not_drop_conclusion hCon p (Classical.choice e)).elim
 
-/-- 8.3 在克莱环境里：任何不含切的 ∼σ_SAT 证明里都有 all 作最后判定的一步。 -/
+/-- 8.3 in the Clay environment: every cut-free proof of ∼σ_SAT contains an all final-judgement step. -/
 theorem clay_delivery_8_3 (hCon : Entailment.Consistent 𝗣𝗔) :
     ∀ p : 𝗣𝗔.Proof (∼σ_SAT), LK.Derivation.IsCutFree p.derivation →
       ∃ (Γ : LK.Sequent ℒₒᵣ) (ψ : Semiproposition ℒₒᵣ 1) (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
@@ -95,15 +95,15 @@ theorem clay_delivery_8_3 (hCon : Entailment.Consistent 𝗣𝗔) :
   · exact ⟨Δ, ψ, s, h, hs⟩
   · exact (clay_not_drop_conclusion hCon p (Classical.choice e)).elim
 
-/-- 互锁在克莱环境里：= 端被推出时 ≠ 端推不出（规则合法）。 -/
+/-- Mutual lock in the Clay environment: if the = end is derivable, the ≠ end is not (under hCon). -/
 theorem clay_ne_blocked_of_eq_end (hCon : Entailment.Consistent 𝗣𝗔) (h : 𝗣𝗔 ⊢ σ_SAT) :
     ¬ 𝗣𝗔 ⊢ ∼σ_SAT := fun h' => clay_frame hCon ⟨h, h'⟩
 
-/-- 互锁在克莱环境里：≠ 端被推出时 = 端推不出。 -/
+/-- Mutual lock in the Clay environment: if the ≠ end is derivable, the = end is not. -/
 theorem clay_eq_blocked_of_ne_end (hCon : Entailment.Consistent 𝗣𝗔) (h : 𝗣𝗔 ⊢ ∼σ_SAT) :
     ¬ 𝗣𝗔 ⊢ σ_SAT := fun h' => clay_frame hCon ⟨h', h⟩
 
-/-- 不含切推导里已完成的 all 步自身不含切（克莱环境，复用 isCutFree_of_stepOf）。 -/
+/-- A completed all-step inside a cut-free derivation is itself cut-free (reusing isCutFree_of_stepOf). -/
 theorem clay_step_cutFree (p : 𝗣𝗔.Proof (∼σ_SAT)) (hp : LK.Derivation.IsCutFree p.derivation)
     {Γ : LK.Sequent ℒₒᵣ} {ψ : Semiproposition ℒₒᵣ 1} (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄)
     (hSub : StepOf (LK.Derivation.all s) p.derivation) : LK.Derivation.IsCutFree (LK.Derivation.all s) :=

@@ -72,7 +72,7 @@ theorem finite_canon (M : ℕ) : {φ : CNF ℕ | NoRepeat φ ∧ ∀ v ∈ φ.va
   simp only [CNF.vars, List.mem_map, List.mem_flatten]
   exact ⟨l, ⟨c, hcφ, hl⟩, rfl⟩
 
-/-- AUXILIARY, 我的推论: on formulas
+/-- AUXILIARY, author's corollary: on formulas
   without repetition named 0, …, m−1, the n-range is unbounded exactly when the m-range is unbounded. -/
 theorem n_unbounded_iff_m_unbounded {P : CNF ℕ → Prop} (hP : ∀ φ, P φ → NoRepeat φ ∧ CanonNames φ) :
     (∀ N, ∃ φ, P φ ∧ N ≤ (encCNF φ).length) ↔ (∀ N, ∃ φ, P φ ∧ N ≤ varC φ) := by
@@ -351,7 +351,7 @@ theorem roundTask_same_cnf_of_among {n : ℕ} (G S : Set (Fin n → Bool)) (xa k
   (e) the six classes and 2-SAT merge; what their own polymorphism leaves is at most m + 2 candidates (per class,
       `six_kept`), so at some fixed k the first step's (m+1)·(m+2) cells fit n^k+k (`OwnKFit`); 3-SAT fits at no
       fixed k;
-  small data: some k makes the loss empty, 算完; n = 1 at every k (k = 0 included); ⊤ is derivable. -/
+  small data: some k makes the loss empty, computation completed; n = 1 at every k (k = 0 included); ⊤ is derivable. -/
 theorem chain_composite (hCon : Entailment.Consistent 𝗣𝗔) :
     -- (a)
     (∀ φ : CNF ℕ, φ.Satisfiable ↔ ∃ t : Fin (varC φ) → Bool, φ.eval (extendA φ t) = true) ∧

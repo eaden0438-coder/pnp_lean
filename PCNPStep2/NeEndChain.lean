@@ -1,6 +1,6 @@
 /-
-   ≠ 端按 的推理链逐环写出，已证的环在这里（3 条公理、无模型、无新定义）。
-  第 5 环（嵌套子假设下推出矛盾）与第 7 环（据此卸下得 Bounce_8_3_Con）的 Lean 停点见 checks/ne_chain.lean。
+  Link-by-link chain on the ≠ end (only the three standard axioms, no models, no new definitions).
+  Records the proved links of the ≠-end syntactic chain.
 -/
 import PCNPStep2.StepT
 import PCNPStep2.MutualLock
@@ -9,14 +9,14 @@ open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
 namespace PCNPStep2
 
-/-- 第 1 环：框架里规则合法，两端不能同时被推出。 -/
+/-- Link 1: under consistency of the framework rules, both ends cannot be derived simultaneously. -/
 theorem link1_frame (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     ¬ ((𝗭𝗙𝗖 ⊢ φ_Clay) ∧ (𝗭𝗙𝗖 ⊢ ∼φ_Clay)) :=
   not_both_ends_Con hCon
 
-/-- 第 2 环：
-  目标 T 的字面内容只由规则子句组成：isNat(e) ⋏ ∃k∀x∃t σ_SAT_matrix，σ_SAT_matrix = PolyBound ⋏ (AcceptsWithin 🡘 Sat)，
-  而这一截在 (t,x,k,e) 上就是 t = U 且在同一个 t 上对着 SAT。 -/
+/-- Link 2:
+  The literal content of target T consists purely of rule clauses: isNat(e) ⋏ ∃k∀x∃t σ_SAT_matrix, where σ_SAT_matrix = PolyBound ⋏ (AcceptsWithin 🡘 Sat),
+  which on (t,x,k,e) says t = U and decides SAT at that same t. -/
 theorem link2_target_from_rules (u : SyntacticTerm ℒₛₑₜ) :
     ((Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
         SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1)/[u] =
@@ -31,16 +31,16 @@ theorem link2_target_from_rules (u : SyntacticTerm ℒₛₑₜ) :
       t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) :=
   endpoint_8_2_is_step_t u
 
-/-- 第 3 环：
-  T 就是规则自己的目标——Clay 句 φ_Clay 逐字是 ∃e T(e)，即朝 P=NP 那一端交出步要引入的公式。 -/
+/-- Link 3:
+  T is the rule's own target: the Clay sentence φ_Clay is literally ∃e T(e), the formula introduced by the delivery step towards P=NP. -/
 theorem link3_target_is_rules_target :
     Rewriting.emb φ_Clay =
       (∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) :
         Proposition ℒₛₑₜ) :=
   emb_φ_Clay_eq
 
-/-- 第 4 环：
-  任何引入 ∼φ_Clay 的 all 判定步，它所判定的公式逐字就是 ∼T——T 原样作为子式被放在里面（判定以 T 被提出为前提）。 -/
+/-- Link 4:
+  Any all judgement step introducing ∼φ_Clay judges literally ∼T, containing T verbatim as its subformula (judgement takes the posed target T as premise). -/
 theorem link4_judged_is_negT {ψ : Semiproposition ℒₛₑₜ 1}
     (hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)) :
     ψ = ∼(Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
@@ -50,8 +50,8 @@ theorem link4_judged_is_negT {ψ : Semiproposition ℒₛₑₜ 1}
     simpa using hψ
   rw [this]; simp
 
-/-- 第 6 环：框架里已证的目标成立——每个 n 都压得进 U(stmtF_task (i)），
-  时钟子句在 t = U 处成立，σ_SAT_matrix 的子句就是这一步 t 的目标。 -/
+/-- Link 6: target holds in the framework — every n fits within U (stmtF_task (i)),
+  the clock clause holds at t = U, and the clause of σ_SAT_matrix is the target at this step t. -/
 theorem link6_target_holds :
     (∀ k, ∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
     (∀ k x : ℕ, ∃ t, t = polyBound x k ∧ polyBoundGraph.Evalb (t :> ![x, k])) ∧
@@ -59,9 +59,9 @@ theorem link6_target_holds :
       t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) :=
   ⟨fun k => (stmtF_task_holds k).1, target_requirement_holds, formula_step_t_is_target⟩
 
-/-- 第 6 环改写：“目标成立”= T 作为框架自己的目标公式立在那里——
-  T 的字面内容只由克莱规则子句组成（第 2 环），φ_Clay 逐字就是 ∃e T(e)（第 3 环）。这是公式层面的“被提出的目标立着”，
-  不是对 T(e) 的语义求值，也不是 ∃e T(e) 成立。 -/
+/-- Link 6 reformulated: "target stands" = T stands as the framework own target formula —
+  T's literal content consists purely of Clay rule clauses (Link 2), and φ_Clay is literally ∃e T(e) (Link 3). This is at the formula level,
+  not semantic evaluation of T(e) and not asserting ∃e T(e). -/
 theorem link6_target_stands :
     (∀ u : SyntacticTerm ℒₛₑₜ,
       ((Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :

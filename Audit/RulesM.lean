@@ -942,7 +942,7 @@ theorem fitCountM_top {Γ : LangS} {xa kb : (ℕ → ℕ) → ℕ} {f : ℕ → 
   have : 1 ≤ lossD Γ xa kb f := Nat.one_le_iff_ne_zero.2 h
   nlinarith
 
-/-- 算完, derived (not in the definition): the rules hold exactly when the step's own count fits and the loss is
+/-- Computation completed, derived (not in the definition): the rules hold exactly when the step's own count fits and the loss is
   empty at every datum. -/
 theorem fitRuleM_iff (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) :
     FitRuleM Γ xa kb c ↔ ∀ f, c f ≤ stepU xa kb f ∧ lossD Γ xa kb f = 0 := by
@@ -957,7 +957,7 @@ theorem fitRuleM_iff (Γ : LangS) (xa kb c : (ℕ → ℕ) → ℕ) :
     exact_mod_cast (lossD_eq_zero_iff _ _ _ _).1 (h f).2
 
 /-- S4 (theorem): at a single concrete datum x, in any environment, some k puts the first step within n^k+k: the
-  loss is empty and 算完 holds. -/
+  loss is empty and computation completion holds. -/
 theorem small_datum_done (Γ : LangS) (x c : ℕ) :
     ∃ k, FitRuleM Γ (fun _ => x) (fun _ => k) (fun _ => c) := by
   refine ⟨(varCount x + 1) * 2 ^ varCount x + c, (fitRuleM_iff _ _ _ _).2 fun f => ?_⟩

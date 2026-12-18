@@ -1,7 +1,7 @@
 /-
-   三层分开写：
-  第 1 层：只由克莱规则推出的定理。没有 p，没有“= 已证”也没有“≠ 已证”的假设；只有第 1 环用到框架 hCon。
-  复用已证的引理与证明，无新 def/abbrev/编码。注释注明原稿行。
+  Three-layer separation:
+  Layer 1: theorems derived purely from the Clay rules. No p, no "= proved" or "≠ proved" hypothesis; only Link 1 uses hCon.
+  Reuses proved lemmas and proofs; no new def/abbrev/encodings.
 -/
 import PCNPStep2.NeEndChain
 import PCNPStep2.ClayBound
@@ -11,25 +11,25 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 2.2.1 第六（L202）；2.2.4 第二（L272）；推理 2、3（L415–419）：没有最大的自然数。 -/
+/-- 2.2.1 item 6; 2.2.4 item 2; Inferences 2, 3: there is no largest natural number. -/
 theorem rule_no_largest_n : ¬ ∃ N : ℕ, ∀ n : ℕ, n ≤ N := by
   rintro ⟨N, hN⟩; exact absurd (hN (N + 1)) (by omega)
 
-/-- 碰撞（L220–234）数学本身一边；引理 2–3（L520–526）：任给 N，有编码更长的 SAT 实例。 -/
+/-- Collision (mathematical side); Lemmas 2-3: for every N, there is a SAT instance with longer encoding. -/
 theorem rule_instances_unbounded :
     ∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length :=
   encCNF_length_unbounded
 
-/-- 2.2.1 第七（L204–214）；推理 3（L407）：对每个 k、每个 n，U = n^k+k 有限（趋近于，不是已经无限）。 -/
+/-- 2.2.1 item 7; Inference 3: for every k and n, U = n^k+k is finite (approaching, not already infinite). -/
 theorem rule_U_finite : ∀ k n : ℕ, U k n < ⊤ := fun _ _ => ENat.natCast_lt_top _
 
-/-- 1.1/1.2（2.2.1 第三 L196；五环第二环 L673）：任何机器，没停机时下一格局就是一步 step（一步一格）。 -/
+/-- 1.1/1.2 (2.2.1 item 3; Five Links, link 2): for any machine, while not halted, the next configuration is one step. -/
 theorem rule_one_step_per_cell :
     ∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
       run M w (m + 1) = step M (run M w m) h :=
   (stmtF_task_holds 0).2.2
 
-/-- 1.2（2.2.1 第三 L196）：任何机器，停机以后格局序列不再动。 -/
+/-- 1.2 (2.2.1 item 3): for any machine, once halted, the configuration sequence remains stationary. -/
 theorem rule_halting_persists :
     ∀ (M : TuringMachine Bool) (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
       (run M w (m + j)).IsHalting := by
@@ -42,7 +42,7 @@ theorem rule_halting_persists :
       simp only [run, ih, dite_true]
     rw [e]; exact ih
 
-/-- 2.2.2（L236–250）；2.4（L339）：任何机器，先有 n，开始格局，状态 q0。 -/
+/-- 2.2.2; 2.4: for any machine, n comes first, initial configuration, state q0. -/
 theorem rule_run_start :
     ∀ (M : TuringMachine Bool) (w : List Bool), run M w 0 = init M w ∧ (run M w 0).state = M.q0 := by
   intro M w
@@ -50,7 +50,7 @@ theorem rule_run_start :
   show (init M w).state = M.q0
   unfold init; split <;> rfl
 
-/-- 2.3.1（L301–311）；推理 4（L437）：不锁 k——对任何机器，k ≤ k' 时 Delivered M k 推出 Delivered M k'。 -/
+/-- 2.3.1; Inference 4: does not lock k — for any machine, k ≤ k' and Delivered M k imply Delivered M k'. -/
 theorem rule_delivered_mono :
     ∀ (M : TuringMachine Bool) (k k' : ℕ), k ≤ k' → Delivered M k → Delivered M k' := by
   intro M k k' hkk hk n
@@ -66,28 +66,28 @@ theorem rule_delivered_mono :
   · have := Nat.pow_le_pow_right hn hkk
     omega
 
-/-- stmtF_task（P137/P138）：对每个 k，每个 n 都压得进 U；压缩没有最小值；一步一格。 -/
+/-- stmtF_task: for every k, every n fits in U; no minimum compression ratio; one step per cell. -/
 alias rule_every_n_fits := stmtF_task_holds
 
-/-- 命题 A（L536）、A′（L550）、B（L749）的数值形式：对一切 k。 -/
+/-- Numerical form of Propositions A, A', B: holds for all k. -/
 alias rule_propA := propA_compression
 
-/-- 第 1 环：框架——规则合法时两端不能同时被推出。 -/
+/-- Link 1: framework — under consistency, both ends cannot be derived simultaneously. -/
 alias rule_frame := link1_frame
 
-/-- 第 2 环：目标 T 只由规则子句组成。 -/
+/-- Link 2: target T consists purely of rule clauses. -/
 alias rule_target_from_rules := link2_target_from_rules
 
-/-- 第 3 环：φ_Clay 逐字是 ∃e T(e)，规则自己的目标。 -/
+/-- Link 3: φ_Clay is literally ∃e T(e), the rule's own target. -/
 alias rule_target_is_rules_target := link3_target_is_rules_target
 
-/-- 第 6 环数值层：每个 n 压得进 U、时钟在 t = U、矩阵就是这一步 t 的目标。 -/
+/-- Link 6 numerical layer: every n fits in U, clock at t = U, matrix is the target at this step t. -/
 alias rule_target_holds := link6_target_holds
 
-/-- 第 6 环公式层：T 作为框架自己的目标公式立着。 -/
+/-- Link 6 formula layer: T stands as the framework's own target formula. -/
 alias rule_target_stands := link6_target_stands
 
-/-- 命题 F 第二层在任务内容上（P200）：这一步 t = U，读剩下的 1 bit 工作不为 0，k 定死时没有写完的数装下所有 n。 -/
+/-- Proposition F layer 2 on task content: at this step t = U, remaining 1-bit reading work is nonzero, and for fixed k no finished number bounds all n. -/
 alias rule_step_t_not_written_out := step_t_not_written_out
 
 end PCNPStep2

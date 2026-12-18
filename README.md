@@ -45,8 +45,7 @@ In short: under `hCon`, neither end (`σ_SAT` or `∼σ_SAT`) is derivable, and 
   file imports them (see `archive-detours/README.md`).
 - `checks/` – check scripts, drafts and logs (for example `checks/port_diff.py` and the axioms logs). Not part of
   any lake target; some of these files may contain `sorry`.
-- `attic/`, `sources/` – retired material and the vendored source files used by the port-difference scripts.
-- `STATUS.md` – the status log of the `PCNPStep2` development.
+- `sources/` – the vendored source files used by the port-difference scripts.
 - `PORT_EDITS.md` – every difference between the ported `Millennium/` sources and the LeanMillennium source
   at the pinned commit `603053dc`.
 

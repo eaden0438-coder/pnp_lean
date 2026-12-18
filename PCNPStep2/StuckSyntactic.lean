@@ -1,8 +1,8 @@
 /-
-   （ii）：stuck_at_delivery / forced_8_2 / forced_8_3 里借了模型的那一半
-  （delivery_is_shortcut / delivery_ne_is_judgement：经 Universe.models_zfc + models_of_provable 从证明取出机器 M、
-  或取出 Clay 陈述的真假）换成推导里那一步自己交出的字面内容（delivered_content / judged_content）。
-  只用 hCon（路线 A 前提）、Hauptsatz、principal_or_drop、φ_Clay 自己的写法；不取机器、不用模型、不加定义。
+  Syntactic version of stuck_at_delivery / forced_8_2 / forced_8_3: replaces the model-based half
+  (delivery_is_shortcut / delivery_ne_is_judgement, which extracted M or truth via Universe.models_zfc + models_of_provable)
+  with the literal syntactic content delivered by the step itself (delivered_content / judged_content).
+  Uses only hCon, Hauptsatz, principal_or_drop, and φ_Clay itself; no machines, no models, no extra definitions.
 -/
 import PCNPStep2.CutFreeConsistency
 import PCNPStep2.BounceSymbols
@@ -12,7 +12,7 @@ open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
 namespace PCNPStep2
 
-/-- = 端：每个 φ_Clay 证明都被逼到交出那一步，交出的前提就是我们式子 ψ[t] 本身（字面）。 -/
+/-- = end: every proof of φ_Clay is forced to the delivery step, whose premise is literally ψ[t]. -/
 theorem forced_8_2_syn (hCon : Entailment.Consistent 𝗭𝗙𝗖) (h : 𝗭𝗙𝗖 ⊢ φ_Clay) :
     ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
       ∃ (Γ : LK.Sequent ℒₛₑₜ) (t : SyntacticTerm ℒₛₑₜ)
@@ -34,7 +34,7 @@ theorem forced_8_2_syn (hCon : Entailment.Consistent 𝗭𝗙𝗖) (h : 𝗭𝗙
   subst hψ'
   exact ⟨q, hq, Γ, t, d, hs, delivered_content t⟩
 
-/-- ≠ 端：每个 ∼φ_Clay 证明都被逼到最后判定那一步，判定的前提就是我们式子取反的字面内容。 -/
+/-- ≠ end: every proof of ∼φ_Clay is forced to the final-judgement step, whose premise is literally the negated formula. -/
 theorem forced_8_3_syn (hCon : Entailment.Consistent 𝗭𝗙𝗖) (h : 𝗭𝗙𝗖 ⊢ ∼φ_Clay) :
     ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
       ∃ (Γ : LK.Sequent ℒₛₑₜ)
@@ -56,8 +56,8 @@ theorem forced_8_3_syn (hCon : Entailment.Consistent 𝗭𝗙𝗖) (h : 𝗭𝗙
   subst hψ'
   exact ⟨q, hq, Γ, s, hs, judged_content⟩
 
-/-- formula_step_t_is_goal 去掉借模型取出机器 M 的第 (3) 部分(归为 C）：
-  (1) 这一步 t 的前提 = 任务内容本身；(2) 一切写法都必须完成的目标（命题 A、A′、B）。 -/
+/-- Syntactic form of formula_step_t_is_goal without extracting a machine via models:
+  (1) the premise of step t is the task content itself; (2) the target that every formulation must meet (Propositions A, A', B). -/
 theorem formula_step_t_is_goal_syn :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (t : SyntacticTerm ℒₛₑₜ)

@@ -1,7 +1,7 @@
 /-
-  Cook 1.3 的界与 Clay 陈述之间已证的几条（自 attic/step2 移来，证明原文未改）。
-  U、Delivered 逐字就是 Cook 1.3 `RunsInPolynomialTime` 里的 n^k + k 与“k 取定后”的那一句（Iff.rfl）。
-  其余只用 Env（Cook 1.1–1.3、P、NP、PeqNP）、Millennium.ClayPVersusNP、cslib 的 SAT/encCNF/P。
+  Proved links between the Cook 1.3 bound and the Clay statement (moved here with proofs unchanged).
+  U and Delivered are literally n^k + k and the fixed-k clause from Cook 1.3 `RunsInPolynomialTime` (Iff.rfl).
+  Everything else uses only Env (Cook 1.1-1.3, P, NP, PeqNP), Millennium.ClayPVersusNP, and cslib SAT/encCNF/P.
 -/
 import PCNPStep2.Forcing
 import PCNPBridge.EncodingTransfer
@@ -14,17 +14,17 @@ open Env
 
 variable {σ : Type} [DecidableEq σ] [Fintype σ]
 
-/-- U = n^k + k（Cook 1.3，`RunsInPolynomialTime` 里的右端）。 -/
+/-- U = n^k + k (Cook 1.3, right-hand side of `RunsInPolynomialTime`). -/
 abbrev U (k n : ℕ) : ENat := ((n ^ k + k : ℕ) : ENat)
 
-/-- Cook 1.3 取定 k 后的那一句：对一切 n，T_M(n) ≤ n^k + k。 -/
+/-- The fixed-k clause of Cook 1.3: for all n, T_M(n) ≤ n^k + k. -/
 abbrev Delivered (M : TuringMachine σ) (k : ℕ) : Prop := ∀ n : ℕ, TM M n ≤ U k n
 
-/-- `Delivered` 就是 E 的 `RunsInPolynomialTime`（rfl）。 -/
+/-- `Delivered` is definitionally E's `RunsInPolynomialTime` (rfl). -/
 theorem runsInPolynomialTime_iff_delivered (M : TuringMachine σ) :
     RunsInPolynomialTime M ↔ ∃ k, Delivered M k := Iff.rfl
 
-/-- ClayPVersusNP 给出：对每个 NP 里的语言 L，一台 M 与 k，Delivered M k，M 接受的就是 L。 -/
+/-- ClayPVersusNP yields: for every language L in NP, a machine M and k with Delivered M k such that M accepts L. -/
 theorem delivered_of_clay (hC : Millennium.ClayPVersusNP) (hσ : 1 < Fintype.card σ)
     (L : Env.Language σ) (hL : L ∈ Env.NP σ) :
     ∃ (M : TuringMachine σ) (k : ℕ), Delivered M k ∧ acceptedLanguage M = L := by
@@ -33,8 +33,8 @@ theorem delivered_of_clay (hC : Millennium.ClayPVersusNP) (hσ : 1 < Fintype.car
   obtain ⟨M, ⟨k, hk⟩, hM⟩ := hLP
   exact ⟨M, k, hk, hM⟩
 
-/-- ClayPVersusNP 给出 Env（Bool 字母表）里一台判定 SAT 的 M 与 k，Delivered M k。
-  （原 `satDeciderOfClay : SATDeciderOfClay`；陈述把那个 abbrev 名字逐字展开，命题不变。） -/
+/-- ClayPVersusNP yields a machine M and k in Env (Bool alphabet) deciding SAT with Delivered M k.
+  (Unfolds the former `SATDeciderOfClay` abbreviation verbatim; proposition unchanged.) -/
 theorem satDeciderOfClay :
     Millennium.ClayPVersusNP →
       ∃ (M : TuringMachine Bool) (k : ℕ),
@@ -58,9 +58,9 @@ theorem satDeciderOfClay :
   rw [Cslib.Complexity.cnfDecoder.decode_enc]
 
 
-/-! 自 SegmentsAssembly.lean / DeliveryClash.lean 移来（archive-detours，证明原文未改）。 -/
+/-! Moved from earlier exploratory files (proofs unchanged). -/
 
-/-- 命题 A（L540–544，Cook 1.2/1.3）：交出的 M 在每个输入上，其格局序列本身在某个 m ≤ U 步停机。 -/
+/-- Proposition A (Cook 1.2/1.3): for the delivered M on each input, its configuration sequence halts in some m ≤ U steps. -/
 theorem propA_run (M : TuringMachine σ) (k : ℕ) (hk : Delivered M k) (w : List σ) :
     ∃ m : ℕ, (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length := by
   have hfin : tM M w ≤ U k w.length :=
@@ -81,7 +81,7 @@ theorem propA_run (M : TuringMachine σ) (k : ℕ) (hk : Delivered M k) (w : Lis
   rintro _ ⟨j, hj, rfl⟩
   exact Nat.cast_le.mpr (Nat.find_min' hne hj)
 
-/-- 引理 2–3（L520–526）、推理 3（L415–427）：SAT 实例长度没有最大的。 -/
+/-- Lemmas 2-3 / Inference 3: there is no maximum length for SAT instances. -/
 theorem encCNF_length_unbounded :
     ∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length := by
   intro N

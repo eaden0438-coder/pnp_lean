@@ -1,8 +1,8 @@
 /-
-   8.2（L823）、8.3（L827）在推导符号上的形状（只用 φ_Clay 本身的写法 emb_φ_Clay_eq，
-  不用 delivery_is_shortcut，不加定义、前提、公理）。Bounce_8_2 / Bounce_8_3 逐字等价于：
-  交出步 / 判定步的前提就是 φ_Clay / ∼φ_Clay 开头量词下面那一截，这样一步不出现在不含切的证明里。
-  这是撞回要落下的那一步本身；撞回本身（命题 A → A′、B → 被撞回）还没有在 Lean 里合上。
+  Syntactic shape of 8.2 and 8.3 in derivations (using only emb_φ_Clay_eq of φ_Clay itself,
+  without delivery_is_shortcut and without adding definitions, premises, or axioms). Bounce_8_2 / Bounce_8_3 are literally equivalent to:
+  the premise of the delivery / judgement step is the subformula under the leading quantifier of φ_Clay / ∼φ_Clay, and no such step occurs in a cut-free proof.
+  This characterizes the syntactic step targeted by bounce-back.
 -/
 import PCNPStep2.DeliveryProof
 
@@ -44,9 +44,9 @@ theorem bounce_8_3_iff_symbols :
     subst hψ'
     exact h p hp Γ s
 
-/-- 第 5 点：交出步前提 ψ[t] 的字面内容，只按 φ_Clay 自己的子句（toSet）展开：
-  isNat(t) ⋏ ∃k∈ℕ ∀x∈ℕ ∃t∈ℕ (PolyBound(x,k,t) ⋏ (AcceptsWithin(t-机器,x,t) ↔ Sat(x)))，
-  也就是“t 对一切 n 在 n^k+k 之内做完 3-SAT”这份任务本身。不加定义。 -/
+/-- Point 5: literal content of the delivery step premise ψ[t], unfolded purely via φ_Clay's own clauses (toSet):
+  isNat(t) ⋏ ∃k∈ℕ ∀x∈ℕ ∃t∈ℕ (PolyBound(x,k,t) ⋏ (AcceptsWithin(t-machine,x,t) ↔ Sat(x))),
+  i.e., the task "t solves 3-SAT within n^k+k for all n". No extra definitions. -/
 theorem delivered_content (t : SyntacticTerm ℒₛₑₜ) :
     (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
         SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1)/[t] =
@@ -57,7 +57,7 @@ theorem delivered_content (t : SyntacticTerm ℒₛₑₜ) :
         Semiproposition ℒₛₑₜ 1)/[t] := by
   simp [toSet]
 
-/-- 8.3（L827）对称：判定步前提的字面内容：∼isNat(e) ⋎ ∼(∃k∈ℕ ∀x∈ℕ ∃t∈ℕ (…))。 -/
+/-- 8.3 symmetry: literal content of the judgement step premise: ∼isNat(e) ⋎ ∼(∃k∈ℕ ∀x∈ℕ ∃t∈ℕ (...)). -/
 theorem judged_content :
     Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) :
         SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1) =

@@ -1,11 +1,11 @@
 /-
-   pcnp_lean_complete 按三层分开写（。
-  第 1 层：只由克莱规则推出（RuleTheorems.lean），不带 p。
-  第 2 层：“= 已证”假设下（∀ p: 𝗭𝗙𝗖.Proof φ_Clay …）真正依赖交出的 M、k 的那些合取项。
-  第 3 层：“≠ 已证”/ ≠ 子假设下：判定步 s 判定的就是 ∼T（第 4 环），以及 stuck_at_delivery 的 ≠ 端。
-  pcnp_lean_complete 原样保留；这里不丢任何合取项：移到第 1 层的六项（无最大 n、实例长度无界、U 有限、一步一格、
-  停机后不动、开始格局）在第 1 层对一切机器 / 一切 k 写出。目标仍是 P_C_NP_Core，这里不陈述也不推出它。
-  无新 def/abbrev/编码。
+  pcnp_lean_complete split into three layers.
+  Layer 1: derived purely from the Clay rules (RuleTheorems.lean), without p.
+  Layer 2: under the "= proved" hypothesis (∀ p: 𝗭𝗙𝗖.Proof φ_Clay ...), conjuncts genuinely depending on the delivered M, k.
+  Layer 3: under the "≠ proved" / ≠ sub-hypothesis, any judgement step s judges ∼T (Link 4), plus the ≠ side of stuck_at_delivery.
+  pcnp_lean_complete is kept intact; no conjunct is dropped: the six items moved to Layer 1 (no largest n, unbounded instance length, finite U, one step per cell,
+  stationary after halting, initial configuration) are stated for all machines / all k in Layer 1.
+  No new def/abbrev/encodings.
 -/
 import PCNPStep2.RuleTheorems
 import PCNPStep2.Complete
@@ -15,33 +15,33 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 第 1 层：只由规则推出，没有 p、没有 = / ≠ 已证的假设（框架 hCon 只在第 1 环）。 -/
+/-- Layer 1: derived purely from the rules, with no p and no =/≠ proved hypothesis (hCon only in Link 1). -/
 theorem layer1_rules (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
-    -- 无最大 n（L202、L272）
+    -- No largest n
     (¬ ∃ N : ℕ, ∀ n : ℕ, n ≤ N) ∧
-    -- 实例长度无界（L220–234、L520–526）
+    -- Unbounded SAT instance length
     (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length) ∧
-    -- 每个 k、每个 n 上 U 有限（L204–214）
+    -- U is finite for every k and n
     (∀ k n : ℕ, U k n < ⊤) ∧
-    -- 一步一格（L196、L673），对任何机器
+    -- One step per cell, for any machine
     (∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
       run M w (m + 1) = step M (run M w m) h) ∧
-    -- 停机后不动（L196）
+    -- Stationary after halting
     (∀ (M : TuringMachine Bool) (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
       (run M w (m + j)).IsHalting) ∧
-    -- 开始格局（L236–250、L339）
+    -- Initial configuration
     (∀ (M : TuringMachine Bool) (w : List Bool), run M w 0 = init M w ∧ (run M w 0).state = M.q0) ∧
-    -- 不锁 k（L301–311、L437），对任何机器
+    -- Does not lock k, for any machine
     (∀ (M : TuringMachine Bool) (k k' : ℕ), k ≤ k' → Delivered M k → Delivered M k') ∧
-    -- / stmtF_task：每个 n 压得进 U；命题 A/A′/B 数值形式（L536、L550、L749）
+    -- stmtF_task: every n fits in U; numerical form of Propositions A/A'/B
     (∀ k : ℕ, ∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
     (∀ k : ℕ, ∀ r : ℚ, 0 < r → ∀ N : ℕ, ∃ x W : ℕ, N ≤ inputLen x ∧ (polyBound x k : ℚ) < r * (W : ℚ)) ∧
-    -- 第 1 环框架
+    -- Link 1 framework
     (¬ ((𝗭𝗙𝗖 ⊢ φ_Clay) ∧ (𝗭𝗙𝗖 ⊢ ∼φ_Clay))) ∧
-    -- 第 3 环：φ_Clay 逐字是 ∃e T(e)
+    -- Link 3: φ_Clay is literally ∃e T(e)
     (Rewriting.emb φ_Clay =
       (∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) : Proposition ℒₛₑₜ)) ∧
-    -- 第 6 环数值层与这一步 t(P200）
+    -- Link 6 numerical layer and this step t
     (∀ t x k e, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) ↔
       t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) ∧
     (∀ k x : ℕ, ∃ t, t = polyBound x k ∧ polyBoundGraph.Evalb (t :> ![x, k])) :=
@@ -50,7 +50,7 @@ theorem layer1_rules (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     fun k => (rule_every_n_fits k).1, fun k => (rule_propA k).2.2,
     rule_frame hCon, rule_target_is_rules_target, formula_step_t_is_target, target_requirement_holds⟩
 
-/-- 第 2 层：“= 已证”假设下，真正依赖交出那一步给出的 M、k 的合取项（取自 pcnp_lean_complete，原稿行同彼处）。 -/
+/-- Layer 2: under the "= proved" hypothesis, the conjuncts genuinely depending on the delivered M, k (from pcnp_lean_complete). -/
 theorem layer2_eq_assumption (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -90,7 +90,7 @@ theorem layer2_eq_assumption (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     h5s, hZ, hR5, hCD⟩ := (pcnp_lean_complete hCon).1 p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, h1, hP, h4, h5, h6b, h7b, h8, hlen, h23, hkm, hseg, h5s, hZ, hR5, hCD⟩
 
-/-- 第 3 层：“≠ 已证”/ ≠ 子假设下：任何判定步 s 判定的就是 ∼T（第 4 环）；以及 stuck_at_delivery 的 ≠ 端。 -/
+/-- Layer 3: under the "≠ proved" / ≠ sub-hypothesis: every judgement step s judges ∼T (Link 4), plus the ≠ side of stuck_at_delivery. -/
 theorem layer3_ne_assumption (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     (∀ {ψ : Semiproposition ℒₛₑₜ 1}, ∀¹ ψ = Rewriting.emb (∼φ_Clay) →
       ψ = ∼(Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
@@ -103,7 +103,7 @@ theorem layer3_ne_assumption (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
         (𝗭𝗙𝗖 ⊢ ∼φ_Clay → ¬ Millennium.ClayPVersusNP)) :=
   ⟨fun hψ => link4_judged_is_negT hψ, (stuck_at_delivery hCon).2⟩
 
-/-- 三层合在一起（不丢合取项：第 2 层的 = 端与 stuck_at_delivery 的 = 端同 pcnp_lean_complete）。 -/
+/-- All three layers combined (no conjuncts dropped). -/
 theorem pcnp_lean_layered (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
     type_of% (layer1_rules hCon) ∧ type_of% (layer2_eq_assumption hCon) ∧
     type_of% (stuck_at_delivery hCon).1 ∧ type_of% (layer3_ne_assumption hCon) :=

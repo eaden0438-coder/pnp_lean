@@ -1,11 +1,11 @@
 /-
-  8.1“交出的那一步”在 E 的推导里的位置（陈述稿，过目前不动证明）。
-  原稿 8.1（L817–819）：一个仍在 E 里的证明，走到要交出 = 或 ≠ 的那一步，都必须对着 U 说话。
-  8.2（L821–823）：导向 = 的证明在“交出最后的 T_M”那一步被撞回；给出它就是给出神奇捷径。
-  8.3（L825–829）：导向 ≠ 的证明在“最后判定不存在这样的机器”那一步被撞回。
-   推导树就是克莱这道题的环境 E 本身的产物（E 的证明规则），不另立对象。
-  本文件：`StepOf` 只说“s 是推导 D 里的一步”，由 Foundation 的九条 LK 规则逐条构成；
-  其余全是 Prop 缩写。无 sorry、无公理、无证明。
+  Position of the 8.1 "delivery step" in derivations of E (statements only).
+  8.1: a proof within E that reaches the step delivering = or ≠ must speak against U.
+  8.2: a proof aiming at = meets the step delivering the final T_M; giving it gives a shortcut.
+  8.3: a proof aiming at ≠ meets the step making the final judgement that no such machine exists.
+  The derivation tree is an object of the proof system itself, with no extra objects introduced.
+  Here `StepOf` says only that s is a step inside derivation D, built from Foundation's nine LK rules;
+  all other items are Prop abbreviations. No sorry, no axioms, no proofs.
 -/
 import PCNPStep2.Statements
 
@@ -15,8 +15,8 @@ namespace PCNPStep2
 
 universe u
 
-/-- “s 是推导 D 里的一步”：沿 Foundation `LK.Derivation` 的九条规则，从 D 走到它的某个前提。
-  只用 E 的证明规则本身，不引入证明以外的对象。 -/
+/-- "s is a step inside derivation D": follows Foundation `LK.Derivation` rules from D to a premise.
+  Uses only the proof rules of E, introducing no external objects. -/
 inductive StepOf {L : Language.{u}} {Θ : LK.Sequent L} (s : ⊢ᴸᴷ¹ Θ) :
     {Γ : LK.Sequent L} → ⊢ᴸᴷ¹ Γ → Prop
   | refl : StepOf s s
@@ -40,31 +40,31 @@ inductive StepOf {L : Language.{u}} {Θ : LK.Sequent L} (s : ⊢ᴸᴷ¹ Θ) :
       (d : ⊢ᴸᴷ¹ Γ + ⦃φ/[t]⦄) :
       StepOf s d → StepOf s (LK.Derivation.exs d)
 
-/-- 8.1/8.2 交出的那一步（导向 =）：E 里任何一个不含切的 φ_Clay 证明，里面都有一步
-  用 exs 规则引入 φ_Clay 开头的“存在一台机器”，带着交出的项 t（那台机器）。 -/
+/-- 8.1/8.2 delivery step (towards =): every cut-free proof of φ_Clay in E contains an exs step
+  introducing the leading existential quantifier of φ_Clay with a delivered term t (the machine). -/
 abbrev Delivery_8_2 : Prop :=
   ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
     ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
       (s : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
       (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs s) p.derivation
 
-/-- 8.2 撞回：这样一步不可能出现。交出的 t 连同它的前提，就是在 E 里交出神奇捷径
-  （命题 A/A′、B、F、I 所说的那个位置）。 -/
+/-- 8.2 bounce-back: no such step can occur. The delivered t together with its premise is the shortcut delivery position
+  (addressed by Propositions A/A', B, F, I). -/
 abbrev Bounce_8_2 : Prop :=
   ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
     ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
       (s : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
       ∃¹ ψ = Rewriting.emb φ_Clay → ¬ StepOf (LK.Derivation.exs s) p.derivation
 
-/-- 8.1/8.3 最后判定的那一步（导向 ≠）：E 里任何一个不含切的 ∼φ_Clay 证明，里面都有一步
-  用 all 规则对任意一台机器作出“没有这样的 k”的最后判定。 -/
+/-- 8.1/8.3 final-judgement step (towards ≠): every cut-free proof of ∼φ_Clay in E contains an all step
+  making the final judgement "no such k" for an arbitrary machine. -/
 abbrev Delivery_8_3 : Prop :=
   ∀ p : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree p.derivation →
     ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
       (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
       (∀¹ ψ = Rewriting.emb (∼φ_Clay)) ∧ StepOf (LK.Derivation.all s) p.derivation
 
-/-- 8.3 撞回：这样一步不可能出现（仍以 U 为界、对照的机器仍落在命题 A，命题 G 第二层、H）。 -/
+/-- 8.3 bounce-back: no such step can occur (still bounded by U, with the contrasted machine falling under Proposition A, Proposition G layer 2, H). -/
 abbrev Bounce_8_3 : Prop :=
   ∀ p : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree p.derivation →
     ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)

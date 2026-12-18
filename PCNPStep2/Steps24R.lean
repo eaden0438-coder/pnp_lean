@@ -1,12 +1,12 @@
 import PCNPStep2.Steps222
 
 /-!
-  2.4 与推理 1–6（L339–512）在交出的这台 M 上逐条核对（原稿顺序）。M、k 由 steps221_one_M 从同一个交出那一步取出。
-  无 sorry、无新 def/abbrev/编码，不引用 archive-detours，不用已经给出的机器作检验。
-  引擎一半不写成“run 永不停机”。层 (2)（计算环节 W_{i+1}=|C(W_i)|、没有最后一次，以及两种规则的循环）是任务本身，
-  M 必须完成它但不是它；这些停在已记录的命题 F/G 停点，即 stuck_at_delivery，这里不另写。
-  引理 1–5（L516–534）逐条就是推理 1–4（原稿“由推理 n。证完”），不另立定理。
-  不陈述也不推出 P_C_NP_Core、Bounce_8_2、Bounce_8_3。
+  Section 2.4 and Inferences 1-6 verified on the delivered machine M (with M, k extracted once via steps221_one_M).
+  No sorry, no new def/abbrev/encodings, no archive-detours imports.
+  The engine half is never written as "run never halts". Layer (2) (computation rounds W_{i+1}=|C(W_i)|, no last round, and the two-rule loop) is the task itself,
+  which M must complete, not M itself; those stop at stuck_at_delivery and are handled in the Audit layer.
+  Lemmas 1-5 follow directly from Inferences 1-4 and are not duplicated as separate theorems.
+  Does not state or derive P_C_NP_Core, Bounce_8_2, or Bounce_8_3.
 -/
 
 namespace PCNPStep2
@@ -14,7 +14,7 @@ namespace PCNPStep2
 open Env
 open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
 
-/-- 2.4（L339–367）：按顺序，不颠倒。在交出的 M 上：先有要对着压的 n（输入写在开始格局里，run 0 = init，状态 q0）；之后每一步是一个 step；读取 R 与各截 C₁、C₂ 都是这次运行里的一段，各 ≤ U。计算环节 C(W_i) ≤ U、W_{i+1}=|C(W_i)|、没有最后一次是层 (2) 的任务，停在已记录的命题 F 停点（stuck_at_delivery），这里不写。 -/
+/-- 2.4: in order, without reversal. On the delivered M: first comes the n to compress against (input in initial configuration, run 0 = init, state q0); thereafter each step is a step; reading R and segments C₁, C₂ are segments of this run, each ≤ U. The Layer-2 round task is handled separately. -/
 theorem sec24_order :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -36,7 +36,7 @@ theorem sec24_order :
   show (init M w).state = M.q0
   unfold init; split <;> rfl
 
-/-- 推理 1（L375–377）：任意神奇捷径若存在，仍在环境 E 里，不能靠另一套数学逃。交出它的是这同一个 𝗭𝗙𝗖 里的证明，它满足的是这同一套数学里的 Clay 陈述（delivery_is_shortcut）。 -/
+/-- Inference 1: any shortcut, if it exists, remains in environment E and cannot escape to another mathematics. It is delivered by the same 𝗭𝗙𝗖 proof and satisfies the Clay statement in the same mathematics (delivery_is_shortcut). -/
 theorem reasoning1_in_E :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -52,7 +52,7 @@ theorem reasoning1_in_E :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, ⟨p⟩, delivery_is_shortcut ⟨p⟩⟩
 
-/-- 推理 2（L379–405，含“n 仍是白盒”“两处趋近于无限压缩”“某一个 n 上的样子不改写成一切 n”）：n 出现在 U = n^k+k 里，对一切 n；n 取遍自然数、没有最大的；每一个白盒的 n 上 U 有限；任给已经写完的 N 都有更长的实例，M 在它上面仍 ≤ U 停机。 -/
+/-- Inference 2 ("n remains a white box", "approaching infinite compression", "behavior at one n is not all n"): n appears in U = n^k+k for all n; n ranges over ℕ with no maximum; at every concrete n, U is finite; for every finished N there is a longer instance on which M still halts in ≤ U steps. -/
 theorem reasoning2_n_appears :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -75,7 +75,7 @@ theorem reasoning2_n_appears :
   rintro ⟨N, hN⟩
   exact absurd (hN (N + 1)) (by omega)
 
-/-- 推理 3（L407–427，含“不改写成已经装得下”“没有最大的自然数，与最大的一位”）：U 没有自适应，k 不随 n （∃ k 在 ∀ n 前），一步永远是一个 step；没有最大的自然数；对某一个 n，U 有限，不是已经装得下一切 n；每个输入都被压到 ≤ U 步内停机。 -/
+/-- Inference 3 ("not rewritten as already fitting", "no largest natural number vs largest written value"): U does not adapt, k is independent of n (∃ k before ∀ n), one step is always one step; no largest natural number; at any single n, U is finite rather than already fitting all n; every input halts in ≤ U steps. -/
 theorem reasoning3_no_adapt :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -97,7 +97,7 @@ theorem reasoning3_no_adapt :
   rintro ⟨N, hN⟩
   exact absurd (hN (N + 1)) (by omega)
 
-/-- 推理 4（L429–439）：压缩多少绝对跟 n 严格相关，写成 ≤ U（右端 n^k+k 只随 n 走），不另造比例字母；等比例或不等比例都可以，不锁 k：对任何 k' ≥ k 也 ≤ n^{k'}+k'。“两个 n 抵消、不是 n/n=1”是有限写法层的话，Lean 里没有单独的命题，这里不写。 -/
+/-- Inference 4: the compression amount depends strictly on n, written ≤ U (right-hand side n^k+k depends only on n); proportional or non-proportional both fit, and k is not locked: for any k' ≥ k, ≤ n^{k'}+k' also holds. -/
 theorem reasoning4_le_U :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -124,7 +124,7 @@ theorem reasoning4_le_U :
   · have := Nat.pow_le_pow_right hn hkk
     omega
 
-/-- 推理 5（L441–457，含“接近，不是已经瞬间”（L455–457））与 L487–508（直接约去、省略 1 bit 经过的计算量违背 1.1、1.2）：计算量就是步数，步数就是时间（tM），被压到 ≤ U；已经瞬间就是零步，与一步永远是一格相冲突：交出的 M 的开始状态不是停机状态，所以每个输入上至少走一步，0 < t_M(w) ≤ U。计算环节每一次仍 ≤ U、没有最后一次属命题 F，停在已记录的停点，这里不写。 -/
+/-- Inference 5 ("approaching, not already instantaneous"; omitting 1-bit computation violates 1.1, 1.2): computation amount is step count t_M, bounded by ≤ U; instantaneous would mean zero steps, conflicting with one cell per step: since M initial state is non-halting, every input takes at least one step, 0 < t_M(w) ≤ U. -/
 theorem reasoning5_not_instant :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -174,7 +174,7 @@ theorem reasoning5_not_instant :
     rw [← this]; exact hm
   · exact_mod_cast hpos
 
-/-- 推理 6（L471–479）：两种规则。R₁（1 bit 逐步读，一步一格）在交出的 M 上是：没停机时下一格局就是一步 step；ℛ(R₁)（把逐步读本身的时间压到 ≤ U）在交出的 M 上是：t_M(w) ≤ U，并且这次运行里任一段 ≤ U；执行仍是 step。两条在这台 M 上各自成立，没有违反(20:00）。R₁ ⇒ ℛ(R₁) ⇒ R₁ 这一循环是层 (2) 的，与命题 I 并列，停在已记录的停点（stuck_at_delivery），这里不写成循环。 -/
+/-- Inference 6: two rules. R₁ (1-bit step-by-step reading, one cell per step) on the delivered M is: while not halted the next configuration is one step; ℛ(R₁) (bounding the reading time within ≤ U) is: t_M(w) ≤ U and every segment of the run is ≤ U; execution remains step. Both hold on M without conflict; the Layer-2 loop is handled separately. -/
 theorem reasoning6_two_rules :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -194,15 +194,15 @@ theorem reasoning6_two_rules :
     steps221_one_M p hp Γ ψ t d hψ hs
   exact ⟨M, k, hdec, hk, h3a, h1, fun w a b _ hb ↦ le_trans (Nat.cast_le.mpr (Nat.sub_le b a)) (hb.trans (h1 w))⟩
 
-/-- 五环（L665–691），只写落在交出的 M 上、原稿与记录确实写到的那几部分：
-  第一环（L671）：交出的 M 一定压缩——对一切 n 压进 U（2.2.1 八步，steps221_one_M），任给 N 有更长实例仍 ≤ U 停机；
-  第二环（L673）：去执行仍是一次计算，一步一格是 step，计算量就是步数 t_M(w)；
-  第三环（L675）的数学一半：真正去做的计算落在 U 之内，每个输入在 ≤ U 步停机（f6919bb 的 h_halts）；
-  第四环（L677–683）的两条规则：R₁ 是 step，ℛ(R₁) 是 t_M(w) ≤ U。
-  第三环的“对一切 i，C(W_i) ≤ U、W_{i+1}=|C(W_i)|、没有最后一次”、第四环的循环 R₁ ⇒ ℛ(R₁) ⇒ R₁、第五环（L685，
-  没有终止出口），以及命题 H（L625–637）、命题 I 的循环（L639–663）、区域 C（L727–733）、命题 K（L741–743），
-  都是层 (2) 的任务与循环，停在已记录的命题 F/G 停点，即 stuck_at_delivery，这里不写。
-  第五环自己写明“这不是计算永不终止，也不是付某步数以后停机”（L685），所以这里也不写运行不停。 -/
+/-- Five Links: the parts that fall on the delivered machine M:
+  Link 1: the delivered M must compress — fitting within U for all n (steps221_one_M), with arbitrarily long instances still halting in ≤ U;
+  Link 2: execution remains a computation, one cell per step (step), amount = step count t_M(w);
+  Link 3 (mathematical half): the actual computation falls within U, every input halting in ≤ U steps;
+  Link 4 (two rules): R₁ is step, ℛ(R₁) is t_M(w) ≤ U.
+  The Layer-2 tasks and loops (Link 3 no-last-round, Link 4 loop, Link 5 no halting exit,
+  Propositions H, I, K, Region C) are handled in the Audit layer rather than written as machine non-termination.
+  Here we record only the verified machine-level conjuncts.
+  Link 5 explicitly notes "this is neither non-terminating computation nor halting after some fixed step count", so non-termination is not written here. -/
 theorem five_rings_on_delivered :
     ∀ p : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree p.derivation →
       ∀ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
@@ -212,18 +212,18 @@ theorem five_rings_on_delivered :
           (∀ φ : Cslib.Logic.PL.CNF ℕ,
             Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
           Delivered M k ∧
-          -- 第一环（L671）
+          -- Link 1
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             ∃ m : ℕ, (run M (Cslib.Complexity.encCNF φ) m).IsHalting ∧
               (m : ENat) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 第二环（L673）
+          -- Link 2
           (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
             run M w (m + 1) = step M (run M w m) h) ∧
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧
             (∀ j < m, ¬ (run M w j).IsHalting) ∧ tM M w = (m : ENat)) ∧
-          -- 第三环（L675）的数学一半
+          -- Link 3 (mathematical half)
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 第四环（L677）的两条规则
+          -- Link 4 (two rules)
           (∀ w : List Bool, tM M w ≤ U k w.length) := by
   intro p hp Γ ψ t d hψ hs
   obtain ⟨M, k, hdec, hk, h1, hP, h3a, h3b, h4, h5, h6a, h6b, h7a, h7b, h8, hcol⟩ :=

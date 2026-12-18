@@ -141,7 +141,7 @@ theorem foldDerivedH_envOfSat_le {xa : (ℕ → ℕ) → ℕ} (k : ℕ) (S : ∀
   rw [h2] at h1
   simpa [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using h1
 
-/-- 算完, derived: in 3-SAT the rule holds exactly when 2^m is within n^k+k at every datum. -/
+/-- Computation completed, derived: in 3-SAT the rule holds exactly when 2^m is within n^k+k at every datum. -/
 theorem ownKFitH_envOfSat_iff (xa : (ℕ → ℕ) → ℕ) :
     OwnKFitH envOfSat xa ↔ ∃ k, ∀ f, 2 ^ varCount (xa f) ≤ polyBound (xa f) k := by
   constructor

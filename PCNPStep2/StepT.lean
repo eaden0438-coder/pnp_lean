@@ -1,6 +1,6 @@
 /-
-   我们式子的这一步 t 就是规则推出的目标(草稿里已证的内容引理，原样移入 build）。
-  只关于任务公式 σ_SAT_matrix 的子句内容与两端判断步前提的字面形状；不取机器、不用模型、不改 φ_Clay / acceptsWithin。
+  This step t of the formula is the target posed by the rules (content lemmas on σ_SAT_matrix).
+  Concerns only the clause content of σ_SAT_matrix and the syntactic shape of delivery/judgement premises; no machines or models.
 -/
 import PCNPStep2.TaskFact
 import PCNPStep2.PropA
@@ -15,9 +15,9 @@ theorem formula_step_t_is_target (t x k e : ℕ) :
   · rintro ⟨rfl, h⟩; exact ⟨rfl, h⟩
   · rintro ⟨rfl, h⟩; exact ⟨rfl, h⟩
 
-/-- (2) 命题 F 第二层在这同一个 t 上：这一步 t 要求的工作，在任何一个读到的位置 j 切开
-  （读取、压缩、读取压缩时间，都是这同一次 t 里一格一格走的，P72），
-  读过的一段和剩下的一段都又落在同一个 ≤ U 的要求里，并且合起来仍是这一个 t = U（只记一次 t，P200）。 -/
+/-- (2) Proposition F layer 2 on this same t: cutting the work required by step t at any read position j
+  (reading, compressing, and reading compressed time all proceed one cell per step within this same t),
+  both the read prefix and the remaining suffix fall under the same ≤ U requirement, summing to this same t = U. -/
 theorem step_t_work_same_requirement (t x k e : ℕ)
     (h : σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) :
     ∀ j ≤ t, j ≤ polyBound x k ∧ t - j ≤ polyBound x k ∧ j + (t - j) = polyBound x k := by
@@ -25,8 +25,8 @@ theorem step_t_work_same_requirement (t x k e : ℕ)
   intro j hj
   exact ⟨hj, Nat.sub_le _ _, Nat.add_sub_cancel' hj⟩
 
-/-- (3) “这一个 t 永远加载一半”（P200）写在同一个 t 上：k ≥ 1 时，没有一个已经写完的数 T
-  装得下所有 n 上的这一步 t（每个 n 上 t = U 有限，n 再大又超出）。 -/
+/-- (3) "This t never finishes loading" on the same t: for k ≥ 1, no finished number T
+  bounds this step t over all n (at each n, t = U is finite, and larger n exceeds it again). -/
 theorem step_t_half_loaded (k : ℕ) (hk : 1 ≤ k) (T : ℕ) :
     ∃ x, T < polyBound x k := by
   obtain ⟨x, hx⟩ := inputLen_unbounded (T + 1)
@@ -36,9 +36,9 @@ theorem step_t_half_loaded (k : ℕ) (hk : 1 ≤ k) (T : ℕ) :
   omega
 
 
-/-- (4) 在同一步 t 上——交出时 k 只定一次（∃k 在 ∀x 外），
-  对一切 x 这一步 t 都是同一个 k 下的 U = |x|^k+k；n 没有最大，k ≥ 1 时没有一个写完的数装下所有 n 上的 t；
-  而这一个 t 里任何还没读完的那一段（j < t），1 bit 剩下的读数工作不为 0，并且又落在同一个定死的 k 的 U 之内。 -/
+/-- (4) On the same step t — k is fixed once at delivery (∃k outside ∀x),
+  for every x this step t is U = |x|^k+k at that same k; n has no maximum, and for k ≥ 1 no finished number bounds t for all n;
+  at any unfinished position j < t, the remaining 1-bit reading work is nonzero and falls within that same fixed-k bound U. -/
 theorem step_t_k_fixed_residual (k e : ℕ)
     (h : ∀ x, ∃ t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) :
     (∀ x t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) → t = polyBound x k) ∧
@@ -50,7 +50,7 @@ theorem step_t_k_fixed_residual (k e : ℕ)
     fun x j hj => ⟨Nat.sub_pos_of_lt hj, Nat.sub_le _ _⟩,
     fun hk T => step_t_half_loaded k hk T⟩
 
-/-- (2) 写不完(的内容，原样收在这一步 t 上）。 -/
+/-- (2) Unboundedness collected on this step t. -/
 theorem step_t_not_written_out (k e : ℕ) :
     (∀ x t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim) → t = polyBound x k) ∧
     (∀ x j, j < polyBound x k → 0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k
@@ -65,9 +65,9 @@ theorem step_t_not_written_out (k e : ℕ) :
   have h1 : T + 1 ≤ inputLen x ^ k := hx.trans (Nat.le_self_pow (by omega) _)
   omega
 
-/-- (3) 8.2（L823）：交出步前提 ψ[t] 的硬指标判断点就是我们式子的这一步 t：
-  字面上它是 isNat(t) ⋏ ∃k∀x∃t σ_SAT_matrix，最里面一截 σ_SAT_matrix 的第一合取支逐字是 PolyBound(t,x,k)，
-  而这一截在 (t,x,k,e) 上成立恰好是 t = U 且在同一个 t 上做完 3-SAT。 -/
+/-- (3) 8.2: the hard check point of the delivery premise ψ[t] is this step t of the formula:
+  literally isNat(t) ⋏ ∃k∀x∃t σ_SAT_matrix, whose innermost first conjunct is PolyBound(t,x,k),
+  holding at (t,x,k,e) iff t = U and 3-SAT is decided at that same t. -/
 theorem endpoint_8_2_is_step_t (u : SyntacticTerm ℒₛₑₜ) :
     ((Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix) :
         SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1)/[u] =
@@ -82,7 +82,7 @@ theorem endpoint_8_2_is_step_t (u : SyntacticTerm ℒₛₑₜ) :
       t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) :=
   ⟨delivered_content u, rfl, formula_step_t_is_target⟩
 
-/-- (3) 8.3（L827）对称：判定步前提的硬指标判断点也是同一个 σ_SAT_matrix 的这一步 t。 -/
+/-- (3) 8.3 symmetry: the hard check point of the judgement premise is the same step t of σ_SAT_matrix. -/
 theorem endpoint_8_3_is_step_t :
     Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) :
         SetTheorySemiformula Empty 1) : Semiproposition ℒₛₑₜ 1) =
@@ -97,9 +97,9 @@ theorem endpoint_8_3_is_step_t :
       t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)) :=
   ⟨judged_content, rfl, formula_step_t_is_target⟩
 
-/-- 反推（归谬）在内容上的那一半：假如这一步 t 先写完（先不管规则），它的内部内容就是：
-  交出一个 e、一个定死的 k，对一切 x 都有这一步 t；这一步 t 逐个 x 都 = U(x,k)，
-  其中任何还没读完的 j，剩下的 1bit 读数 U−j > 0 又在同一个 U 之内；k ≥ 1 时没有一个写完的数装下所有 n。 -/
+/-- Content half of the reduction: assuming this step t is written down, its internal content is:
+  delivering an e and a fixed k such that for every x this step t equals U(x,k),
+  for every unfinished j the remaining 1-bit reading U - j > 0 lies within the same U, and for k ≥ 1 no finished number bounds all n. -/
 theorem written_out_t_internal (e k : ℕ)
     (hw : ∀ x, ∃ t, σ_SAT_matrix.Evalb (t :> x :> k :> e :> finZeroElim)) :
     (∀ x, acceptsWithin e x (polyBound x k) ↔ SatNat x) ∧
@@ -111,15 +111,15 @@ theorem written_out_t_internal (e k : ℕ)
   obtain ⟨t, ht⟩ := hw x
   exact ((formula_step_t_is_target t x k e).1 ht).2
 
-/-- 集合论语言里每个项都是自由变元。 -/
+/-- Every term in the language of set theory is a free variable. -/
 theorem setTerm_is_fvar (t : SyntacticTerm ℒₛₑₜ) : ∃ n : ℕ, t = &n := by
   cases t with
   | bvar i => exact i.elim0
   | fvar n => exact ⟨n, rfl⟩
   | func f _ => exact f.elim
 
-/-- 推导里任何一步 exs 交出的项都是一个变元 &n，不是写出来的数；
-  8.2 交出步的前提于是逐字是 isNat(&n) ⋏ ∃k∀x∃t σ_SAT_matrix(…,&n)（我们式子的这一步 t，见 endpoint_8_2_is_step_t）。 -/
+/-- Any term delivered by an exs step in a derivation is a variable &n, not a numeral;
+  thus the premise of the 8.2 delivery step is literally isNat(&n) ⋏ ∃k∀x∃t σ_SAT_matrix(..., &n) (see endpoint_8_2_is_step_t). -/
 theorem exs_witness_is_variable {Γ : LK.Sequent ℒₛₑₜ} {ψ : Semiproposition ℒₛₑₜ 1}
     {t : SyntacticTerm ℒₛₑₜ} (_s : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄) : ∃ n : ℕ, ψ/[t] = ψ/[&n] := by
   obtain ⟨n, rfl⟩ := setTerm_is_fvar t
@@ -141,21 +141,21 @@ theorem target_reads (e : ℕ) :
     exact ⟨polyBound x k, by simpa [Matrix.comp_vecCons'] using
       (σ_SAT_matrix_spec (polyBound x k) x k e).mpr ⟨rfl, h⟩⟩
 
-/-- 在被判定的式子这一层(命题 H把“一旦超出”写死为仍要求不超过 U）：
-  式子里的时钟子句 PolyBound(t,x,k) 对一切 e、k、x 都在 t = U 处成立——这个要求本身在规则里永远站得住。 -/
+/-- At the judged-formula layer (Proposition H keeps the bound ≤ U fixed):
+  the clock clause PolyBound(t,x,k) holds at t = U for all e, k, x — this requirement always stands in the rules. -/
 theorem target_requirement_holds (k x : ℕ) :
     ∃ t, t = polyBound x k ∧ polyBoundGraph.Evalb (t :> ![x, k]) :=
   ⟨polyBound x k, rfl, by rw [polyBoundGraph_spec, polyBoundChar_ofFn]⟩
 
-/-- s 所判定的（式子里层取反）在 Clay 子句下读出来，落在哪一个子句上：
-  时钟子句恒成立（target_requirement_holds），所以取反只能落在 acceptsWithin ↔ SatNat 那一支。 -/
+/-- Reading out which clause the inner negation judged by s lands on under the Clay clauses:
+  since the clock clause always holds (target_requirement_holds), the negation can only land on the acceptsWithin ↔ SatNat branch. -/
 theorem judged_negation_lands (e : ℕ) :
     ¬ (∃¹ ∀¹ ∃¹ σ_SAT_matrix : ArithmeticSemisentence 1).Evalb ![e] ↔
       ∀ k, ∃ x, ¬ (acceptsWithin e x (polyBound x k) ↔ SatNat x) := by
   rw [target_reads]; push_neg; rfl
 
-/-- s 所判定的取反，经 1.2（acceptsWithin_encode：在 t 步内接受 = 通用机恰好跑 t 步的结果）展开：
-  跑的步数仍恰好是 U = polyBound（时钟子句原样在），取反只落在这次 U 步运行的输出与 SatNat 是否一致上。 -/
+/-- Unfolding the negation judged by s via rule 1.2 (acceptsWithin_encode: accepting within t steps = result of running the universal machine for exactly t steps):
+  the step count remains exactly U = polyBound (clock clause unchanged), and the negation lands solely on whether the output of that U-step run agrees with SatNat. -/
 theorem judged_negation_unfolded (d : Turing.MultiTapeTM.Universal.Desc) (w : List Bool) (k : ℕ) :
     ¬ (acceptsWithin (Encodable.encode d) (Encodable.encode w) (polyBound (Encodable.encode w) k) ↔
         SatNat (Encodable.encode w)) ↔

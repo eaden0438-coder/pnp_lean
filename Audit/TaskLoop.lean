@@ -17,7 +17,7 @@ import Audit.ComponentTheorems
     `roundSet_of_among`), so once round 0's task is open there is no last round, whatever the round counts are;
   * round 0's task is open as soon as the target's count (m+1)·2^m is not within n^k+k, which happens at some datum
     for every k fixed once as the number of distinct variables m grows (n at most polynomial in m).
-  The rule (`FitRuleL`) is rule 1.3 on the fitting count (first step plus every round entered); 算完 is derived
+  The rule (`FitRuleL`) is rule 1.3 on the fitting count (first step plus every round entered); computation completion is derived
   (`fitRuleL_envOfSat_iff`), not written into the definition. No round count of the main chain is fixed by
   definition: `roundCells`, `roundCands`, `lossAt`, `roundCells_settle`, `roundCells_eq_firstSteps`, `lossAt_same`
   and `fitCountM_top` are not used by `chainL` (checked by `chainL_deps` in AUDIT_task_loop.md).
@@ -118,7 +118,7 @@ theorem fitCountL_of_closed {Γ : LangS} {x : ℕ} {R0 : Finset (Fin (varCount x
     unfold roundStepsL; rw [if_neg (fun hall => h0 (hall 0 (Nat.zero_le _)))]
   unfold fitCountL; simp [hs]
 
-/-- 算完, derived (not in the definition), in 3-SAT's environment: the rule holds exactly when the target's count
+/-- Computation completed, derived (not in the definition), in 3-SAT's environment: the rule holds exactly when the target's count
   (m+1)·2^m is within n^k+k at every datum. -/
 theorem fitRuleL_envOfSat_iff (xa kb : (ℕ → ℕ) → ℕ) :
     FitRuleL envOfSat xa kb ↔ ∀ f, (varCount (xa f) + 1) * 2 ^ varCount (xa f) ≤ stepU xa kb f := by

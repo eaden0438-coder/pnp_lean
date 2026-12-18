@@ -1,5 +1,5 @@
 import Audit.FoldDerived
-/-! Earlier: 损耗 is defined from the target, the 1-bit computation the target
+/-! Earlier: loss (overhead) is defined from the target, the 1-bit computation the target
   requires, present in every environment and not zero.
 
   Same derivations as FoldDerived (`done`, `read`, `fold`; a fold's part must itself be derived as part of the original
@@ -159,7 +159,7 @@ theorem foldDerivedG_envOfSat_le {xa : (ℕ → ℕ) → ℕ} (k : ℕ)
   simpa [keptCands_envOfSat, Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_bool,
     Fintype.card_fin] using this
 
-/-- 算完, derived: in 3-SAT the rule holds exactly when 2^m is within n^k+k at every datum. -/
+/-- Computation completed, derived: in 3-SAT the rule holds exactly when 2^m is within n^k+k at every datum. -/
 theorem ownKFitG_envOfSat_iff (xa : (ℕ → ℕ) → ℕ) :
     OwnKFitG envOfSat xa ↔ ∃ k, ∀ f, 2 ^ varCount (xa f) ≤ polyBound (xa f) k := by
   constructor

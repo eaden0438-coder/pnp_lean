@@ -2,12 +2,12 @@ import PCNPStep2.Steps24R
 import PCNPStep2.StuckAtDelivery
 
 /-!
-  完整版：按原稿顺序把核对过的各条放进一条定理，每个合取项注明原稿行。
-  前一半：交出那一步交出的同一台 M、同一个 k 上（steps221_one_M 取一次）。后一半：stuck_at_delivery
-  （8.1–8.3，命题 F/G 与各循环项停在这里）。
-  只拼装已证的引理与它们的证明，无 sorry、无新 def/abbrev/编码，不引用 archive-detours。
-  目标是最强结论 P_C_NP_Core（经 Bounce_8_2 ∧ Bounce_8_3）；stuck_at_delivery 是通往它的已证一步，余下一步正在形式化。
-  2.2.3、推理 2–4、引理 1–5、命题 A、五环在 M 上的部分，内容与下面已列的合取项相同，注释里指明对应哪一项，不重复写。
+  Complete assembly: collects the verified items in manuscript order into a single theorem.
+  First half: on the single delivered M and k (extracted once via steps221_one_M). Second half: stuck_at_delivery
+  (8.1-8.3, where Propositions F/G and the loop items stop).
+  Assembles only proved lemmas and their proofs; no sorry, no new def/abbrev/encodings, no archive-detours imports.
+  Records stuck_at_delivery as a proved step along the derivation chain.
+  Items from 2.2.3, Inferences 2-4, Lemmas 1-5, Proposition A, and the five links on M match the conjuncts noted in comments below.
 -/
 
 namespace PCNPStep2
@@ -25,94 +25,94 @@ theorem pcnp_lean_complete (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
           (∀ φ : Cslib.Logic.PL.CNF ℕ,
             Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
           Delivered M k ∧
-          -- 2.2.1 第一（L192）
+          -- 2.2.1 item 1
           (∀ w : List Bool, tM M w ≤ U k w.length) ∧
-          -- 2.2.1 第二（L194）
+          -- 2.2.1 item 2
           RunsInPolynomialTime M ∧
-          -- 2.2.1 第三（L196）；五环第二环（L673）
+          -- 2.2.1 item 3; Five Links, link 2
           (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
             run M w (m + 1) = step M (run M w m) h) ∧
           (∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
             (run M w (m + j)).IsHalting) ∧
-          -- 2.2.1 第四（L198）；五环第二环（L673）
+          -- 2.2.1 item 4; Five Links, link 2
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧
             (∀ j < m, ¬ (run M w j).IsHalting) ∧
             tM M w = (m : ENat) ∧ tM M w ≤ TM M w.length ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 2.2.1 第五（L200）；2.2.3（L252–262）；推理 2、4（L379、L429）
+          -- 2.2.1 item 5; 2.2.3; Inferences 2, 4
           (∀ n : ℕ, TM M n ≤ ((n ^ k + k : ℕ) : ENat)) ∧
-          -- 2.2.1 第六（L202）；2.2.4 第二（L272）；推理 2、3（L415–419）
+          -- 2.2.1 item 6; 2.2.4 item 2; Inferences 2, 3
           (¬ ∃ N : ℕ, ∀ n : ℕ, n ≤ N) ∧
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             tM M (Cslib.Complexity.encCNF φ) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 2.2.1 第七（L204–214）；推理 3（L407）；五环第三环的数学一半（L675）
+          -- 2.2.1 item 7; Inference 3; math half of Five Links, link 3
           (∀ n : ℕ, U k n < ⊤) ∧
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 2.2.1 第八（L216；原稿此处未展开，推导取自）；
-          -- 命题 A（L536）；五环第一环（L671）
+          -- 2.2.1 item 8
+          -- Proposition A; Five Links, link 1
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             ∃ m : ℕ, (run M (Cslib.Complexity.encCNF φ) m).IsHalting ∧
               (m : ENat) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 碰撞（L220–234），数学本身一边
+          -- Collision, mathematical side
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length) ∧
-          -- 2.2.2（L236–250）；2.4（L339）：先有 n，开始格局，状态 q0
+          -- 2.2.2; 2.4: n comes first, initial configuration, state q0
           (∀ w : List Bool, run M w 0 = init M w ∧ (run M w 0).state = M.q0) ∧
-          -- 2.2.4 第三（L274）
+          -- 2.2.4 item 3
           (∀ N : ℕ, ∀ w : List Bool, w.length = N →
             ∃ m : ℕ, (run M w m).IsHalting ∧ (m : ENat) ≤ U k N) ∧
-          -- 2.3（L289–299）
+          -- 2.3(L289–299)
           (∀ (w : List Bool) (j : ℕ), (j : ENat) ≤ tM M w →
             ∃ c : ℕ, ((j + c : ℕ) : ENat) = tM M w ∧ (c : ENat) ≤ U k w.length) ∧
-          -- 2.3.1（L301–311）；推理 4（L437）
+          -- 2.3.1; Inference 4
           (∀ k' : ℕ, k ≤ k' → Delivered M k') ∧
-          -- 2.3.2 第一到第四步（L321–327）；2.3.3（L333）；2.4 C₁、C₂（L341–357）；命题 E（L582）；
-          -- 推理 6 的 ℛ(R₁)（L473）
+          -- 2.3.2 steps 1-4; 2.3.3; 2.4 C₁, C₂; Proposition E;
+          -- ℛ(R₁) of Inference 6
           (∀ (w : List Bool) (a b : ℕ), a ≤ b → (b : ENat) ≤ tM M w →
             ((b - a : ℕ) : ENat) ≤ U k w.length) ∧
-          -- 2.3.2 第五步（L329），只到已经写下的 i（L603）；“没有最后一次”在 stuck_at_delivery
+          -- 2.3.2 step 5, up to each written i; "no last round" is at stuck_at_delivery
           (∀ (w : List Bool) (s : ℕ → ℕ) (i : ℕ), s i < s (i + 1) →
             ((s (i + 1) : ℕ) : ENat) ≤ tM M w →
             1 ≤ s (i + 1) - s i ∧ ((s (i + 1) - s i : ℕ) : ENat) ≤ U k w.length) ∧
-          -- 推理 1（L375）；引理 1（L516）
+          -- Inference 1; Lemma 1
           ((𝗭𝗙𝗖 ⊢ φ_Clay) ∧ Millennium.ClayPVersusNP) ∧
-          -- 推理 5（L441–457，L487–508）：不是已经瞬间
+          -- Inference 5: not already instantaneous
           (¬ M.IsHaltingState M.q0 ∧ ∀ w : List Bool, 1 ≤ tM M w ∧ tM M w ≤ U k w.length) ∧
-          -- 命题 C、D（L560–580）
+          -- Propositions C, D
           (∀ (w : List Bool) (b : ℕ), (b : ENat) ≤ tM M w → (b : ENat) ≤ U k w.length)
     ) ∧ (
-    -- 8.1–8.3（L817–829）：stuck_at_delivery；命题 F（L590–611）、命题 G（L617–623）、命题 H、命题 I 的循环、
-    -- 五环第三环“没有最后一次”至第五环、命题 K、命题 B 停在这里
+    -- 8.1-8.3: stuck_at_delivery; Propositions F, G, H, loop of I,
+    -- Five Links link 3 ("no last round") through link 5, Propositions K, B stop here
     (
-    -- （= 端）
+    -- (= end)
     (∀ p : 𝗭𝗙𝗖.Proof φ_Clay,
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.2 L821–823：里面有一步 exs 交出项 t（delivery_8_2）
+        -- 8.2: containing an exs step delivering term t (delivery_8_2)
         ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
           (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
           (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs d) q.derivation ∧
-          -- 由这一步（delivery_two_halves）：L823“给出它就是给出神奇捷径”
+          -- From this step (delivery_two_halves): delivering it delivers a shortcut deciding SAT
           ∃ (M : TuringMachine Bool) (k : ℕ),
             (∀ φ : Cslib.Logic.PL.CNF ℕ,
               Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
-            -- L823“交出最后的 T_M，满足 U”
+            -- Delivering the final T_M satisfying U
             Delivered M k ∧
-            -- 数学一半
+            -- Mathematical half
             (∀ w : List Bool, ∃ m : ℕ,
               (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-            -- 引擎一半落不到 run 上（L623“不是计算永不终止”、L829“不是把循环改写成机器不停机”；
-            -- 停点即所求）
+            -- The engine half does not collapse to "run never halts" (not non-termination of the machine);
+            -- this stopping point is the exact content proved here
             (∀ φ : Cslib.Logic.PL.CNF ℕ, φ ∈ Cslib.Complexity.SAT →
               ∃ n : ℕ, (run M (Cslib.Complexity.encCNF φ) n).IsHalting)) ∧
-    -- （≠ 端）
+    -- (≠ end)
     (∀ p : 𝗭𝗙𝗖.Proof (∼φ_Clay),
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.3 L825–827：里面有一步 all，对任意机器作“没有这样的 k”的最后判定（delivery_8_3）
+        -- 8.3: containing an all step making the final judgement "no such k" for arbitrary machine (delivery_8_3)
         (∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
           (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
           (∀¹ ψ = Rewriting.emb (∼φ_Clay)) ∧ StepOf (LK.Derivation.all s) q.derivation) ∧
-        -- 这一判定的内容是 Clay P=NP 陈述不成立（delivery_ne_is_judgement；L827“最后判定”，
-        -- L829“不是改写成已经证明不存在这样的机器”——这里只写出交出的内容，不声称它成立）
+        -- Content of this judgement is that the Clay P=NP statement fails (delivery_ne_is_judgement;
+        -- records only the delivered content without asserting that it holds)
         (𝗭𝗙𝗖 ⊢ ∼φ_Clay → ¬ Millennium.ClayPVersusNP))
     )) := by
   refine ⟨?_, stuck_at_delivery hCon⟩

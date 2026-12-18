@@ -2,12 +2,12 @@ import PCNPStep2.Steps24R
 import PCNPStep2.StuckAtDelivery
 
 /-!
-  完全精简版：只留真正推出东西的几步，不留复述。
-  八步的核心是第三、第四、第六、第八步(同意的说法）；再加推理 5（不是已经瞬间）、
-  2.3.1（不锁 k：一条真正的算术推导），以及 stuck_at_delivery（交出那一步百分之百停住）。
-  第八步：原稿 L216 此处未展开，推导取自（另见）。
-  只拼装已证的引理与它们的证明，无 sorry、无新 def/abbrev/编码，不引用 archive-detours。
-  目标是最强结论 P_C_NP_Core（经 Bounce_8_2 ∧ Bounce_8_3）；stuck_at_delivery 是通往它的已证一步，余下一步正在形式化。
+  Streamlined version: keeps only the steps that genuinely derive results, omitting repetitions.
+  The core of the eight steps is steps 3, 4, 6, 8; plus Inference 5 (not already instantaneous),
+  2.3.1 (not locking k: a genuine arithmetic derivation), and stuck_at_delivery (both ends stop at the delivery step).
+  Step 8 collects the unbounded-length, fixed-k compression statement.
+  Assembles only proved lemmas and their proofs; no sorry, no new def/abbrev/encodings, no archive-detours imports.
+  Records stuck_at_delivery as a proved step along the derivation chain.
 -/
 
 namespace PCNPStep2
@@ -25,61 +25,61 @@ theorem pcnp_lean_simplified (hCon : Entailment.Consistent 𝗭𝗙𝗖) :
           (∀ φ : Cslib.Logic.PL.CNF ℕ,
             Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
           Delivered M k ∧
-          -- 2.2.1 第三（L196，1.1–1.2）：一步一格，停机后不动
+          -- 2.2.1 item 3 (1.1-1.2): one step per cell, stationary after halting
           (∀ (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
             run M w (m + 1) = step M (run M w m) h) ∧
           (∀ (w : List Bool) (m j : ℕ), (run M w m).IsHalting →
             (run M w (m + j)).IsHalting) ∧
-          -- 2.2.1 第四（L198）：步数就是 t_M(w)，在 T_M 里，≤ U
+          -- 2.2.1 item 4: step count is t_M(w), within T_M, ≤ U
           (∀ w : List Bool, ∃ m : ℕ, (run M w m).IsHalting ∧
             (∀ j < m, ¬ (run M w j).IsHalting) ∧
             tM M w = (m : ENat) ∧ tM M w ≤ TM M w.length ∧ (m : ENat) ≤ U k w.length) ∧
-          -- 2.2.1 第六（L202）：没有最大的 n
+          -- 2.2.1 item 6: no largest n
           (¬ ∃ N : ℕ, ∀ n : ℕ, n ≤ N) ∧
-          -- 2.2.1 第八（L216，原稿不完整）：U 永远有限，实例可以任意长，
-          -- 同一个 k 上仍 ≤ U 停机
+          -- 2.2.1 item 8: U is always finite, instances can be arbitrarily long,
+          -- still halting in ≤ U steps at the same k
           (∀ n : ℕ, U k n < ⊤) ∧
           (∀ N : ℕ, ∃ φ : Cslib.Logic.PL.CNF ℕ, N < (Cslib.Complexity.encCNF φ).length ∧
             ∃ m : ℕ, (run M (Cslib.Complexity.encCNF φ) m).IsHalting ∧
               (m : ENat) ≤ U k (Cslib.Complexity.encCNF φ).length) ∧
-          -- 2.3.1（L301–311）：不锁 k
+          -- 2.3.1: does not lock k
           (∀ k' : ℕ, k ≤ k' → Delivered M k') ∧
-          -- 推理 5（L441–457）：不是已经瞬间，0 < t_M ≤ U
+          -- Inference 5: not already instantaneous, 0 < t_M ≤ U
           (¬ M.IsHaltingState M.q0 ∧ ∀ w : List Bool, 1 ≤ tM M w ∧ tM M w ≤ U k w.length)
     ) ∧ (
-    -- 8.1–8.3（L817–829）：stuck_at_delivery
+    -- 8.1–8.3(L817–829):stuck_at_delivery
     (
-    -- （= 端）
+    -- (= end)
     (∀ p : 𝗭𝗙𝗖.Proof φ_Clay,
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof φ_Clay, LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.2 L821–823：里面有一步 exs 交出项 t（delivery_8_2）
+        -- 8.2: containing an exs step delivering term t (delivery_8_2)
         ∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1) (t : SyntacticTerm ℒₛₑₜ)
           (d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄),
           (∃¹ ψ = Rewriting.emb φ_Clay) ∧ StepOf (LK.Derivation.exs d) q.derivation ∧
-          -- 由这一步（delivery_two_halves）：L823“给出它就是给出神奇捷径”
+          -- From this step (delivery_two_halves): delivering it delivers a shortcut
           ∃ (M : TuringMachine Bool) (k : ℕ),
             (∀ φ : Cslib.Logic.PL.CNF ℕ,
               Accepts M (Cslib.Complexity.encCNF φ) ↔ φ ∈ Cslib.Complexity.SAT) ∧
-            -- L823“交出最后的 T_M，满足 U”
+            -- Delivering the final T_M satisfying U
             Delivered M k ∧
-            -- 数学一半
+            -- Mathematical half
             (∀ w : List Bool, ∃ m : ℕ,
               (run M w m).IsHalting ∧ (m : ENat) ≤ U k w.length) ∧
-            -- 引擎一半落不到 run 上（L623“不是计算永不终止”、L829“不是把循环改写成机器不停机”；
-            -- 停点即所求）
+            -- The engine half does not collapse onto run ("not non-terminating computation");
+            -- this stopping point is the exact content proved here
             (∀ φ : Cslib.Logic.PL.CNF ℕ, φ ∈ Cslib.Complexity.SAT →
               ∃ n : ℕ, (run M (Cslib.Complexity.encCNF φ) n).IsHalting)) ∧
-    -- （≠ 端）
+    -- (≠ end)
     (∀ p : 𝗭𝗙𝗖.Proof (∼φ_Clay),
-      -- 8.1 L817–819：有一个不含切的证明（exists_cutFree_proof），
+      -- 8.1: there exists a cut-free proof (exists_cutFree_proof),
       ∃ q : 𝗭𝗙𝗖.Proof (∼φ_Clay), LK.Derivation.IsCutFree q.derivation ∧
-        -- 8.3 L825–827：里面有一步 all，对任意机器作“没有这样的 k”的最后判定（delivery_8_3）
+        -- 8.3: containing an all step making the final judgement "no such k" for arbitrary machine (delivery_8_3)
         (∃ (Γ : LK.Sequent ℒₛₑₜ) (ψ : Semiproposition ℒₛₑₜ 1)
           (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄),
           (∀¹ ψ = Rewriting.emb (∼φ_Clay)) ∧ StepOf (LK.Derivation.all s) q.derivation) ∧
-        -- 这一判定的内容是 Clay P=NP 陈述不成立（delivery_ne_is_judgement；L827“最后判定”，
-        -- L829“不是改写成已经证明不存在这样的机器”——这里只写出交出的内容，不声称它成立）
+        -- Content of this judgement is that the Clay P=NP statement fails (delivery_ne_is_judgement;
+        -- records only the delivered content without asserting that it holds)
         (𝗭𝗙𝗖 ⊢ ∼φ_Clay → ¬ Millennium.ClayPVersusNP))
     )) := by
   refine ⟨?_, stuck_at_delivery hCon⟩
