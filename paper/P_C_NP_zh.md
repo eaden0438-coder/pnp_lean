@@ -33,13 +33,13 @@ $$
 
 另有一条方向性的定理，不带前提：到达目标，就是完成了从 \(\sigma_{\mathrm{SAT}}\) 读出的任务（`reach_target_done`，反方向 `shapeTaskDone_iff`）。它只说终点是什么，不说能不能到达。
 
-这一结果是证明论的。它不是「\(\mathsf{PA}\) 推不出 \(\sigma_{\mathrm{SAT}}\)」，不是 \(P\neq NP\)，也不是 \(P=NP\)，更不是对任何机器的下界。除每个形式化都有的那一层（Lean 定义是否就是原文的意思，要由人对照原文确认；本文在这一层里明写两处对照：「写法一」，以及把「候选集」直接对照到官方的存在见证（机器，\(k\)），§7.10 D）之外，定义里只有官方规则 1.1–1.3 和 \(\mathsf{PA}\)；每个分量都有定理逐项与官方定义或标准对象匹配（§11；`SettlesAt`、`taskCells`、`firstSteps` 的对应定理只针对 3-SAT 的环境 `envOfSat`）。**「证明通过内核」与「没有人为定义」是两件事，本文分开报告。** 前者：全部 Lean 陈述经 `lake comparator --paranoid` 比对，只用三个标准公理，由 6 个独立内核核验。本文对应公开分支 `public` 的提交 `6e59531`：1365 个定理名，lean4lean 检查 32347 条声明，con-leche 与 con-ron 各接受 32350 条（§12.1）。后者：\(k\) 与 \(n\) 的往返定理（§7.7）没有新定义，所用的 `varC`、cslib 的 `encCNF` 都有官方对应；整个形式化是否没有人为定义，要以定义的选择是否都已写成定理为准（§11）。排中律也分开报告：我们自己脚本里被到达的显式经典步骤，与继承自 Mathlib 和 cslib 的公理分开列出（§12.3）。我们认为这一结果值得讨论，也欢迎读者按 §12 的方法自行复核。
+这一结果是证明论的。它不是「\(\mathsf{PA}\) 推不出 \(\sigma_{\mathrm{SAT}}\)」，不是 \(P\neq NP\)，也不是 \(P=NP\)，更不是对任何机器的下界。除每个形式化都有的那一层（Lean 定义是否就是原文的意思，要由人对照原文确认；本文在这一层里明写两处对照：「写法一」，以及把「候选集」直接对照到官方的存在见证（机器，\(k\)），§7.10 D）之外，定义里只有官方规则 1.1–1.3 和 \(\mathsf{PA}\)；每个分量都有定理逐项与官方定义或标准对象匹配（§11；`SettlesAt`、`taskCells`、`firstSteps` 的对应定理只针对 3-SAT 的环境 `envOfSat`）。**「证明通过内核」与「没有人为定义」是两件事，本文分开报告。** 前者：全部 Lean 陈述经 `lake comparator --paranoid` 比对，只用三个标准公理，由 6 个独立内核核验。本文对应分支 `main` 的根提交 `6e59531`：1365 个定理名，lean4lean 检查 32347 条声明，con-leche 与 con-ron 各接受 32350 条（§12.1）。后者：\(k\) 与 \(n\) 的往返定理（§7.7）没有新定义，所用的 `varC`、cslib 的 `encCNF` 都有官方对应；整个形式化是否没有人为定义，要以定义的选择是否都已写成定理为准（§11）。排中律也分开报告：我们自己脚本里被到达的显式经典步骤，与继承自 Mathlib 和 cslib 的公理分开列出（§12.3）。我们认为这一结果值得讨论，也欢迎读者按 §12 的方法自行复核。
 
 ---
 
 ## 0. 读法
 
-**版本与代码。** 本文依据公开分支 `public` 的提交 `6e59531`（仓库 `pnp_lean`）。下文所引的 Lean 位置，都按这个提交写，每一处都已与该提交的文件逐行对照（脚本核对）。论文尚未发布。
+**版本与代码。** 本文依据分支 `main` 的根提交 `6e59531`（仓库 `pnp_lean`，https://github.com/eaden0438-coder/pnp_lean）。下文所引的 Lean 位置，都按这个提交写，每一处都已与该提交的文件逐行对照（脚本核对）。论文尚未发布。
 
 **阅读顺序。** §1.1 是所有环境的对比表，建议先读，再读正文；§1–§6 是定义与计数；§7 是结果本身：§7.1–§7.3 是主链 `chainO`，§7.4 是写法一与写法二，§7.5 是与官方对象的对应，§7.6–§7.7 是规则 1.3 的计数与 \(k\)、\(n\) 往返（侧面印证），§7.8 是两端的不对称与排中律，§7.9 是设任意机器或判定器拟合 3-SAT（前提）时每一轮相同、不空的任务（`chainK`、`chainJ`，以及把 `chainK` 与 \(m\) 增长合成一条的 `shortcut_task_as_m_grows`），§7.10 是交下步里在「对所有输入」之前固定的数据与逐实例的选择（其中有一处形式化层的对照，单独写明）。主链不依靠 §7.6–§7.10。§15 是独立的一章，从数的范围、有限符号与规则的要求出发，用四个视角看两端为什么都不可推导；它的推理在数字中成立，不用作主定理的前提，主定理的陈述与证明不因它而改变。
 
@@ -721,7 +721,7 @@ Lean 里是 `∃ k : ℕ, ∀ n : ℕ, TM M n ≤ n ^ k + k`（`Env.RunsInPolyno
 
 - **工具。** Lean `v4.37.0-rc1`（`lean-toolchain`）下的 `lake comparator --paranoid --json`，在沙箱中运行（报告中 `sandboxed: true`）。
 - **配置。** challenge 模块 `Audit.Challenge` 写下全部陈述，证明都是 `sorry`；solution 模块 `Audit.Solution` 陈述逐字相同，证明调用 `PCNPStep2` 中的定理。允许的公理只有 `propext`、`Quot.sound`、`Classical.choice`（`comparator.json` 的 `permitted_axioms`）。
-- **本提交（公开分支 `public` 的提交 `6e59531`）。** 在这个提交的树上：`lake build` 构建全部 90 个 `Audit.*` 模块，以及 `PCNPBridge`、`Millennium`、`MillenniumBridge`、`PCNPStep2`、`PnpLean`，退出码 0；`lake comparator --paranoid --json`：judgement accepted，13 项全部 success：`resolve_dependencies`、`build_challenge`、`build_solution`、`export_challenge`、`export_solution`、`compare_statements`、`check_axioms`，以及 6 个内核：
+- **本提交（分支 `main` 的根提交 `6e59531`）。** 在这个提交的树上：`lake build` 构建全部 90 个 `Audit.*` 模块，以及 `PCNPBridge`、`Millennium`、`MillenniumBridge`、`PCNPStep2`、`PnpLean`，退出码 0；`lake comparator --paranoid --json`：judgement accepted，13 项全部 success：`resolve_dependencies`、`build_challenge`、`build_solution`、`export_challenge`、`export_solution`、`compare_statements`、`check_axioms`，以及 6 个内核：
   - Lean 默认内核、Lean paranoid 内核、nanoda：success；
   - lean4lean：checked 32347 declarations；
   - con-leche：accepted 32350 declarations（--verified）；
@@ -807,7 +807,7 @@ Lean 里是 `∃ k : ℕ, ∀ n : ℕ, TM M n ≤ n ^ k + k`（`Env.RunsInPolyno
 4. 计数只数要读的候选，环境运算作用的过程不另计格（§9.2）。
 5. 两条脚注：`candKey` 的序不影响任何计数；cslib 上的上界没有形式化，主链不用（§11）。
 6. 迁移定理中交下步的子句是空真满足的（§9.4）。
-7. 代码与发布：本文所据的 Lean 代码是公开分支 `public` 的提交 `6e59531`；论文尚未发布。
+7. 代码与发布：本文所据的 Lean 代码是分支 `main` 的根提交 `6e59531`（仓库 `pnp_lean`，https://github.com/eaden0438-coder/pnp_lean）；论文尚未发布。
 8. 计数说的是写法一，不是写法二；「Clay 题目的意思就是写法一」不是 Lean 定理，由本文按规则 1.1–1.3 论证（§7.4）。
 9. 3-SAT 的循环与两端到不了，发生在不同变量的个数 \(m\) 增长的时候（\(n\) 至多是 \(m\) 的多项式）；\(n\) 单独变大不够（`n_unbounded_not_enough`，§6.5）。NAE 没有单列的按 \(m\) 分情况的定理。
 10. 主链是 `chainO`；较早的 `chainM` 仍然保留，陈述相同，`chainO` 不经过它（§7.2）。`fit_reads_proper_subset` 是归谬引理，它的前提在 `envOfSat` 里不可能成立，不是在说这样的读集存在。
