@@ -1,2 +1,0 @@
-info: PCNPStep2/RoundsProof.lean:74:0: 'PCNPStep2.Compression.bounceRounds_8_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/RoundsProof.lean:75:0: 'PCNPStep2.Compression.satDeciderOfClay' depends on axioms: [propext, Classical.choice, Quot.sound]

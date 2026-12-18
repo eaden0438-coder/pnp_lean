@@ -1,4 +1,0 @@
-info: PCNPStep2/RoundsOwn.lean:74:0: 'PCNPStep2.Compression.runsInPolynomialTime_iff_delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/RoundsOwn.lean:75:0: 'PCNPStep2.Compression.delivered_of_clay' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: PCNPStep2/RoundsOwn.lean:76:0: 'PCNPStep2.Compression.bounce_8_2_of_own' depends on axioms: [propext, Classical.choice, Quot.sound]
-Build completed successfully (7731 jobs).
