@@ -1,0 +1,37 @@
+/- STOP RECORD — not in the build (sorry at the stop). -/
+import PCNPStep2.BounceSymbols
+import PCNPStep2.Steps24R
+open FFL FFL.FirstOrder FFL.FirstOrder.SetTheory
+namespace PCNPStep2
+open Env
+
+theorem polyBound_pos (x k : ℕ) : 0 < polyBound x k := by
+  unfold polyBound
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  · omega
+
+theorem stmtF_task_holds :
+  ∀ k : ℕ,
+    (∀ x W : ℕ, ∃ r : ℚ, 0 < r ∧ r * (W : ℚ) ≤ (polyBound x k : ℚ)) ∧
+    (∀ r : ℚ, 0 < r → ∃ r' : ℚ, 0 < r' ∧ r' < r) ∧
+    (∀ (M : TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬ (run M w m).IsHalting),
+      run M w (m + 1) = step M (run M w m) h) := by
+  intro k
+  refine ⟨fun x W => ?_, fun r hr => ⟨r / 2, by positivity, by linarith⟩, fun M w m h => by simp [run, h]⟩
+  have hp : (0 : ℚ) < polyBound x k := by exact_mod_cast polyBound_pos x k
+  rcases Nat.eq_zero_or_pos W with rfl | hW
+  · exact ⟨1, one_pos, by simp; exact hp.le⟩
+  · have hW' : (0 : ℚ) < W := by exact_mod_cast hW
+    refine ⟨polyBound x k / W, by positivity, ?_⟩
+    rw [div_mul_cancel₀ _ hW'.ne']
+
+example : Bounce_8_2 := by
+  rw [bounce_8_2_iff_symbols]
+  intro p hp Γ t s hs
+  have hc := delivered_content t
+  have hF := stmtF_task_holds
+  trace_state
+  sorry
+end PCNPStep2
+#print axioms PCNPStep2.stmtF_task_holds

@@ -1,0 +1,23 @@
+hCon : Entailment.Consistent 𝗣𝗔
+hMath : ∃ f, ∀ (x : ℕ), f x = true ↔ SatNat x
+hPhys : ∀ (k e : ℕ), 1 ≤ k → ∀ (B : ℕ), ∃ x, B < polyBound x k ∧ ∀ j < polyBound x k, 0 < polyBound x k - j
+hClay :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+⊢ False
+checks/dayone_models.lean:45:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+hMath : ∃ f, ∀ (x : ℕ), f x = true ↔ SatNat x
+hPhys : ∀ (k e : ℕ), 1 ≤ k → ∀ (B : ℕ), ∃ x, B < polyBound x k ∧ ∀ j < polyBound x k, 0 < polyBound x k - j
+hClay :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hEq : 𝗣𝗔 ⊢ σ_SAT
+⊢ False
+checks/dayone_models.lean:53:8: warning: declaration uses `sorry`
+'PCNPStep2.dayone_pure_math_one_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.dayone_block_under_clay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.physics_model_exceeds_budget' depends on axioms: [propext, Classical.choice, Quot.sound]

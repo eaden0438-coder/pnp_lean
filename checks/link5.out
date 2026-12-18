@@ -1,0 +1,30 @@
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+hNegT : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hPosed : Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hRules :
+  ∀ (u : SyntacticTerm ℒₛₑₜ),
+    (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+        (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+          (Rewriting.emb
+              (∃¹[isNatOp.operator ![#0]]
+                ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u] ∧
+      σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1]) ∧
+        ∀ (t x k e : ℕ),
+          (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+            t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hHolds :
+  (∀ (k x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+    (∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph) ∧
+      ∀ (t x k e : ℕ),
+        (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+          t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hNe : 𝗭𝗙𝗖 ⊢ ∼φ_Clay
+⊢ False
+checks/link5.lean:10:8: warning: declaration uses `sorry`

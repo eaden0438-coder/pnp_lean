@@ -1,0 +1,24 @@
+checks/clay_reading_v1.lean:227:55: warning: Variable name `f` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _f
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+'PCNPStep2.target_requires_reading_in_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.meetRound_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.meetRound_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.no_lastMeetAt_of_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.lastMeetAt_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.propAAtStep_of_propA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.lastMeetAt_n_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.lastMeetAt_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clayDerives_verum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_eq_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_ne_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.propAAtStep_exs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.propAAtStep_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_eq_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_ne_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_core' depends on axioms: [propext, Classical.choice, Quot.sound]

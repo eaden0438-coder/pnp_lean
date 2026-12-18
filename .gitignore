@@ -1,5 +1,8 @@
 /.lake
 
+# Rebuildable kernel export (hundreds of MiB)
+checks/pcnp.ndjson
+checks/*.ndjson
 
 # Vendored Foundation Lake workspace (rebuildable)
 pins/Foundation/.lake

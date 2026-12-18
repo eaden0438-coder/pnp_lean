@@ -1,0 +1,22 @@
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+l4 : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+l6 :
+  (∀ (u : SyntacticTerm ℒₛₑₜ),
+      (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+        (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+          (Rewriting.emb
+              (∃¹[isNatOp.operator ![#0]]
+                ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u]) ∧
+    σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1]) ∧
+      Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+l1 : ¬(𝗭𝗙𝗖 ⊢ φ_Clay ∧ 𝗭𝗙𝗖 ⊢ ∼φ_Clay)
+hEnv : ∀ a ∈ p.axioms, a ∈ 𝗭𝗙𝗖
+⊢ False
+checks/link5_frame.lean:6:8: warning: declaration uses `sorry`

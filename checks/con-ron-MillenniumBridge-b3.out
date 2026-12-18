@@ -1,0 +1,8 @@
+con-ron: reading checks/millennium.ndjson
+con-ron: parse done: 402316 fold records — the file's 402316, 0 built-in prelude records synthesised; store 41286609 expression, 12564 level, 2344415 name nodes t=24.278s (parse 24.278s)
+con-ron: checking: 402316 declarations on 8 workers t=24.278s
+con-ron: check 205263 (51%) t=34.278s
+con-ron: check 386659 (96%) t=44.279s
+con-ron: check done: 402316 declarations t=45.440s (check 21.162s)
+con-ron: done: parse 24.278s, check 21.162s, 8 workers t=45.440s
+con-ron: accepted 402316 declarations (--verified)

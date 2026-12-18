@@ -1,0 +1,45 @@
+h13 : ∀ (t x k : ℕ), (Semiformula.Evalb ![t, x, k]) polyBoundGraph ↔ t = polyBoundChar (List.Vector.ofFn ![x, k])
+h12 :
+  ∀ (d : Turing.MultiTapeTM.Universal.Desc) (w : List Bool) (t : ℕ),
+    acceptsWithin (Encodable.encode d) (Encodable.encode w) t ↔
+      Turing.MultiTapeTM.Universal.universal (d, List.map (⇑Turing.MultiTapeTM.Universal.eBit) w, t) =
+        ([Turing.MultiTapeTM.Universal.eBit true], true)
+h11 :
+  ∀ (M : Env.TuringMachine Bool) (w : List Bool) (m : ℕ) (h : ¬(Env.run M w m).IsHalting),
+    Env.run M w (m + 1) = Env.step M (Env.run M w m) h
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+l1 : ¬(𝗭𝗙𝗖 ⊢ φ_Clay ∧ 𝗭𝗙𝗖 ⊢ ∼φ_Clay)
+l2 :
+  ∀ (u : SyntacticTerm ℒₛₑₜ),
+    (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+        (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+          (Rewriting.emb
+              (∃¹[isNatOp.operator ![#0]]
+                ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u] ∧
+      σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1]) ∧
+        ∀ (t x k e : ℕ),
+          (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+            t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+l3 : Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+l4 : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+l6 :
+  (∀ (k x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+    (∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph) ∧
+      ∀ (t x k e : ℕ),
+        (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+          t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+⊢ False
+checks/ne_chain.lean:8:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+h83 : Bounce_8_3
+hNoRef : ¬𝗭𝗙𝗖 ⊢ ∼φ_Clay
+hHere : 𝗭𝗙𝗖 ⊢ φ_Clay
+⊢ False
+checks/ne_chain.lean:42:8: warning: declaration uses `sorry`

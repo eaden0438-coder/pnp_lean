@@ -1,0 +1,49 @@
+hCon : Entailment.Consistent 𝗣𝗔
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+left✝ :
+  ∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ)
+    (d : ⊢ᴸᴷ¹ Γ + ⦃((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ)/[τ]⦄),
+    StepOf d.exs p.derivation → cellReadingEnds a b
+hAll :
+  ∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+    (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ))⦄),
+    StepOf s.all p.derivation → cellReadingEnds a b
+Γ : LK.Sequent ℒₒᵣ
+a b : SyntacticSemiterm ℒₒᵣ 1
+ρ : Semiproposition ℒₒᵣ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ))⦄
+hs : StepOf s.all p.derivation
+hEnds : cellReadingEnds a b
+⊢ False
+checks/clay_derives_v3.lean:570:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+p : Theory.Proof 𝗣𝗔 σ_SAT
+hp : LK.Derivation.IsCutFree p.derivation
+hExs :
+  ∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1) (τ : SyntacticTerm ℒₒᵣ)
+    (d : ⊢ᴸᴷ¹ Γ + ⦃((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ)/[τ]⦄),
+    StepOf d.exs p.derivation → cellReadingEnds a b
+right✝ :
+  ∀ (Γ : LK.Sequent ℒₒᵣ) (a b : SyntacticSemiterm ℒₒᵣ 1) (ρ : Semiproposition ℒₒᵣ 1)
+    (s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ))⦄),
+    StepOf s.all p.derivation → cellReadingEnds a b
+Γ : LK.Sequent ℒₒᵣ
+a b : SyntacticSemiterm ℒₒᵣ 1
+ρ : Semiproposition ℒₒᵣ 1
+τ : SyntacticTerm ℒₒᵣ
+d : ⊢ᴸᴷ¹ Γ + ⦃((Rewriting.emb polyBoundGraph)/[#0, a, b] ⋏ ρ)/[τ]⦄
+hd : StepOf d.exs p.derivation
+hEnds : cellReadingEnds a b
+⊢ False
+checks/clay_derives_v3.lean:578:8: warning: declaration uses `sorry`
+'PCNPStep2.cellReadingEnds_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.tCellCompleted_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.cell_eq_no_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.cell_ne_no_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.cell_eq_k0_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.ancNeK_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clayD_ne_end' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'PCNPStep2.clayD_eq_end' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]

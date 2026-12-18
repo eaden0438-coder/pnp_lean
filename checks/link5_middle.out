@@ -1,0 +1,19 @@
+hCon : Entailment.Consistent 𝗣𝗔
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₒᵣ
+hPosed : σ_SAT = ∃¹ ∃¹ ∀¹ ∃¹ σ_SAT_matrix
+hStands :
+  (∀ (u : SyntacticTerm ℒₛₑₜ),
+      (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+        (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+          (Rewriting.emb
+              (∃¹[isNatOp.operator ![#0]]
+                ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u]) ∧
+    σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1]) ∧
+      Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hψ : ∀¹ Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix)) = Rewriting.emb (∼σ_SAT)
+hSub : StepOf s.all p.derivation
+⊢ False
+checks/link5_middle.lean:11:8: warning: declaration uses `sorry`

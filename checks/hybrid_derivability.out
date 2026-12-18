@@ -1,0 +1,33 @@
+hCon : Entailment.Consistent 𝗣𝗔
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₒᵣ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hs : StepOf s.all p.derivation
+⊢ ∃ x k, 𝗣𝗔 ⊢ ∼(∃¹ polyBoundGraph/[#0, ↑x, ↑k])
+hCon : Entailment.Consistent 𝗣𝗔
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+p : Theory.Proof 𝗣𝗔 (∼σ_SAT)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₒᵣ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hs : StepOf s.all p.derivation
+x k : ℕ
+hxk : 𝗣𝗔 ⊢ ∼(∃¹ polyBoundGraph/[#0, ↑x, ↑k])
+⊢ False
+checks/hybrid_derivability.lean:33:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+hEq : 𝗣𝗔 ⊢ σ_SAT
+p : Theory.Proof 𝗣𝗔 σ_SAT
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₒᵣ
+ψ : Semiproposition ℒₒᵣ 1
+t : SyntacticTerm ℒₒᵣ
+d : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb σ_SAT
+hs : StepOf d.exs p.derivation
+⊢ False
+checks/hybrid_derivability.lean:47:8: warning: declaration uses `sorry`
+'PCNPStep2.hybrid_ne_judgement_at_variable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.hybrid_eq_delivery_step' depends on axioms: [propext, Classical.choice, Quot.sound]

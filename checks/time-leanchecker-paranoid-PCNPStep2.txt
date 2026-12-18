@@ -1,0 +1,4 @@
+Command being timed: lake env leanchecker-paranoid --from-export checks/pcnpstep2.ndjson
+Elapsed (wall clock) time (h:mm:ss or m:ss): 703.5 s
+Maximum resident set size (kbytes): 678368
+Exit status: 0

@@ -1,0 +1,238 @@
+TAINT PCNPStep2.P_C_NP_Core_iff_bridges :: 0 :: []
+'PCNPStep2.P_C_NP_Core_iff_bridges' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_iff_bridge :: 0 :: []
+'PCNPStep2.bounce_8_2_iff_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_iff_clay_imp :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bounce_8_2_iff_clay_imp' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_iff_symbols :: 0 :: []
+'PCNPStep2.bounce_8_2_iff_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_of_bridge :: 0 :: []
+'PCNPStep2.bounce_8_2_of_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_of_ne_end_Con :: 0 :: []
+'PCNPStep2.bounce_8_2_of_ne_end_Con' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_of_not_clay :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bounce_8_2_of_not_clay' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_2_or_8_3 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bounce_8_2_or_8_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_iff_bridge :: 0 :: []
+'PCNPStep2.bounce_8_3_iff_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_iff_not_clay_imp :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bounce_8_3_iff_not_clay_imp' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_iff_symbols :: 0 :: []
+'PCNPStep2.bounce_8_3_iff_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_of_bridge :: 0 :: []
+'PCNPStep2.bounce_8_3_of_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_of_clay :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bounce_8_3_of_clay' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bounce_8_3_of_eq_end_Con :: 0 :: []
+'PCNPStep2.bounce_8_3_of_eq_end_Con' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.bridge_8_2_or_8_3 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.bridge_8_2_or_8_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.collision_221 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.collision_221' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.core_iff :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.core_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.core_iff_SAT :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.core_iff_SAT' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.core_iff_bounces :: 0 :: []
+'PCNPStep2.core_iff_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_8_2 :: 0 :: []
+'PCNPStep2.delivery_8_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_8_3 :: 0 :: []
+'PCNPStep2.delivery_8_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_is_shortcut :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.delivery_is_shortcut' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_is_shortcut_SAT :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.delivery_is_shortcut_SAT' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_ne_is_judgement :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.delivery_ne_is_judgement' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_ne_is_judgement_SAT :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.delivery_ne_is_judgement_SAT' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivery_two_halves :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.delivery_two_halves' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.exists_cutFree_proof :: 0 :: []
+'PCNPStep2.exists_cutFree_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.five_rings_on_delivered :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.five_rings_on_delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.forced_8_2 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.forced_8_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.forced_8_3 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.forced_8_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.judged_content :: 0 :: []
+'PCNPStep2.judged_content' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.delivered_content :: 0 :: []
+'PCNPStep2.delivered_content' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.not_both_ends_Con :: 0 :: []
+'PCNPStep2.not_both_ends_Con' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.pcnp_lean_complete :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.pcnp_lean_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.pcnp_lean_simplified :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.pcnp_lean_simplified' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.principal_or_drop :: 0 :: []
+'PCNPStep2.principal_or_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.propA_on_delivered :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.propA_on_delivered' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.propC_reading :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.propC_reading' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.propE_execute :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.propE_execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning1_in_E :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning1_in_E' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning2_n_appears :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning2_n_appears' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning3_no_adapt :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning3_no_adapt' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning4_le_U :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning4_le_U' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning5_not_instant :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning5_not_instant' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.reasoning6_two_rules :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.reasoning6_two_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec222_process :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec222_process' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec223_relation :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec223_relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec224_max_digit :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec224_max_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec231_k_not_locked :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec231_k_not_locked' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec232_step5 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec232_step5' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec232_steps1to4 :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec232_steps1to4' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec233_same_tail :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec233_same_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec23_each_amount :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec23_each_amount' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.sec24_order :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.sec24_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_eighth :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_eighth' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_fifth :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_fifth' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_first :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_fourth :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_second :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_seventh :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_seventh' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_sixth :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_sixth' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step221_third :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.step221_third' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.steps221_one_M :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.steps221_one_M' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.stuck_at_delivery :: 106 :: [FFL.FirstOrder.SetTheory.Universe.coe_nonempty_iff_isNonempty._simp_1,
+ FFL.FirstOrder.SetTheory.Universe.mk.congr_simp,
+ FFL.FirstOrder.SetTheory.Universe.instSetLike._proof_2]
+'PCNPStep2.stuck_at_delivery' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.propA_compression :: 0 :: []
+'PCNPStep2.propA_compression' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.stmtF_task_holds :: 0 :: []
+'PCNPStep2.stmtF_task_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.no_final_U :: 0 :: []
+'PCNPStep2.no_final_U' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.endpoint_8_2_is_step_t :: 0 :: []
+'PCNPStep2.endpoint_8_2_is_step_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.endpoint_8_3_is_step_t :: 0 :: []
+'PCNPStep2.endpoint_8_3_is_step_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.written_out_t_internal :: 0 :: []
+'PCNPStep2.written_out_t_internal' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.step_t_not_written_out :: 0 :: []
+'PCNPStep2.step_t_not_written_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+TAINT PCNPStep2.formula_step_t_is_target :: 0 :: []
+'PCNPStep2.formula_step_t_is_target' depends on axioms: [propext, Classical.choice, Quot.sound]

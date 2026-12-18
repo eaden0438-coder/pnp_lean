@@ -1,0 +1,6 @@
+hCon : Entailment.Consistent 𝗣𝗔
+⊢ ¬𝗣𝗔 ⊢ σ_SAT
+checks/clay_direct.lean:8:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+⊢ ¬𝗣𝗔 ⊢ ∼σ_SAT
+checks/clay_direct.lean:13:8: warning: declaration uses `sorry`

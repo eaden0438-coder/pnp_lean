@@ -1,0 +1,13 @@
+con-leche: reading checks/forcing.ndjson
+con-leche: parse done: 449630 fold records — the file's 449630, 0 built-in prelude records synthesised t=8.4s (parse 8.4s)
+con-leche: checking: 449630 declarations on 8 workers t=8.4s
+con-leche: check 135628 (30%) t=18.4s busy=7/8
+con-leche: check 254357 (56%) t=28.4s busy=7/8
+con-leche: check 389733 (86%) t=38.4s busy=7/8
+con-leche: check done: 449630 declarations t=45.6s (check 37.2s)
+con-leche: done: parse 8.4s, check 37.2s, 8 workers t=45.6s
+con-leche: stats: phases: parse 8.4s (index 0.3s), check 37.2s
+con-leche: stats: check pool: 37.216s wall, 8 workers, 449630 records, busy 292.338s (98.1%); tail 0.647s after the last start, 8 busy then, 0.633s worker-time in it (12.2%)
+con-leche: stats: slowest checks: 1.823s theorem Turing.MultiTapePTM.tsum_toOuterMeasure_compl_iterateWhile_le (#440559); 0.654s theorem FFL.FirstOrder.LK.Derivation.Canonical.Forces.sound._unary.eq_def (#230289); 0.650s theorem _private.Init.Data.String.Lemmas.Lossy.0.String.fromUTF8Lossy_surrogate_append._proof_1_10 (#407571); 0.457s theorem _private.CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.FoldCompiler.0.Turing.MultiTapeTM.Internal.FoldCompiler.foldl._proof_1_13 (#54582); 0.317s theorem Std.Tactic.BVDecide.BVExpr.bitblast.goCache._mutual.eq_def (#181316)
+con-leche: stats: peak RSS 2.40 GiB
+con-leche: accepted 449630 declarations (--verified)

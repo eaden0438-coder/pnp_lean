@@ -1,0 +1,7 @@
+warning: mathlib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/mathlib
+warning: cslib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/cslib
+Checked 259221 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]

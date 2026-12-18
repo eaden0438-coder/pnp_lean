@@ -1,0 +1,7 @@
+checks/clay_exceed.lean:45:8: warning: declaration uses `sorry`
+checks/clay_exceed.lean:67:8: warning: declaration uses `sorry`
+checks/clay_exceed.lean:69:8: warning: declaration uses `sorry`
+'PCNPStep2.no_lastRound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.fchain_of_exceed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.cellDone_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.n1_finishes' depends on axioms: [propext, Classical.choice, Quot.sound]

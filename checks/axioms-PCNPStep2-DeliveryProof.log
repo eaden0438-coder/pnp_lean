@@ -1,0 +1,2 @@
+info: PCNPStep2/DeliveryProof.lean:216:0: 'PCNPStep2.delivery_8_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/DeliveryProof.lean:217:0: 'PCNPStep2.delivery_8_3' depends on axioms: [propext, Classical.choice, Quot.sound]

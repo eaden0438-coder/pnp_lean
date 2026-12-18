@@ -1,0 +1,64 @@
+case neg
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+hne : ¬𝗭𝗙𝗖 ⊢ ∼φ_Clay
+hHere : 𝗭𝗙𝗖 ⊢ φ_Clay
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+u : SyntacticTerm ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ + ⦃ψ/[u]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf s.exs p.derivation
+hψeq : ψ = Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hA :
+  ∀ (k : ℕ),
+    (∀ (N : ℕ), ∃ x, N ≤ inputLen x) ∧
+      (∀ (x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+        ∀ (r : ℚ), 0 < r → ∀ (N : ℕ), ∃ x W, N ≤ inputLen x ∧ ↑(polyBound x k) < r * ↑W
+hc :
+  (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+    (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+      (Rewriting.emb
+          (∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u]
+hW :
+  ∀ (e k : ℕ),
+    (∀ (x : ℕ), ∃ t, (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix) →
+      (∀ (x : ℕ), acceptsWithin e x (polyBound x k) ↔ SatNat x) ∧
+        (∀ (x t : ℕ), (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix → t = polyBound x k) ∧
+          (∀ (x j : ℕ), j < polyBound x k → 0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k) ∧
+            (1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k)
+⊢ False
+checks/route_A_close_v3.lean:91:8: warning: declaration uses `sorry`
+case neg
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+heq : ¬𝗭𝗙𝗖 ⊢ φ_Clay
+hRef : 𝗭𝗙𝗖 ⊢ ∼φ_Clay
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hs : StepOf s.all p.derivation
+hψeq : ψ = Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))
+hJ :
+  Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))) =
+    Rewriting.free (Rewriting.emb (∼isNatOp.operator ![#0])) ⋎
+      Rewriting.free
+        (Rewriting.emb
+          (∼(∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix)))
+hT :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hN :
+  ∀ (k e : ℕ),
+    (∀ (x t : ℕ), (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix → t = polyBound x k) ∧
+      (∀ (x j : ℕ),
+          j < polyBound x k →
+            0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k ∧ j + (polyBound x k - j) = polyBound x k) ∧
+        (1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k)
+⊢ False
+checks/route_A_close_v3.lean:104:8: warning: declaration uses `sorry`
+'PCNPStep2.propA_on_derived_premise' depends on axioms: [propext, Classical.choice, Quot.sound]

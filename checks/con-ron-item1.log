@@ -1,0 +1,10 @@
+warning: mathlib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/mathlib
+warning: cslib: repository has local changes:
+  /workspace/artifacts/pnp_lean/.lake/packages/cslib
+con-ron: reading checks/pcnp.ndjson
+con-ron: parse done: 249889 fold records — the file's 249889, 0 built-in prelude records synthesised; store 19117568 expression, 3444 level, 1387121 name nodes t=8.988s (parse 8.988s)
+con-ron: checking: 249889 declarations on 8 workers t=8.988s
+con-ron: check done: 249889 declarations t=16.261s (check 7.273s)
+con-ron: done: parse 8.988s, check 7.273s, 8 workers t=16.261s
+con-ron: accepted 249889 declarations (--verified)

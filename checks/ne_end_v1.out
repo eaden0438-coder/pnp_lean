@@ -1,0 +1,26 @@
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))))⦄
+hψ : ∀¹ Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))) = Rewriting.emb (∼φ_Clay)
+hs : StepOf s.all p.derivation
+hJ :
+  Rewriting.free (Rewriting.emb (∼(isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))) =
+    Rewriting.free (Rewriting.emb (∼isNatOp.operator ![#0])) ⋎
+      Rewriting.free
+        (Rewriting.emb
+          (∼(∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix)))
+hMat : σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1])
+hTgt :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+⊢ False
+checks/ne_end_v1.lean:8:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+h83 : Bounce_8_3
+hNoRef : ¬𝗭𝗙𝗖 ⊢ ∼φ_Clay
+hHere : 𝗭𝗙𝗖 ⊢ φ_Clay
+⊢ False
+checks/ne_end_v1.lean:20:8: warning: declaration uses `sorry`

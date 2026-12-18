@@ -1,0 +1,22 @@
+p : Theory.Proof 𝗭𝗙𝗖 φ_Clay
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+t : SyntacticTerm ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ + ⦃ψ/[t]⦄
+hψ : ∃¹ ψ = Rewriting.emb φ_Clay
+hs : StepOf s.exs p.derivation
+hC : Millennium.ClayPVersusNP
+hNL : ∀ {σ : Type} [inst : DecidableEq σ] [inst_1 : Fintype σ], Compression.NoLast
+⊢ False
+scratch_bounce/Stop.lean:4:0: warning: declaration uses `sorry`
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hs : StepOf s.all p.derivation
+hnC : ¬Millennium.ClayPVersusNP
+⊢ False
+scratch_bounce/Stop.lean:12:0: warning: declaration uses `sorry`

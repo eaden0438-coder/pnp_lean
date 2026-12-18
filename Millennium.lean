@@ -13,7 +13,7 @@ This Lake target holds a source-controlled port of the official
 LeanMillenniumPrizeProblems statement of P versus NP, under the original
 `Millennium` namespace. The port is restricted to `ClayPVersusNP` and the
 definitions it depends on. Differences from commit `603053dc` are listed
-in `PORT_EDITS.md`.
+in `PORT_EDITS.md` and printed by `checks/port_diff.py`.
 
 This target does not import `PCNP` or `PCNPBridge`, and those default
 targets do not import it, so the official Cook environment stays small

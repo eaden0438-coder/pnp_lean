@@ -1,0 +1,14 @@
+con-leche: reading checks/pcnpstep2.ndjson
+con-leche: parse done: 455197 fold records — the file's 455197, 0 built-in prelude records synthesised t=7.2s (parse 7.2s)
+con-leche: checking: 455197 declarations on 8 workers t=7.2s
+con-leche: check 145583 (31%) t=17.2s busy=7/8
+con-leche: check 251668 (55%) t=27.2s busy=7/8
+con-leche: check 376811 (82%) t=37.2s busy=7/8, oldest theorem FFL.FirstOrder.Arithmetic.mkSeq₁_defined (#237301) 11.674s
+con-leche: check 448187 (98%) t=47.2s busy=7/8
+con-leche: check done: 455197 declarations t=48.9s (check 41.6s)
+con-leche: done: parse 7.2s, check 41.6s, 8 workers t=48.9s
+con-leche: stats: phases: parse 7.2s (index 0.3s), check 41.6s
+con-leche: stats: check pool: 41.692s wall, 8 workers, 455197 records, busy 328.939s (98.6%); tail 0.490s after the last start, 8 busy then, 0.486s worker-time in it (12.3%)
+con-leche: stats: slowest checks: 20.685s theorem FFL.FirstOrder.Arithmetic.mkSeq₁_defined (#237301); 1.914s theorem Turing.MultiTapePTM.tsum_toOuterMeasure_compl_iterateWhile_le (#446129); 0.772s theorem FFL.FirstOrder.LK.Derivation.Canonical.Forces.sound._unary.eq_def (#233643); 0.567s theorem _private.Init.Data.String.Lemmas.Lossy.0.String.fromUTF8Lossy_surrogate_append._proof_1_10 (#413002); 0.444s theorem _private.CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.FoldCompiler.0.Turing.MultiTapeTM.Internal.FoldCompiler.foldl._proof_1_13 (#54617)
+con-leche: stats: peak RSS 4.63 GiB
+con-leche: accepted 455197 declarations (--verified)

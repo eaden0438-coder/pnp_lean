@@ -1,0 +1,7 @@
+info: PCNPStep2/ClaySentence.lean:60:0: 'PCNPStep2.SAT_mem_P_iff_CslibPeqNP' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/ClaySentence.lean:61:0: 'PCNPStep2.SAT_mem_P_iff_ClayPVersusNP' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/ClaySentence.lean:62:0: 'PCNPStep2.not_SAT_mem_P_iff_not_ClayPVersusNP' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/SigmaSATModels.lean:53:0: 'PCNPStep2.nat_models_σ_SAT_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/SigmaSATModels.lean:54:0: 'PCNPStep2.nat_models_neg_σ_SAT_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/SigmaSATModels.lean:55:0: 'PCNPStep2.nat_models_σ_SAT_iff_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: PCNPStep2/SigmaSATModels.lean:56:0: 'PCNPStep2.SAT_mem_P_iff_exists_acceptsWithin_polyBound' depends on axioms: [propext, Classical.choice, Quot.sound]

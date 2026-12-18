@@ -1,0 +1,20 @@
+hCon : Entailment.Consistent 𝗣𝗔
+hMath : ∀ (N : ℕ), ∃ φ, N < (Cslib.Complexity.encCNF φ).length
+hPhys : ∀ (k e : ℕ), 1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k
+hReq : ∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph
+hClay :
+  ∀ (t x k e : ℕ),
+    (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+      t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+hNe : 𝗣𝗔 ⊢ ∼σ_SAT
+⊢ False
+checks/paper_models.lean:42:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗣𝗔
+hMath : ∀ (N : ℕ), ∃ φ, N < (Cslib.Complexity.encCNF φ).length
+hPure : ∃ f, ∀ (x : ℕ), f x = true ↔ SatNat x
+hReq : ∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph
+hEq : 𝗣𝗔 ⊢ σ_SAT
+⊢ False
+checks/paper_models.lean:52:8: warning: declaration uses `sorry`
+'PCNPStep2.pure_math_decides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.paper_physics_layer_overrun' depends on axioms: [propext, Classical.choice, Quot.sound]

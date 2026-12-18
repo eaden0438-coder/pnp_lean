@@ -12,11 +12,18 @@ between the Millennium pin `fabf563a7c95a166b8d7b6efca11c8b4dc9d911f`
 `31ce06eaadf4a200c0e1407c5f10953cf606b8f8` (v4.37.0-rc1), for every
 declaration the port uses.
 
-The 603053dc source used for the textual comparison is vendored at
+Reproduce the textual diffs with:
+
+```
+python3 checks/port_diff.py
+python3 checks/mathlib_port_diff.py
+```
+
+The 603053dc source used by `checks/port_diff.py` is vendored at
 `pins/LeanMillennium-603053dc/Problems/PVersusNP/Millennium.lean`
 (SHA-256 `ec9849582f5246b45e16e62542cc88ce72c70674d75bff0817ea1935bb86a826`,
 byte-identical to the clone at that commit). The fabf563 Mathlib
-files used for the Mathlib declaration comparison are vendored under
+files used by `checks/mathlib_port_diff.py` are vendored under
 `pins/mathlib-fabf563/`. The current Mathlib files are read from
 `.lake/packages/mathlib` at `31ce06ea`.
 
@@ -79,7 +86,8 @@ to `{Γ : Type} [Fintype Γ] (ea : Encoding α Γ)`, and projections
 which no longer exist. Identifier `finEncodingBoolBool` is kept: it
 is a deprecated alias of `encodingBoolBool` in v4.37.
 
-These are the only edits inside kept declarations. They are the hunks at original lines 89, 110, 124,
+These are the only edits inside kept declarations. They appear in
+`checks/port_diff.py` as the hunks at original lines 89, 110, 124,
 155, 173, 185, 214, 266, and the signature line of
 `InNondeterministicPolynomialTime` (original 286).
 
@@ -253,6 +261,9 @@ byte-differences of a ported file.
 - `lakefile.toml` — added `[[lean_lib]] name = "Millennium"` (off the
   default `PCNP` target), plus a comment that LeanMillennium cannot be
   a `[[require]]`
+- `checks/port_diff.py`, `checks/mathlib_port_diff.py`
+- `checks/port_diff.out`, `checks/mathlib_port_diff.out`,
+  `checks/millennium-axioms.out`
 - `pins/LeanMillennium-603053dc/Problems/PVersusNP/Millennium.lean` —
   vendored 603053dc source for the byte-compare
 - `pins/mathlib-fabf563/Mathlib/Computability/Encoding.lean`,
@@ -262,6 +273,9 @@ byte-differences of a ported file.
 - this file, `PORT_EDITS.md`
 
 ## 6. Mathlib declaration diff: `fabf563` versus `31ce06ea`
+
+Script: `checks/mathlib_port_diff.py`. Output:
+`checks/mathlib_port_diff.out`.
 
 The port uses (directly or as a type of a used field):
 
@@ -331,7 +345,8 @@ mention this theorem.
 ### 6.2 No semantic change
 
 The following declarations are byte-identical in the two pins,
-including their docstrings:
+including their docstrings, as reported by
+`checks/mathlib_port_diff.py`:
 
 - `FinTM2`
 - `TM2Outputs`

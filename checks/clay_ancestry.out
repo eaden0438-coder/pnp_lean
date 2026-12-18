@@ -1,0 +1,7 @@
+'PCNPStep2.family_or_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.descent_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_eq_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_ne_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clay_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PCNPStep2.clayDerives_verum' depends on axioms: [propext, Classical.choice, Quot.sound]

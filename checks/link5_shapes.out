@@ -1,0 +1,126 @@
+case refl
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+h4 : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hsCF : s.all.IsCutFree
+Δ : LK.Sequent ℒₛₑₜ
+D : ⊢ᴸᴷ¹ Δ
+hD : s.all.IsCutFree
+⊢ False
+checks/link5_shapes.lean:15:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+h4 : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+h6 :
+  (∀ (u : SyntacticTerm ℒₛₑₜ),
+      (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[u] =
+        (Rewriting.emb (isNatOp.operator ![#0]))/[u] ⋏
+          (Rewriting.emb
+              (∃¹[isNatOp.operator ![#0]]
+                ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[u]) ∧
+    σ_SAT_matrix = polyBoundGraph/[#0, #1, #2] ⋏ (acceptsWithinFormula/[#3, #1, #0] 🡘 satFormula/[#1]) ∧
+      Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+h3 : Rewriting.emb φ_Clay = ∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hEq : ∀¹ ψ = ∼(∃¹ Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))
+⊢ False
+checks/link5_shapes.lean:28:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hψ : ∀¹ ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+h2 :
+  (Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))/[&0] =
+    (Rewriting.emb (isNatOp.operator ![#0]))/[&0] ⋏
+      (Rewriting.emb
+          (∃¹[isNatOp.operator ![#0]] ∀¹[isNatOp.operator ![#0]] ∃¹[isNatOp.operator ![#0]] toSet σ_SAT_matrix))/[&0]
+⊢ False
+checks/link5_shapes.lean:40:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+hB82 : Bounce_8_2
+⊢ False
+checks/link5_shapes.lean:49:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+h4 : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+hNW :
+  ∀ (k e : ℕ),
+    (∀ (x t : ℕ), (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix → t = polyBound x k) ∧
+      (∀ (x j : ℕ),
+          j < polyBound x k →
+            0 < polyBound x k - j ∧ polyBound x k - j ≤ polyBound x k ∧ j + (polyBound x k - j) = polyBound x k) ∧
+        (1 ≤ k → ∀ (T : ℕ), ∃ x, T < polyBound x k)
+hHold :
+  (∀ (k x W : ℕ), ∃ r, 0 < r ∧ r * ↑W ≤ ↑(polyBound x k)) ∧
+    (∀ (k x : ℕ), ∃ t, t = polyBound x k ∧ (Semiformula.Evalb ![t, x, k]) polyBoundGraph) ∧
+      ∀ (t x k e : ℕ),
+        (Semiformula.Evalb (t :> x :> k :> e :> finZeroElim)) σ_SAT_matrix ↔
+          t = polyBound x k ∧ (acceptsWithin e x (polyBound x k) ↔ SatNat x)
+⊢ False
+checks/link5_shapes.lean:56:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+h4 hT : ψ = ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix))
+⊢ False
+checks/link5_shapes.lean:66:8: warning: declaration uses `sorry`
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+ψ : Semiproposition ℒₛₑₜ 1
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free ψ⦄
+hψ : ∀¹ ψ = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+⊢ Entailment.Inconsistent 𝗭𝗙𝗖
+checks/link5_shapes.lean:77:8: warning: declaration uses `sorry`
+case identity
+hCon : Entailment.Consistent 𝗭𝗙𝗖
+p : Theory.Proof 𝗭𝗙𝗖 (∼φ_Clay)
+hp : LK.Derivation.IsCutFree p.derivation
+Γ : LK.Sequent ℒₛₑₜ
+s : ⊢ᴸᴷ¹ Γ⁺ + ⦃Rewriting.free (∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hψ : ∀¹ ∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)) = Rewriting.emb (∼φ_Clay)
+hSub : StepOf s.all p.derivation
+hsCF : s.all.IsCutFree
+k✝ : ℕ
+r✝ : ℒₛₑₜ.Rel k✝
+v✝ : Fin k✝ → Semiterm ℒₛₑₜ ℕ 0
+hΘ :
+  ⦃Semiformula.rel r✝ v✝⦄ + ⦃Semiformula.nrel r✝ v✝⦄ =
+    Γ⁺ + ⦃Rewriting.free (∼Rewriting.emb (isNatOp.operator ![#0] ⋏ toSet (∃¹ ∀¹ ∃¹ σ_SAT_matrix)))⦄
+hd : (LK.Derivation.identity r✝ v✝).IsCutFree
+⊢ False
+checks/link5_shapes.lean:84:8: warning: declaration uses `sorry`
